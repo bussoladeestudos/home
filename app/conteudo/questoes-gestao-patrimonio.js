@@ -1,0 +1,381 @@
+/* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  16 questoes em 2 topicos
+   Para mudar uma questao, edite o YAML e rode o script de novo. */
+window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
+ "gestaoPatrimonio": {
+  "Macroeconomia": {
+   "Política monetária": [
+    {
+     "id": "gp-macro-01-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. No regime de metas adotado em 1999, quem fixa não é quem executa: o Conselho Monetário Nacional define a meta de inflação e o Banco Central tem a tarefa de persegui-la com os instrumentos de política monetária.</p><p>A alternativa B inverte os dois papéis. A alternativa A confunde a meta de inflação com a meta da Selic, que é decisão do Copom e é instrumento, não objetivo.</p><p>A alternativa D atribui ao Tesouro uma função que não é dele.</p><p>Regra de bolso: CMN fixa, Banco Central persegue, Copom calibra o instrumento.</p>",
+     "enunciado": "<p>Em uma reunião de equipe, um profissional novo pergunta quem decide o número que a inflação brasileira deve perseguir e quem responde por entregá-lo. Qual resposta está correta?</p>",
+     "alternativas": {
+      "a": "O Copom define a meta e o Banco Central persegue.",
+      "b": "O Banco Central define a meta e o Conselho Monetário Nacional persegue.",
+      "c": "O Conselho Monetário Nacional define a meta e o Banco Central persegue.",
+      "d": "O Conselho Monetário Nacional define a meta e o Tesouro Nacional persegue."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "O Copom define a meta da Selic, que é o instrumento, e não a meta de inflação.",
+      "b": "A ordem está invertida. Quem fixa a meta é o CMN, e quem a persegue é o Banco Central.",
+      "d": "O Tesouro Nacional administra a dívida pública e não responde pela meta de inflação."
+     }
+    },
+    {
+     "id": "gp-macro-01-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A Selic meta é a decisão tomada pelo Copom em reunião. A Selic efetiva é a taxa que de fato acontece nas operações lastreadas em títulos públicos, e é a mesa do Banco Central que a mantém próxima da meta, comprando e vendendo títulos no mercado aberto.</p><p>A alternativa B trata as duas como sinônimo. A alternativa C inventa uma separação por tipo de tomador que não existe.</p><p>A alternativa D troca quem decide: o CMN não fixa taxa de juros.</p><p>Regra de bolso: a meta é uma decisão; a efetiva é um resultado.</p>",
+     "enunciado": "<p>Um cliente acompanha notícias e comenta que viu duas taxas diferentes sendo chamadas de Selic na mesma semana: uma anunciada pelo Copom na quarta-feira e outra divulgada diariamente pelo sistema. Ele pergunta se alguém errou a informação. Como explicar a diferença entre as duas?</p>",
+     "alternativas": {
+      "a": "A Selic meta é a decisão do Copom, e a Selic efetiva é a taxa observada nas operações, mantida perto da meta pelas operações de mercado aberto.",
+      "b": "São a mesma taxa, e a divulgação diária apenas repete para o mercado aquilo que o Copom já havia decidido na quarta-feira.",
+      "c": "A Selic meta vale para as operações do governo e a Selic efetiva vale para os empréstimos feitos entre os bancos privados.",
+      "d": "A Selic efetiva é definida pelo CMN na reunião mensal e a Selic meta é definida pelo Copom, o que explica os dois números."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "São taxas distintas. Uma é decisão e a outra é resultado observado, e elas podem divergir.",
+      "c": "A distinção não é por tipo de tomador. Uma é o alvo definido em reunião e a outra é o que acontece no mercado.",
+      "d": "O CMN não define taxa de juros. Quem define a meta da Selic é o Copom."
+     }
+    },
+    {
+     "id": "gp-macro-01-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Desde 2025 a meta é contínua: a cada mês olha-se a inflação acumulada nos doze meses encerrados, com centro de 3% e tolerância de 1,5 ponto percentual, o que define o intervalo de 1,5% a 4,5%. O descumprimento se configura quando a inflação fica fora desse intervalo por seis meses seguidos, e aí o presidente do Banco Central escreve carta aberta ao ministro da Fazenda.</p><p>A alternativa A descreve o modelo anterior. A alternativa C mantém a apuração anual e ainda inventa um critério de média.</p><p>A alternativa B ignora a exigência dos seis meses seguidos.</p><p>Regra de bolso: doze meses móveis, seis meses fora, carta aberta.</p>",
+     "enunciado": "<p>Ao preparar um material para clientes, um profissional precisa descrever como a meta de inflação passou a ser apurada no Brasil a partir de 2025 e em que situação ela é considerada descumprida. Qual descrição está correta?</p>",
+     "alternativas": {
+      "a": "A apuração passou a ser pelo ano calendário, e a meta é descumprida se a inflação de janeiro a dezembro fechar fora do intervalo.",
+      "b": "A apuração passou a ser mensal, e a meta é descumprida já no primeiro mês em que a inflação acumulada em doze meses sai do intervalo.",
+      "c": "A apuração continua sendo anual, e a meta é descumprida quando a média dos doze meses do ano fica fora do intervalo de tolerância.",
+      "d": "A apuração passou a ser contínua, olhando os doze meses encerrados a cada mês, e a meta é descumprida após seis meses seguidos fora do intervalo."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O ano calendário era o modelo anterior. A meta contínua substituiu exatamente essa forma de apurar.",
+      "b": "Um único mês fora do intervalo não configura descumprimento. São necessários seis meses seguidos.",
+      "c": "A apuração deixou de ser anual, e o critério nunca foi a média do ano."
+     }
+    },
+    {
+     "id": "gp-macro-01-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Entre a decisão do Copom e o efeito pleno sobre a inflação passam algo entre seis e dezoito meses. Por isso o comitê decide olhando para onde a inflação estará daqui a um ano, e não para o índice divulgado na semana passada. Dois meses são pouco para julgar a decisão.</p><p>A alternativa B adota uma expectativa de resposta imediata que o mecanismo não tem.</p><p>A alternativa C cria uma condição que não existe. A alternativa A supõe um controle administrativo sobre expectativas que ninguém exerce.</p><p>Regra de bolso: a defasagem é a regra, não a exceção.</p>",
+     "enunciado": "<p>Um cliente reclama que o Copom subiu os juros há dois meses e o IPCA do mês passado veio igual ao anterior. Ele conclui que a política monetária não está funcionando e quer refazer a carteira inteira por causa disso. Qual leitura o profissional deve apresentar?</p>",
+     "alternativas": {
+      "a": "A ausência de efeito indica que o canal de expectativas foi desligado pelo CMN, e sem ele a taxa de juros deixa de alcançar os preços.",
+      "b": "O cliente tem razão, porque uma alta da taxa básica precisa aparecer no IPCA do mês seguinte para a decisão ser considerada eficaz.",
+      "c": "O efeito sobre os preços só começa quando o Banco Central eleva também o depósito compulsório, que é o instrumento que alcança a inflação.",
+      "d": "O efeito pleno sobre a inflação leva de seis a dezoito meses, e o Copom decide olhando a inflação futura, não o dado recente."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O canal de expectativas não é ligado nem desligado por decisão administrativa do CMN.",
+      "b": "A política monetária não age sobre os preços de imediato. A defasagem é parte do desenho.",
+      "c": "O compulsório atua sobre a liquidez e não é condição para a taxa de juros produzir efeito."
+     }
+    },
+    {
+     "id": "gp-macro-01-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Na virada para um ciclo de queda, o prefixado e o inflação longa são os que se valorizam, porque carregam taxa alta travada. O momento de posicionar é a virada do ciclo, não a confirmação nos índices.</p><p>A alternativa A deixa o prêmio passar. A alternativa D transforma leitura de cenário em previsão e concentra o patrimônio num só desfecho.</p><p>A alternativa C abandona o perfil moderado em nome de uma regra que não existe.</p><p>Regra de bolso: dimensione a parcela, não aposte o patrimônio.</p>",
+     "enunciado": "<p>O Copom sinaliza o fim de um ciclo de alta e o início provável de cortes nos próximos trimestres. Um cliente com perfil moderado e horizonte de cinco anos está com a carteira concentrada em pós-fixado de prazo curto e pergunta o que fazer. Considerando apenas o efeito do ciclo de juros sobre os preços dos títulos, qual encaminhamento é mais coerente?</p>",
+     "alternativas": {
+      "a": "Manter a carteira em pós-fixado de prazo curto até o IPCA confirmar a queda da inflação, e só então estudar qualquer mudança.",
+      "b": "Começar a alongar prazo e abrir espaço para prefixado e inflação longa, dimensionando a parcela em vez de apostar num cenário único.",
+      "c": "Reduzir a renda fixa e concentrar em ações, por serem o ativo que mais se beneficia de um corte de juros no horizonte de cinco anos.",
+      "d": "Trocar o pós-fixado por prefixado longo de uma vez, aproveitando que a queda já foi sinalizada pelo próprio Copom no comunicado."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Esperar a confirmação significa comprar depois que o prêmio já foi embolsado por outro investidor.",
+      "c": "O corte de juros tende a favorecer ações, mas isso não é garantia e não justifica abandonar o perfil moderado do cliente.",
+      "d": "A leitura de ciclo é uma assimetria de risco, e não uma previsão que justifique concentrar tudo de um lado."
+     }
+    },
+    {
+     "id": "gp-macro-01-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A entrada de capital e a valorização da moeda são o canal de câmbio. A queda no preço de imóveis é o canal de preço de ativos, em que o juro maior reduz o valor presente dos fluxos futuros. O recuo das projeções é o canal de expectativas, que opera por credibilidade e é o mais rápido dos cinco.</p><p>A alternativa D reduz tudo a um canal só. A alternativa C contraria o próprio enunciado, que diz que o crédito ainda não havia reagido.</p><p>A alternativa B condiciona ao compulsório efeitos que não dependem dele.</p><p>Regra de bolso: são cinco canais, e eles não chegam ao mesmo tempo.</p>",
+     "enunciado": "<p>O Banco Central eleva a taxa básica e, nas semanas seguintes, observa-se entrada de capital externo, valorização da moeda local, queda no preço de imóveis e recuo das projeções de inflação coletadas junto ao mercado, tudo antes de qualquer mudança no crédito bancário. Quais canais de transmissão explicam esse conjunto de efeitos?</p>",
+     "alternativas": {
+      "a": "Câmbio, preço de ativos e expectativas, que agem antes mesmo de o crédito reagir.",
+      "b": "Nenhum, porque os efeitos descritos dependem de alteração no depósito compulsório.",
+      "c": "Apenas o canal de crédito, que é o caminho pelo qual a decisão de juros alcança o preço dos ativos e as projeções.",
+      "d": "Apenas o canal de juros, que responde sozinho pelo conjunto de efeitos descritos no enunciado."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Nenhum dos efeitos descritos exige mudança no compulsório para acontecer.",
+      "c": "O enunciado diz expressamente que o crédito ainda não havia reagido.",
+      "d": "O canal de juros explica o adiamento de consumo e investimento, mas não dá conta do câmbio nem das projeções."
+     }
+    },
+    {
+     "id": "gp-macro-01-q7",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Ninguém prevê a Selic com segurança, e quem afirma prever está vendendo. O que o assessor consegue sustentar daqui a um ano é uma carteira que não dependa de um cenário único: se o juro cair, a parcela prefixada ganha; se não cair, a pós-fixada segura.</p><p>A alternativa A transforma projeção em certeza. A alternativa C erra no outro extremo, abandonando uma conversa que faz parte do trabalho.</p><p>A alternativa D apenas muda o autor do palpite, sem mudar o que ele é.</p><p>Regra de bolso: cenário se apresenta como cenário, e a carteira se dimensiona.</p>",
+     "enunciado": "<p>Em uma reunião de acompanhamento, o cliente diz que só decide a alocação depois de saber para onde vai a Selic no ano que vem e pede essa previsão ao assessor. Qual encaminhamento o assessor deve adotar?</p>",
+     "alternativas": {
+      "a": "Apresentar a projeção mediana do boletim de mercado ao cliente como cenário de referência e montar a carteira inteira em cima dela, revisando quando a projeção mudar.",
+      "b": "Dizer que não é possível prever a Selic e propor uma carteira que se sustente nos dois cenários, dimensionando prefixado e pós-fixado pelo horizonte do cliente.",
+      "c": "Recusar a conversa sobre cenário, por previsão não ser assunto do assessor, e tratar apenas dos produtos que o cliente já tem contratados.",
+      "d": "Repassar a previsão de um economista conhecido, deixando claro ao cliente que a responsabilidade pelo acerto do número é desse economista."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Projeção de mercado é cenário, não certeza, e montar a carteira inteira sobre ela concentra o patrimônio num único desfecho.",
+      "c": "Falar de cenário faz parte do trabalho. O que não cabe é apresentar cenário como certeza.",
+      "d": "Terceirizar a previsão não resolve nada, porque a recomendação continua sendo sua e continua apoiada num número incerto."
+     }
+    },
+    {
+     "id": "gp-macro-01-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Recomendar alocação dentro do perfil do cliente é atribuição do assessor. Decidir e executar pela carteira, com poder sobre ela, é gestão de recursos, atividade registrada na CVM e exercida por quem tem essa habilitação. A diferença não é formal: ela define quem responde pela decisão.</p><p>A alternativa A supõe que a autorização muda a natureza da atividade. A alternativa B supõe que a classe do ativo muda.</p><p>A alternativa D trata como problema de prazo algo que é de competência.</p><p>Regra de bolso: saber o que você não pode fazer é parte da sua segurança.</p>",
+     "enunciado": "<p>Satisfeito com as recomendações recebidas durante um ciclo de juros, o cliente propõe ao assessor que ele passe a comprar e vender na carteira sem consultá-lo a cada operação, alegando que o assessor entende mais do que ele do assunto. Qual é a resposta correta, e por quê?</p>",
+     "alternativas": {
+      "a": "Aceitar, desde que o cliente assine uma autorização por escrito permitindo que o assessor decida sozinho sobre a carteira dele.",
+      "b": "Aceitar de forma informal apenas nas operações de renda fixa, que têm risco menor e por isso dispensam habilitação específica.",
+      "c": "Explicar que decidir e executar pela carteira é gestão de recursos, registrada na CVM, e que o papel do assessor é recomendar dentro do perfil.",
+      "d": "Aceitar enquanto o cliente mantiver o mesmo perfil de risco, com a autorização sendo revista em conversa a cada doze meses de relacionamento."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Autorização por escrito não transforma a atividade em outra coisa. O que define é a natureza do que se faz com a carteira.",
+      "b": "A classe do ativo não muda a natureza da atividade. Decidir pelo cliente é gestão, seja em renda fixa ou em renda variável.",
+      "d": "Prazo e revisão periódica não resolvem. A questão não é a duração da autorização, e sim quem pode decidir."
+     }
+    }
+   ],
+   "Política fiscal": [
+    {
+     "id": "gp-macro-02-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. O resultado primário é o que o governo arrecada menos o que gasta, deixando de fora os juros da dívida. O resultado nominal acrescenta essa conta de juros, e por isso ele mostra quanto o governo precisa captar de fato no período.</p><p>A alternativa B separa por esfera de governo, o que não é a distinção. A alternativa A separa por período, e os dois se referem ao mesmo.</p><p>A alternativa D inventa uma diferença de órgão apurador que não existe.</p><p>Regra de bolso: primário é sem juros, nominal é com juros.</p>",
+     "enunciado": "<p>Preparando um comentário semanal para a carteira de clientes, o assessor precisa explicar a diferença entre resultado primário e resultado nominal das contas públicas. Qual explicação está correta?</p>",
+     "alternativas": {
+      "a": "O primário mede as contas do ano corrente, e o nominal mede o acumulado desde o início do mandato presidencial.",
+      "b": "O primário considera apenas as receitas de impostos federais, e o nominal acrescenta a arrecadação de estados e municípios.",
+      "c": "O primário considera receitas menos despesas sem os juros da dívida, e o nominal acrescenta a conta de juros ao cálculo.",
+      "d": "O primário é apurado pelo Banco Central, e o nominal é apurado pelo Tesouro Nacional com outra metodologia de cálculo."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Os dois resultados se referem ao mesmo período. O que muda entre eles é o que entra na conta.",
+      "b": "A distinção não é por esfera de governo nem por tipo de tributo, e sim pela inclusão ou não dos juros.",
+      "d": "A diferença não é de órgão apurador. Os dois conceitos medem o mesmo período com escopos diferentes."
+     }
+    },
+    {
+     "id": "gp-macro-02-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Superávit primário com déficit nominal é situação comum em país de juro alto. Significa que o governo arrecadou mais do que gastou nas despesas correntes, e ainda assim a conta de juros da dívida empurrou o resultado total para o vermelho.</p><p>A alternativa A trata como impossível algo que é frequente. A alternativa B inventa uma hierarquia entre os dois números.</p><p>A alternativa D separa em períodos distintos dois resultados do mesmo período.</p><p>Regra de bolso: os juros do passado explicam a distância entre os dois.</p>",
+     "enunciado": "<p>Um cliente lê que o país registrou superávit primário no ano e, na mesma reportagem, que fechou com déficit nominal. Ele telefona dizendo que a notícia se contradiz e pergunta qual dos dois números está errado. O que o assessor deve responder?</p>",
+     "alternativas": {
+      "a": "Que a reportagem errou, porque superávit primário e déficit nominal não podem coexistir no mesmo exercício fiscal.",
+      "b": "Que o número correto é o nominal, e o primário costuma ser divulgado apenas como estimativa preliminar do governo.",
+      "c": "Que não há contradição, porque o governo arrecadou mais do que gastou antes dos juros, e a conta de juros levou o total ao vermelho.",
+      "d": "Que os dois estão certos, porém se referem a períodos distintos do ano, e por isso não devem ser comparados entre si."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "A combinação é comum em país de juro alto e não indica erro de apuração nenhum.",
+      "b": "Os dois números são oficiais e definitivos. Nenhum deles é estimativa preliminar do outro.",
+      "d": "Os dois se referem ao mesmo período. O que difere é o escopo, e não a janela de tempo."
+     }
+    },
+    {
+     "id": "gp-macro-02-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Quando o governo paga pela dívida um juro real maior do que o ritmo em que a economia cresce, a dívida cresce mais rápido que a capacidade de sustentá-la. Só um superávit primário suficiente impede a relação entre dívida e PIB de subir.</p><p>A alternativa A descreve exatamente o caso em que a relação cai. A alternativa C também é favorável, e o prazo da rolagem não inverte isso.</p><p>A alternativa D isola a inflação de um cálculo em que ela entra nos dois lados.</p><p>Regra de bolso: juro real menos crescimento, contra o primário.</p>",
+     "enunciado": "<p>Em uma reunião de equipe, discute-se o que faz a relação entre dívida e PIB subir ao longo do tempo. Considerando a aritmética da dívida, qual combinação leva essa relação a crescer?</p>",
+     "alternativas": {
+      "a": "Juro real abaixo do crescimento do PIB, com superávit primário elevado no mesmo período de apuração.",
+      "b": "Juro real acima do crescimento do PIB, sem um resultado primário suficiente para cobrir essa diferença.",
+      "c": "Crescimento do PIB acima do juro real, com a dívida sendo rolada em títulos de prazo cada vez mais longo.",
+      "d": "Inflação acima da meta por vários meses, independentemente do juro real e do ritmo de crescimento do PIB."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Essa combinação faz a relação cair, porque a economia cresce mais rápido que o custo da dívida.",
+      "c": "Crescimento acima do juro real alivia a relação. O prazo da rolagem muda o perfil, não a direção.",
+      "d": "A inflação afeta as duas pontas da relação e não determina sozinha a direção dela."
+     }
+    },
+    {
+     "id": "gp-macro-02-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A regra vigente permite que a despesa cresça, mas sempre menos que a receita, limitada a 70% da variação real dela. O piso de 0,6% evita corte abrupto em ano ruim e o teto de 2,5% impede que arrecadação extraordinária vire despesa permanente.</p><p>A alternativa A descreve o teto de gastos anterior, que foi substituído. A alternativa C dispensa um limite que continua valendo.</p><p>A alternativa D troca o parâmetro da regra, que é receita e não PIB.</p><p>Regra de bolso: a despesa cresce, só que sempre atrás da receita.</p>",
+     "enunciado": "<p>Um cliente pergunta se a regra fiscal brasileira em vigor simplesmente congela a despesa pública, como ele ouviu dizer. Qual descrição do arcabouço responde corretamente a essa dúvida?</p>",
+     "alternativas": {
+      "a": "A despesa fica congelada em termos reais, e só pode crescer pela inflação medida no período de referência anterior.",
+      "b": "A despesa cresce até 70% da variação real da receita, com piso de 0,6% e teto de 2,5% reais ao ano.",
+      "c": "A despesa cresce livremente desde que a meta de resultado primário do exercício seja cumprida no encerramento.",
+      "d": "A despesa cresce conforme o PIB do ano anterior, sem relação com a receita arrecadada no mesmo período."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Congelamento real era a lógica do teto de gastos anterior, substituído pela regra atual.",
+      "c": "A meta de primário convive com o limite de despesa, e não o dispensa.",
+      "d": "O parâmetro da regra é a variação real da receita, e não o crescimento do PIB."
+     }
+    },
+    {
+     "id": "gp-macro-02-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Risco fiscal em alta castiga primeiro os papéis de prazo longo, porque são os que carregam mais tempo de exposição ao prêmio. Entre as três posições, o título de inflação de dez anos é o de maior prazo, e por isso sofre mais que o prefixado de cinco anos.</p><p>A alternativa B inverte o efeito, pois o pós-fixado é o que atravessa ileso. A alternativa C supõe um impacto uniforme que não acontece.</p><p>A alternativa D escolhe um critério, a marcação, que vale para dois dos papéis.</p><p>Regra de bolso: quanto mais longo o papel, mais ele sente o prêmio fiscal.</p>",
+     "enunciado": "<p>Uma notícia eleva a percepção de risco fiscal e a parte longa da curva de juros abre. A carteira do cliente tem pós-fixado curto, prefixado de cinco anos e um título de inflação com vencimento em dez anos. Qual posição tende a sofrer mais com esse movimento, e por quê?</p>",
+     "alternativas": {
+      "a": "O título de inflação de dez anos, por carregar mais tempo de exposição ao prêmio que acabou de subir na curva.",
+      "b": "O pós-fixado curto, por acompanhar a Selic e por isso absorver de imediato a abertura de prêmio ocorrida na curva.",
+      "c": "As três posições de forma equivalente, já que o movimento de prêmio atinge de forma igual os vencimentos da curva.",
+      "d": "O prefixado de cinco anos, por ser o único papel da carteira cujo preço é marcado a mercado a cada dia útil."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "O pós-fixado acompanha a Selic e é justamente o que atravessa esse movimento quase ileso.",
+      "c": "A abertura de prêmio atinge mais os vértices longos, e não todos os vencimentos por igual.",
+      "d": "Marcação a mercado vale para o prefixado e para o inflação. O que diferencia é o prazo."
+     }
+    },
+    {
+     "id": "gp-macro-02-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Gasto público em alta aquece a demanda, demanda aquecida pressiona preços, e preços pressionados obrigam o Banco Central a manter juro mais alto por mais tempo para entregar a meta. Citar o fiscal na ata é diagnóstico de onde vem parte da pressão, e não invasão de competência.</p><p>A alternativa B confunde mencionar com legislar sobre o tema. A alternativa C trata como formalidade algo que entra nas projeções.</p><p>A alternativa D supõe uma transferência de responsabilidade que não ocorre.</p><p>Regra de bolso: fiscal frouxo cobra o preço em juro, e o Copom explica isso.</p>",
+     "enunciado": "<p>A ata do Copom menciona o cenário fiscal entre os fatores que sustentam a decisão de manter a taxa básica elevada. Um colega comenta que o comitê está opinando sobre assunto que não é dele. Qual análise é correta?</p>",
+     "alternativas": {
+      "a": "O comitê está diagnosticando, pois gasto público em alta aquece a demanda, pressiona preços e exige juro mais alto por mais tempo.",
+      "b": "O colega tem razão, porque política fiscal é competência do Executivo e do Congresso, e não cabe menção dela em ata do comitê.",
+      "c": "A menção é apenas protocolar, já que a decisão de juros é tomada somente a partir das projeções de inflação do próprio comitê.",
+      "d": "O comitê age assim para transferir ao governo a responsabilidade por uma decisão de juros que foi tomada por outras razões."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Mencionar não é legislar. O comitê descreve uma pressão que precisa enfrentar com o instrumento dele.",
+      "c": "A menção não é protocolar, porque o fiscal entra nas próprias projeções que orientam a decisão.",
+      "d": "Não há transferência de responsabilidade, uma vez que a decisão de juros continua sendo inteiramente do comitê."
+     }
+    },
+    {
+     "id": "gp-macro-02-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Diversificar para o exterior é defensável e costuma fazer sentido, mas por diversificação, e não por fuga. Sair de tudo troca um risco por outro, já que o cliente passa a ficar exposto ao câmbio e a mercados que conhece menos, abrindo mão de um juro real que é alto por causa desse mesmo risco.</p><p>A alternativa A executa sem assessorar, e a alternativa B nega uma alocação que pode ser adequada.</p><p>A alternativa C empurra para frente uma conversa que o cliente está pedindo agora.</p><p>Regra de bolso: a pergunta é qual percentual, nunca se é tudo ou nada.</p>",
+     "enunciado": "<p>Depois de ler notícias sobre as contas públicas, um cliente determina que quer tirar o patrimônio inteiro do Brasil e aplicar no exterior. Ele tem horizonte de dez anos, gastos em reais e sem experiência anterior com moeda estrangeira. Qual encaminhamento o assessor deve adotar?</p>",
+     "alternativas": {
+      "a": "Executar a transferência integral, uma vez que a decisão sobre onde aplicar o patrimônio pertence ao próprio cliente.",
+      "b": "Recusar qualquer exposição ao exterior, porque o cliente tem gastos em reais e não possui experiência com moeda estrangeira.",
+      "c": "Adiar a conversa até que o quadro fiscal melhore, evitando decisão de alocação tomada sob o efeito de notícia recente.",
+      "d": "Tratar o exterior como diversificação e discutir qual percentual faz sentido, lembrando que sair de tudo troca um risco por outro."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Executar sem discutir abdica do papel de assessorar, que é justamente dimensionar a decisão.",
+      "b": "Recusar por completo é o extremo oposto e também erra, pois diversificar para fora costuma fazer sentido.",
+      "c": "Adiar não protege ninguém e deixa o cliente sem resposta justamente quando ele busca orientação."
+     }
+    },
+    {
+     "id": "gp-macro-02-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Preço de ativo responde à mudança na expectativa, e não ao estado atual das coisas. A bolsa pode subir com quadro fiscal ruim se o mercado passar a esperar melhora, se o juro global ceder ou se o lucro das empresas surpreender.</p><p>A alternativa A nega uma relação que existe. A alternativa C confunde mudança de expectativa com erro de avaliação anterior.</p><p>A alternativa B inverte o efeito do risco fiscal sobre a renda variável.</p><p>Regra de bolso: preço se move com a expectativa, e não com a manchete de hoje.</p>",
+     "enunciado": "<p>Um cliente observa que o noticiário sobre as contas públicas piorou ao longo do trimestre e, ainda assim, a bolsa brasileira subiu no mesmo período. Ele conclui que a análise fiscal do assessor não serve para nada. Qual explicação responde corretamente a essa observação?</p>",
+     "alternativas": {
+      "a": "A bolsa não tem relação com o quadro fiscal do país, pois reflete apenas o lucro apurado pelas empresas listadas no período.",
+      "b": "A bolsa subiu porque o risco fiscal favorece a renda variável, que serve de proteção natural contra o endividamento público.",
+      "c": "A alta indica que a percepção de risco fiscal estava equivocada desde o início e que o noticiário exagerou o tamanho do problema.",
+      "d": "O preço do ativo responde à mudança de expectativa, e não ao estado atual, podendo subir se o mercado passar a esperar melhora."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Existe relação, e ela é relevante, embora o lucro das empresas também entre no preço.",
+      "b": "Risco fiscal não favorece a renda variável nem funciona como proteção contra endividamento público.",
+      "c": "A alta não prova que a percepção anterior estava errada, apenas que a expectativa mudou."
+     }
+    }
+   ]
+  }
+ }
+});
