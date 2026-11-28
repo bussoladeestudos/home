@@ -326,7 +326,7 @@ body { font-family:'Hanken Grotesque',sans-serif; background:var(--gray-50); col
 .state-done-high .dia-header,.state-done-mid .dia-header,.state-done-low .dia-header,.is-collapsed .dia-header { cursor:pointer; }
 .dia-label { font-size:.68rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--navy-mid); margin-bottom:1px; }
 .dia-date { font-family:'Bricolage Grotesque',sans-serif; font-size:.92rem; font-weight:700; color:var(--navy); }
-.state-done-high .dia-date{color:var(--green)} .state-done-mid .dia-date{color:var(--yellow)} .state-done-low .dia-date{color:var(--red)} .state-today .dia-date{color:var(--blue)} .state-future .dia-date{color:var(--gray-400)}
+.state-today .dia-date{color:var(--blue)} .state-future .dia-date{color:var(--gray-400)}
 .dia-badge { font-size:.62rem; font-weight:700; padding:3px 8px; border-radius:99px; white-space:nowrap; flex-shrink:0; letter-spacing:.02em; }
 .badge-done-high{background:var(--green);color:var(--white)} .badge-done-mid{background:var(--yellow-viv);color:var(--white)} .badge-done-low{background:var(--red-viv);color:var(--white)} .badge-today{background:var(--blue);color:var(--white)} .badge-future{background:var(--gray-200);color:var(--gray-500)} .badge-special{background:var(--navy);color:rgba(255,255,255,.85)}
 .dia-body { padding:.65rem .85rem .75rem; flex:1; min-height:0; overflow:hidden; }
@@ -1390,21 +1390,27 @@ body.pwa-balao-visivel .main { padding-top:calc(1.5rem + var(--pwa-balao-h,0px))
 .dia-header{ background:#F1E7D5!important; border-bottom:1px solid #E7DBC4!important; }
 .state-future .dia-header{ background:#F1E7D5!important; border-bottom-color:#E7DBC4!important; }
 .state-today .dia-header{ background:#CFEBDB!important; border-bottom-color:#A9DCC2!important; }
-.state-done-high .dia-header{ background:#C9E9D5!important; border-bottom-color:#A8DCBC!important; }
-.state-done-mid .dia-header{ background:#F0E0A6!important; border-bottom-color:#E4CE84!important; }
-.state-done-low .dia-header{ background:#F3D0C0!important; border-bottom-color:#EBB9A6!important; }
+/* 28/11/2026: o cartão do dia concluído deixou de ser pintado por nível.
+   Pedido do dono depois de ver a tela: o quadro inteiro em vermelho, amarelo
+   ou verde dominava a grade da semana e empurrava a informação útil, que é
+   QUAL tópico está em que nível, para segundo plano. Agora quem carrega o
+   nível é a cor da letra do tópico (.tp-alta, .tp-media, .tp-baixa), e o
+   cartão fica no mesmo papel dos outros. O selo colorido no topo continua,
+   porque ele é rótulo com texto e não mancha de fundo. */
+.state-done-high .dia-header,
+.state-done-mid .dia-header,
+.state-done-low .dia-header{ background:#F1E7D5!important; border-bottom-color:#E7DBC4!important; }
 /* Corpos em pastel sólido coerente com o cabeçalho */
 .dia-card.state-future{ background:#FCF7EE; border-color:#E7DBC4; }
 .dia-card.state-today{ background:#EAF6EF; border-color:#A9DCC2; box-shadow:0 0 0 3px rgba(47,179,116,.16); }
-.dia-card.state-done-high{ background:#E6F4EB; border-color:#C9E9D5; }
-.dia-card.state-done-mid{ background:#FBF2D7; border-color:#EDDB9E; }
-.dia-card.state-done-low{ background:#FBE7DD; border-color:#F0D2C2; }
+.dia-card.state-done-high,
+.dia-card.state-done-mid,
+.dia-card.state-done-low{ background:#FCF7EE; border-color:#E7DBC4; }
 /* Etiqueta do dia / data com cara de planner */
 .dia-label{ color:#7A6A4E!important; }
 .state-today .dia-label{ color:#1C7A4B!important; }
-.state-done-high .dia-label{ color:#1C7A4B!important; }
-.state-done-mid .dia-label{ color:#9A7A1E!important; }
-.state-done-low .dia-label{ color:#A8693A!important; }
+/* o nome do dia volta ao tom neutro: quem diz o nível é a letra do tópico */
+
 .state-future .dia-date{ color:#6B5C42!important; }
 
 /* Canto dobrado de post-it (papel levantando no rodapé direito) */
@@ -2529,7 +2535,13 @@ button.md-patente:focus-visible,button.md-selo:focus-visible{outline:2px solid #
    Verde com tique = avaliou e respondeu questão. "!" = a nota que ele se
    deu está acima do acerto medido. O "!" é clicável porque no celular não
    existe passar o mouse, e o title sozinho nunca apareceria. */
-.topico-feito{ color:#1C5E3D !important; font-weight:700; }
+/* A COR DA LETRA DO TÓPICO É O NÍVEL (28/11/2026). Substituiu o cartão
+   inteiro pintado. Verde escuro = 5 estrelas; âmbar = 3 ou 4; terracota =
+   1 ou 2. O tique só acompanha o verde, e só quando há questão respondida:
+   é o único estado que significa "fechei este tópico". */
+.tp-alta{ color:#1C5E3D !important; font-weight:700; }
+.tp-media{ color:#9A7A1E !important; font-weight:600; }
+.tp-baixa{ color:#A8503A !important; font-weight:600; }
 .tp-tique{ color:#2FB374; font-weight:700; margin-left:.3rem; }
 .tp-alerta{
   display:inline-flex; align-items:center; justify-content:center;
@@ -2539,3 +2551,12 @@ button.md-patente:focus-visible,button.md-selo:focus-visible{outline:2px solid #
   cursor:pointer; user-select:none;
 }
 .tp-alerta:hover,.tp-alerta:focus{ background:#C2410C; outline:none; }
+
+/* ── GRUPO "ACERTO ABAIXO DO ESPERADO" NO RETORNO TÉCNICO (28/11/2026) ──
+   Separado dos tópicos que o aluno declarou fracos, de propósito: um grupo
+   é o que ele admitiu, o outro é o que a medição encontrou. A borda
+   superior é o que diz "aqui começa outra coisa" sem precisar de texto. */
+.sab-medidos{ margin-top:.7rem; padding-top:.6rem; border-top:1px dashed rgba(234,88,12,.35); }
+.sab-medidos-tit{ font-size:.72rem; font-weight:700; color:#9a3412; margin-bottom:.15rem; }
+.sab-medidos-sub{ font-size:.66rem; color:#a1663f; line-height:1.4; margin-bottom:.45rem; }
+.sab-acerto{ font-size:.66rem; font-weight:700; color:#b45309; white-space:nowrap; }
