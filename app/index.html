@@ -17,7 +17,7 @@
 <!-- ?v= força o navegador a buscar a versão nova a cada publicação.
      Sem isso o GitHub Pages entrega o arquivo do cache por até 10 minutos,
      e o aluno vê o HTML novo com o CSS velho, que é tela quebrada. -->
-<link rel="stylesheet" href="css/app.css?v=20261128-cliente">
+<link rel="stylesheet" href="css/app.css?v=20261128-apagarhist">
 <!-- Firebase Auth SDK (compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -342,7 +342,8 @@ function fazerLogout() {
       <button class="btn-restart-soft" data-action="reprocessarFaltantes">Reprocessar matérias faltantes</button>
       <button class="btn-restart-hard" data-action="confirmarReinicio">Reiniciar cronograma completo</button>
       <div id="reinicioWarning" style="display:none;color:#b91c1c;font-size:0.85rem;margin-top:8px;padding:8px;background:#fef2f2;border-radius:6px;">
-        Isso apaga as <strong>estrelas, os dias marcados e a fila de recuperação</strong>. Suas anotações da semana e o histórico de exercícios continuam. Tem certeza?
+        Isso apaga as <strong>estrelas, os dias marcados e a fila de recuperação</strong>. Suas anotações da semana continuam. Tem certeza?
+        <label class="apagar-hist" id="rowApagarHist" style="display:none"><input type="checkbox" id="chkApagarHist"> Apagar também o histórico de exercícios <span id="histTam"></span></label>
         <div style="margin-top:8px;display:flex;gap:8px;">
           <button id="btnConfirmReinicio" class="btn-restart-hard" style="display:none" data-action="reiniciarCompleto">Sim, reiniciar tudo</button>
           <button id="btnCancelReinicio" class="btn-restart-soft" style="display:none" data-action="cancelarReinicio">Cancelar</button>
@@ -363,6 +364,19 @@ function fazerLogout() {
       <button class="btn-backup" style="flex:1;min-width:180px" data-action="confirmarCronogramaParcial">Continuar assim mesmo</button>
     </div>
     <div class="modal-note" style="margin-top:.7rem">Você pode mudar isso depois em Configurações, a qualquer momento.</div>
+  </div>
+</div>
+
+<!-- TROCA DE CURSO: o cronograma do curso antigo nao pode viajar para o novo -->
+<div class="modal-backdrop" id="trocaCursoModal" role="dialog" aria-modal="true" aria-label="Trocar de curso reinicia o cronograma">
+  <div class="modal">
+    <div class="modal-title" style="margin-bottom:.4rem">🧭 Trocar de curso reinicia o cronograma</div>
+    <div id="trocaCursoBody"></div>
+    <div style="display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap">
+      <button class="btn-backup" style="flex:1;min-width:180px" data-action="cancelarTrocaCurso">↩ Voltar e manter</button>
+      <button class="btn-start" style="flex:1;min-width:180px" data-action="confirmarTrocaCurso">Recomeçar no curso novo</button>
+    </div>
+    <div class="modal-note" style="margin-top:.7rem">Suas anotações da semana e o histórico de exercícios continuam.</div>
   </div>
 </div>
 
@@ -832,7 +846,7 @@ function fazerLogout() {
 <script src="js/engine.js?v=20261128-atalho"></script>
 <script src="conteudo/atendimentos-cpror.js?v=20260924-caso5"></script>
 
-<script src="js/ui.js?v=20261128-cliente"></script>
+<script src="js/ui.js?v=20261128-apagarhist"></script>
 <script src="js/simulados-cpror.js?v=20260924-arvores-simulados"></script>
 <script src="js/pomodoro.js?v=20260911"></script>
 
