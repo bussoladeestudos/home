@@ -435,8 +435,7 @@ function treinarErradas(mat,top){
   _exFiltro.niveis=[];
   _exFiltro.soErradas=true;
   _exFiltro.soNaoRespondidas=false;
-  _exBuscaTop="";
-  navTo("exercicios");
+  _exChegadaPorAtalho(top);
 }
 function calcMateriasStats(){
   const materias = getMaterias();
@@ -4701,7 +4700,7 @@ function renderExercicios(){
           <div class="ex-tops-sel" id="exTopsSel"></div>
         </div>
       </div>
-      <div class="ex-linha">
+      <div class="ex-linha" id="exLinhaNivel">
         <label class="ex-lab">${passo()}. Nível</label>
         <div class="ex-chips">${chipNivel(1)}${chipNivel(2)}${chipNivel(3)}
           <span class="ex-chips-sep" aria-hidden="true"></span>
@@ -4728,6 +4727,32 @@ function renderExercicios(){
      escreve os números do rodapé. Sem isto, mudar o nível apagaria o efeito
      visual da busca que o aluno tinha acabado de digitar. */
   exBuscarTopico(_exBuscaTop);
+}
+
+/* ══ CHEGADA POR ATALHO NA TELA DE EXERCÍCIOS ═════════════════════
+   Quem chega aqui pelo "Responder questões" do conteúdo, ou pelo botão
+   de refazer as erradas, já teve matéria e tópico escolhidos pelo
+   próprio atalho. Duas correções para a tela não parecer que ignorou
+   isso (pedido do dono em 28/11/2026):
+
+   1. A busca de tópico nasce preenchida com o nome do tópico, então a
+      lista mostra só ele em vez dos 25 da matéria. É o mesmo efeito de
+      digitar o nome na caixa, e o aluno desfaz apagando o texto.
+   2. A tela rola até o passo do Nível, que é o primeiro que ainda
+      depende dele. Parar no topo obrigava a rolar duas telas para achar
+      o que faltava decidir.
+
+   O desconto de 80px é a barra fixa do topo, que cobriria o rótulo. */
+function _exChegadaPorAtalho(top){
+  _exBuscaTop=top||"";
+  _exQuantidade="";
+  navTo("exercicios");
+  requestAnimationFrame(()=>{
+    const el=document.getElementById("exLinhaNivel");
+    if(!el){ window.scrollTo(0,0); return; }
+    const y=el.getBoundingClientRect().top+window.scrollY-80;
+    window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+  });
 }
 
 /* ── Ações do filtro ── */
@@ -5185,8 +5210,10 @@ function contPraticar(){
   const mat=_conteudoAtual.mat, top=_conteudoAtual.top;
   const temQ=temQuestoes(STATE.prefeitura,mat,top);
   _exFiltro={materia:mat,topicos:temQ?[{mat:mat,top:top}]:[],niveis:[],soErradas:false,soNaoRespondidas:false};
-  _exBuscaTop=""; _exQuantidade="";
-  navTo("exercicios"); window.scrollTo(0,0);
+  /* Sem questão no tópico a tela abre a matéria inteira, e aí a busca
+     precisa ficar vazia: filtrar por um tópico que não tem questão
+     deixaria a lista vazia e pareceria defeito. */
+  _exChegadaPorAtalho(temQ?top:"");
   if(!temQ) showToast("Ainda não há questões deste tópico. Abri a matéria inteira.");
 }
 function contProximo(){
