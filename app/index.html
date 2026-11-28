@@ -17,7 +17,7 @@
 <!-- ?v= força o navegador a buscar a versão nova a cada publicação.
      Sem isso o GitHub Pages entrega o arquivo do cache por até 10 minutos,
      e o aluno vê o HTML novo com o CSS velho, que é tela quebrada. -->
-<link rel="stylesheet" href="css/app.css?v=20260929-trilho">
+<link rel="stylesheet" href="css/app.css?v=20261128-dominio">
 <!-- Firebase Auth SDK (compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -305,6 +305,7 @@ function fazerLogout() {
             <div class="form-row">
               <label class="form-label" for="inputInicio">Começo</label>
               <input class="form-input" id="inputInicio" type="date" data-change="recalcularPlano">
+              <button type="button" class="btn-prazo" id="btnInicioHoje" data-action="inicioHoje" hidden>começar hoje</button>
             </div>
             <div class="form-row">
               <label class="form-label" for="inputHoras">Horas por dia</label>
@@ -507,6 +508,7 @@ function fazerLogout() {
         <span class="painel-sec-tit">📚 Painel de Conteúdo</span>
         <span class="painel-sec-sub">evolução por matéria, contra o cronograma</span>
       </div>
+      <div id="ilusaoBox"></div>
       <div class="mapa-grid" id="mapaGrid"></div>
     </div>
 
@@ -823,13 +825,13 @@ function fazerLogout() {
 <script src="editais.js?v=20261128-formacao2"></script> <script src="cursos.js?v=20260911"></script> <script src="conteudo/conteudo-cpa.js?v=20260928-revaulas5"></script>
 <script src="conteudo/conteudo-assban-pldft-lgpd.js?v=20260911"></script>
 <script src="conteudo/conteudo-cpror.js?v=20260922-revaulas3"></script>
-<script src="conteudo/questoes-cpa.js?v=20260929-mutirao"></script>
+<script src="conteudo/questoes-cpa.js?v=20261128-gabarito"></script>
 <script src="conteudo/questoes-cpror.js?v=20260922-revaulas3"></script>
 <script src="js/state.js?v=20260921-avisonuvem"></script>
-<script src="js/engine.js?v=20261128-formacao2"></script>
+<script src="js/engine.js?v=20261128-dominio"></script>
 <script src="conteudo/atendimentos-cpror.js?v=20260924-caso5"></script>
 
-<script src="js/ui.js?v=20260929-painelmomentaneo"></script>
+<script src="js/ui.js?v=20261128-dominio"></script>
 <script src="js/simulados-cpror.js?v=20260924-arvores-simulados"></script>
 <script src="js/pomodoro.js?v=20260911"></script>
 
