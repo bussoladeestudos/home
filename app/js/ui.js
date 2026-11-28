@@ -329,9 +329,20 @@ function _confTopicosEstudados(){
   return out;
 }
 
-/* Régua do alerta: 30 pontos entre o que o aluno se dá e o que ele acerta.
-   Abaixo disso é ruído de amostra pequena. */
-const ILUSAO_CORTE=30;
+/* ══ RÉGUA DO ALERTA ═══════════════════════════════════════════════
+   Revisada pelo dono em 28/11/2026, depois de ver a primeira versão.
+   Duas condições, e as duas restringem:
+
+   1. SÓ COM NOTA MÁXIMA. Quem se deu 3 ou 4 estrelas já está dizendo
+      que tem dúvida, então o aviso não acrescenta nada: ele estaria
+      repetindo em laranja o que o aluno acabou de admitir. O alerta só
+      faz sentido contra quem afirmou que domina.
+   2. MARGEM DE 70%. Acertar mais de 70% tendo se dado 5 estrelas é
+      coerência, não ilusão. Errar um terço das questões, não.
+
+   A régua anterior era de 30 pontos de distância em qualquer nível, e
+   acusava também quem tinha se declarado médio. */
+const ALERTA_ACERTO_OK=70;
 
 /* O mapa de acerto é varrido do banco inteiro, então não pode ser
    recalculado por tópico dentro da grade da semana: seriam até 21 varreduras
@@ -350,15 +361,16 @@ function acertoTopicos(){
 /* ══ SINAIS DE UM TÓPICO NO CARTÃO DO CRONOGRAMA ══════════════════
    Dois sinais, com réguas diferentes de propósito:
 
-   FEITO (tópico verde, em negrito, com tique): o aluno avaliou com as
-   estrelas E respondeu ao menos uma questão daquele tópico. É o ciclo
-   fechado. Uma questão basta porque aqui a pergunta é "você fez as duas
-   coisas?", e não "quanto você sabe?".
+   FEITO (o tique, só no verde): o aluno se deu NOTA MÁXIMA e respondeu ao
+   menos uma questão daquele tópico. É o único estado que significa "fechei
+   este tópico". Uma questão basta porque aqui a pergunta é "você fez as
+   duas coisas?", e não "quanto você sabe?". Quem deu 3 ou 4 estrelas tem a
+   letra âmbar e não ganha tique: ele mesmo disse que não fechou.
 
-   ALERTA (o "!"): a nota que ele se deu está ILUSAO_CORTE pontos ou mais
-   acima do acerto medido. Aqui a régua é a da medição, ACERTO_MIN_AMOSTRA
-   questões distintas, porque este sinal afirma algo sobre o que ele sabe
-   e não pode sair de uma resposta só.
+   ALERTA (o "!"): só para quem se deu 5 estrelas E acerta ALERTA_ACERTO_OK
+   por cento ou menos. Exige ACERTO_MIN_AMOSTRA questões distintas, porque
+   este sinal afirma algo sobre o que o aluno sabe e não pode sair de uma
+   resposta só. Ver o comentário da régua, acima.
 
    Decisão do dono em 28/11/2026: isto substituiu o bloco "Você acha que
    sabe" no dashboard. O aviso vale mais onde o aluno decide o que estudar
@@ -368,8 +380,8 @@ function sinalTopico(mat,top,nivel){
   const declarado=nivel==="alta"?100:nivel==="media"?67:nivel==="baixa"?33:0;
   const medido=(m&&m.medido)?m.pct:null;
   return {
-    feito:!!nivel&&!!(m&&m.respondidas>0),
-    alerta:medido!==null&&(declarado-medido)>=ILUSAO_CORTE,
+    feito:nivel==="alta"&&!!(m&&m.respondidas>0),
+    alerta:nivel==="alta"&&medido!==null&&medido<=ALERTA_ACERTO_OK,
     estrelas:nivelToStars(nivel||""),
     pct:medido,
     amostra:m?m.respondidas:0
@@ -381,13 +393,15 @@ const TXT_ALERTA_CONF="Atenção! Sua avaliação do conteúdo está acima do se
    atende o mouse no computador; o toque no celular cai no data-action. */
 function linhaTopico(classe,mat,top,nivel){
   const s=sinalTopico(mat,top,nivel);
+  /* A cor da letra é o nível, e só ela: o cartão não é mais pintado. */
+  const cor=nivel==="alta"?" tp-alta":nivel==="media"?" tp-media":nivel==="baixa"?" tp-baixa":"";
   const tique=s.feito?'<span class="tp-tique" aria-hidden="true">✓</span>':"";
   const alerta=s.alerta
     ?`<span class="tp-alerta" role="button" tabindex="0" data-action="avisoConfianca"`
       +` data-mat="${esc(mat)}" data-top="${esc(top)}"`
       +` title="${esc(TXT_ALERTA_CONF)}" aria-label="${esc(TXT_ALERTA_CONF)}">!</span>`
     :"";
-  return `<div class="${classe}${s.feito?" topico-feito":""}">${esc(top)}${tique}${alerta}</div>`;
+  return `<div class="${classe}${cor}">${esc(top)}${tique}${alerta}</div>`;
 }
 function avisoConfianca(mat,top){
   const s=sinalTopico(mat,top,null);
@@ -4454,6 +4468,48 @@ function getSegundoDiaKey(){
   return null;
 }
 
+/* ══ GRUPO "ACERTO ABAIXO DO ESPERADO", NO RETORNO TÉCNICO ═════════
+   O Retorno Técnico lista quem o aluno declarou em média ou baixa
+   confiança. Quem se deu 5 estrelas nunca aparecia ali, e é exatamente
+   quem mais precisa quando o acerto desmente a nota.
+
+   Decisão do dono em 28/11/2026: entra, mas SEPARADO e identificado.
+   Misturar com os declarados apagaria a diferença de origem, e ela
+   importa: um grupo é o que o aluno admitiu, o outro é o que a
+   medição encontrou. As estrelas vêm junto porque este é o momento
+   certo de ele corrigir a própria nota.
+
+   Não repete quem já está na lista de cima: lá entra quem NÃO está em
+   alta, e aqui só entra quem está. Os dois conjuntos não se cruzam. */
+function _sabMedidosHtml(todosItens,sabKey){
+  const linhas=[];
+  (todosItens||[]).forEach(f=>{
+    const est=STATE.dias[f.key]||{};
+    const isTop=f.topIdx!=null;
+    const conf=(isTop?(est.percepcoes||{})[f.topIdx]:est.percepcao)||"";
+    if(conf!=="alta"||!f.mat||!f.top) return;
+    const sin=sinalTopico(f.mat,f.top,conf);
+    if(!sin.alerta) return;
+    const cur=(isTop?(est.estrelasList||{})[f.topIdx]:est.estrelas)||nivelToStars(conf);
+    const stHtml=sabStarHTML(f.key,cur,"sab",isTop?f.topIdx:null,sabKey);
+    linhas.push(`<div class="sab-item-row">
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="sabado-dot" style="flex-shrink:0;background:#EA580C"></div>
+        <span style="font-size:.72rem;font-weight:600;color:var(--gray-700);flex:1;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="${esc(f.text)}">${esc(f.text)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;padding-left:13px">
+        <div class="sab-stars" id="${_sabId(f.key,isTop?f.topIdx:null)}">${stHtml}</div>
+        <span class="sab-acerto">${sin.pct}% de acerto</span>
+      </div>
+    </div>`);
+  });
+  if(!linhas.length) return "";
+  return `<div class="sab-medidos">`
+    +`<div class="sab-medidos-tit">🟠 Acerto abaixo do esperado</div>`
+    +`<div class="sab-medidos-sub">Você marcou 5 estrelas e acertou menos nas questões. Isto veio do seu acerto, e não da sua avaliação.</div>`
+    +linhas.join("")
+    +`</div>`;
+}
 function getMedalha(perc){
   if(perc==="alta") return{html:`<div class="dia-medal medal-high">🏆 Domínio registrado</div>`};
   if(perc==="media") return{html:`<div class="dia-medal medal-mid">📚 Revisão em 7 dias</div>`};
@@ -5479,7 +5535,9 @@ function renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,fraquezas){
         itens+=`<div class="sab-mais" id="sabmais-${sabKey}" style="display:none">${_sabRows.slice(LIM_SAB).join("")}</div>`;
         itens+=`<button class="sab-vermais" data-action="toggleSabMais" data-key="${sabKey}" data-n="${_sabRows.length}">▾ Ver todos os ${_sabRows.length} tópicos</button>`;
       }
+      itens+=_sabMedidosHtml(todosItens,sabKey);
     } else {
+      itens+=_sabMedidosHtml(todosItens,sabKey);
       // So exibe estado vazio se nao houver nada de recuperacao ja listado.
       if(!temRecuperacao){
         const algumEstudado=todosItens.some(f=>f.perc);
