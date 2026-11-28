@@ -413,16 +413,18 @@ function linhaTopico(classe,mat,top,nivel){
     :"";
   return `<div class="${classe}${cor}">${esc(top)}${tique}${alerta}</div>`;
 }
-/* O toque no "!" explica E resolve. A conta usa a ÚLTIMA resposta de cada
-   questão, então refazer as erradas é literalmente o que apaga o alerta:
-   sem o atalho, o aluno não tem como saber disso, e ainda teria de escolher
-   matéria, achar o tópico e ligar "só as que errei" na mão. */
+/* O toque no "!" APENAS INFORMA. Ele chegou a levar o aluno direto para
+   Exercícios nas erradas daquele tópico, e o dono mandou tirar em
+   28/11/2026: um sinal de alerta dentro do cronograma não deve tirar
+   ninguém da tela sem pedir. Navegar tem de ser escolha, e para isso existe
+   o botão "↻ refazer as erradas", que fica no grupo do Retorno Técnico e diz
+   no rótulo para onde leva. O atalho continua no `treinarErradas`, usado só
+   por aquele botão. */
 function avisoConfianca(mat,top){
   const s=sinalTopico(mat,top,null);
   let detalhe="";
   if(s.pct!==null) detalhe=` (${s.pct}% de acerto em ${s.amostra} quest${s.amostra>1?"ões":"ão"})`;
-  showToast(TXT_ALERTA_CONF+detalhe+" Abrindo as que você errou.");
-  treinarErradas(mat,top);
+  showToast(TXT_ALERTA_CONF+detalhe);
 }
 
 /* Abre Exercícios já filtrado no tópico, só com as que o aluno errou. */
