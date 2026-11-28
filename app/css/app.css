@@ -2569,3 +2569,17 @@ button.md-patente:focus-visible,button.md-selo:focus-visible{outline:2px solid #
   cursor:pointer; text-decoration:underline; white-space:nowrap;
 }
 .sab-refazer:hover{ color:#7c2d12; }
+
+/* "Na conversa com o cliente": seção só da formação, cujo público é
+   assessor em serviço e não candidato a prova. Ganha marca própria porque
+   é a parte que o curso promete entregar e a que mais some num dia
+   corrido. A barra à esquerda a distingue sem pedir mais um título. */
+.cont-cliente{ border-left:3px solid var(--mata-viva,#2FB374); padding-left:.9rem; }
+
+/* Caixa "apagar também o histórico", nas duas confirmações que zeram
+   cronograma. Nasce desmarcada de propósito, então ela precisa parecer
+   uma escolha extra e não parte do que já foi decidido. */
+.apagar-hist{ display:flex; align-items:center; gap:.45rem; margin-top:.7rem;
+  font-size:.78rem; color:var(--gray-600); cursor:pointer; line-height:1.4; }
+.apagar-hist input{ flex-shrink:0; width:15px; height:15px; cursor:pointer; }
+.apagar-hist span{ color:var(--gray-400); }
