@@ -1127,6 +1127,15 @@ body.pwa-balao-visivel .main { padding-top:calc(1.5rem + var(--pwa-balao-h,0px))
 
 /* campos em tom de areia */
 .modal-setup .form-row { margin-bottom:1.1rem; }
+/* Atalho 'começar hoje' no campo de início (28/11/2026). Quem já tem
+   cronograma vê no campo a data que salvou, que pode ser de meses atrás,
+   e o seletor de data abria naquele mês. O botão troca por hoje em um
+   toque, sem transformar isso num descuido: mudar o início remonta o
+   cronograma, então tem de ser um gesto deliberado. Fica escondido para
+   quem está configurando pela primeira vez, porque ali o campo já vem
+   com hoje. */
+#btnInicioHoje { display:block; margin:.35rem 0 0; color:var(--mata,#173E2C); }
+#btnInicioHoje[hidden] { display:none; }
 .modal-setup .form-label { font-size:.74rem; font-weight:600; color:var(--areia-fraco); letter-spacing:.02em; margin-bottom:.4rem; }
 .modal-setup .form-label span { font-weight:400; }
 .modal-setup .form-input,
@@ -2513,3 +2522,29 @@ button.md-patente:focus-visible,button.md-selo:focus-visible{outline:2px solid #
 .atendimento-opcao.selecionada .atendimento-letra{background:#24663e;color:white}.atendimento-run button:focus-visible{outline:3px solid #ad7928;outline-offset:3px}
 .atendimento-acoes{display:flex;flex-wrap:wrap;gap:.7rem}.atendimento-run button{min-height:44px}.atendimento-run button:disabled{opacity:.5;cursor:not-allowed}
 .atendimento-nota{color:#52685a;font-size:.82rem!important}.atendimento-progresso{font-weight:700}.atendimento-correcao{border-top:1px solid #d4e2db;margin:1.5rem 0;padding-top:1rem}.atendimento-correcao h3{font-size:1rem}.atendimento-acerto{color:#21623b;font-weight:700}.atendimento-erro{color:#80551d;font-weight:700}
+
+/* ── "VOCÊ ACHA QUE SABE" (28/11/2026) ──
+   Só nasceu porque passou a haver duas medidas do mesmo tópico: a
+   estrela que o aluno dá e o acerto que ele tem nas questões. O bloco
+   mostra onde as duas discordam por 30 pontos ou mais. Tom de alerta
+   quente, e não vermelho de erro: não é falha do app nem do aluno, é
+   um aviso de rota. Fica dentro do Painel de Conteúdo, logo acima do
+   mapa por matéria, porque é a leitura que muda o que ele faz hoje. */
+.ilu-box{ background:rgba(234,88,12,.06); border:1px solid rgba(234,88,12,.22);
+  border-radius:var(--radius-md); padding:.85rem 1rem; margin-bottom:.9rem; }
+.ilu-tit{ font-family:"Bricolage Grotesque",sans-serif; font-weight:700;
+  font-size:.9rem; color:#7c2d12; margin-bottom:.15rem; }
+.ilu-sub{ font-size:.78rem; color:#8a4b22; line-height:1.45; margin-bottom:.6rem; }
+.ilu-lista{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.35rem; }
+.ilu-item{ display:flex; align-items:baseline; justify-content:space-between;
+  gap:.6rem; flex-wrap:wrap; background:var(--white); border:1px solid rgba(234,88,12,.15);
+  border-radius:var(--radius-sm); padding:.4rem .6rem; }
+.ilu-top{ font-size:.8rem; color:var(--gray-700); font-weight:600; flex:1; min-width:0; }
+.ilu-nums{ display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; }
+.ilu-est{ color:#E8B23A; font-size:.78rem; letter-spacing:.04em; }
+.ilu-pct{ font-size:.78rem; font-weight:700; color:#b45309; }
+.ilu-am{ font-size:.7rem; color:var(--gray-400); }
+.ilu-mais{ font-size:.73rem; color:#8a4b22; margin-top:.45rem; }
+@media (max-width:560px){
+  .ilu-item{ flex-direction:column; align-items:flex-start; gap:.2rem; }
+}
