@@ -401,5 +401,103 @@ window.EDITAIS_DATA = {
     },
     "grupo": "Certificações",
     "id": "cproRAnbima"
+  },
+  "gestaoPatrimonio": {
+    "nome": "Formação Avançada em Gestão de Patrimônio",
+    "estado": "BR",
+    "_info": "Formação própria da Bússola de Estudos, em nove áreas, voltada à gestão de patrimônio. Não é certificação e não habilita atividade registrada na CVM. Os percentuais indicam prioridade de estudo, e não peso de prova. A ordem das áreas é pedagógica: cada uma sustenta a seguinte. Programa enxuto por decisão do dono, com os tópicos do plano original; pode crescer depois pelo Reprocessar matérias faltantes. Defina a data de conclusão que você quer alcançar ao configurar.",
+    "tipo": "formacao",
+    "pesoTipo": "planejamento",
+    "cargos": [
+      "Formação Avançada em Gestão de Patrimônio"
+    ],
+    "materias": [
+      {
+        "nome": "Macroeconomia",
+        "peso": 12
+      },
+      {
+        "nome": "Gestão de carteiras",
+        "peso": 11
+      },
+      {
+        "nome": "Renda fixa avançada",
+        "peso": 11
+      },
+      {
+        "nome": "Mercado internacional",
+        "peso": 11
+      },
+      {
+        "nome": "Gestão de riscos",
+        "peso": 11
+      },
+      {
+        "nome": "Planejamento sucessório",
+        "peso": 11
+      },
+      {
+        "nome": "Tributação patrimonial",
+        "peso": 11
+      },
+      {
+        "nome": "Finanças comportamentais",
+        "peso": 11
+      },
+      {
+        "nome": "Negociação avançada",
+        "peso": 11
+      }
+    ],
+    "topicos": {
+      "Macroeconomia": [
+        "Política monetária",
+        "Política fiscal",
+        "Câmbio",
+        "Juros futuros"
+      ],
+      "Gestão de carteiras": [
+        "Asset allocation",
+        "Rebalanceamento",
+        "Correlação",
+        "Diversificação"
+      ],
+      "Renda fixa avançada": [
+        "Duration",
+        "Convexidade",
+        "Marcação a mercado"
+      ],
+      "Mercado internacional": [
+        "ETFs",
+        "Bonds",
+        "Exposição cambial"
+      ],
+      "Gestão de riscos": [
+        "Índice de Sharpe",
+        "Volatilidade",
+        "VaR (Value at Risk)",
+        "Drawdown"
+      ],
+      "Planejamento sucessório": [
+        "Holdings",
+        "Inventários",
+        "Doações",
+        "Previdência"
+      ],
+      "Tributação patrimonial": [
+        "Investimentos nacionais",
+        "Investimentos internacionais"
+      ],
+      "Finanças comportamentais": [
+        "Psicologia do investidor",
+        "Tomada de decisão"
+      ],
+      "Negociação avançada": [
+        "Retenção de patrimônio",
+        "Relacionamento consultivo"
+      ]
+    },
+    "grupo": "Formações",
+    "id": "gestaoPatrimonio"
   }
 };
