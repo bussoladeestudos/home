@@ -75,6 +75,8 @@ const ACTIONS={
   selecionarEdital:d=>selecionarEdital(d.key),
   toggleDow:d=>toggleDow(+d.i),
   usarPrazoSugerido:()=>usarPrazoSugerido(),
+  avisoConfianca:d=>avisoConfianca(d.mat,d.top),
+  treinarErradas:d=>treinarErradas(d.mat,d.top),
   inicioHoje:()=>inicioHoje(),
   usarHorasSugeridas:d=>usarHorasSugeridas(d.h),
   zerarDiasDescanso:()=>zerarDiasDescanso(),
@@ -328,13 +330,112 @@ function _confTopicosEstudados(){
   return out;
 }
 
-/* Tópicos em que o aluno se dá mais nota do que acerta. A régua é 30
-   pontos de diferença: menos do que isso é ruído de amostra pequena. */
-const ILUSAO_CORTE=30;
-function calcIlusaoDeDominio(){
-  return _confTopicosEstudados()
-    .filter(e=>e.medido!==null&&(e.declarado-e.medido)>=ILUSAO_CORTE)
-    .sort((a,b)=>(b.declarado-b.medido)-(a.declarado-a.medido));
+/* ══ RÉGUA DO ALERTA ═══════════════════════════════════════════════
+   Revisada pelo dono em 28/11/2026, depois de ver a primeira versão.
+   Duas condições, e as duas restringem:
+
+   1. SÓ COM NOTA MÁXIMA. Quem se deu 3 ou 4 estrelas já está dizendo
+      que tem dúvida, então o aviso não acrescenta nada: ele estaria
+      repetindo em laranja o que o aluno acabou de admitir. O alerta só
+      faz sentido contra quem afirmou que domina.
+   2. MARGEM DE 70%. O alerta aparece com acerto ABAIXO de 70%; 70
+      cravado passa. Acertar 70% ou mais tendo se dado 5 estrelas é
+      coerência, não ilusão.
+   3. PELO MENOS DOIS ERROS. Um erro isolado nunca acusa ninguém. Sem
+      isto, com a amostra mínima em uma questão, errar a única que
+      respondeu levava o tópico a 0% e disparava o alerta na hora. A
+      condição ataca a causa, que é amostra minúscula, em vez do
+      sintoma, que seria ficar mexendo no número da margem.
+
+   A régua anterior era de 30 pontos de distância em qualquer nível, e
+   acusava também quem tinha se declarado médio. */
+const ALERTA_ACERTO_OK=70;
+const ALERTA_MIN_ERROS=2;
+
+/* O mapa de acerto é varrido do banco inteiro, então não pode ser
+   recalculado por tópico dentro da grade da semana: seriam até 21 varreduras
+   por render. A assinatura soma as tentativas, e não só a quantidade de
+   questões distintas, senão refazer uma questão não invalidaria o cache. */
+let _acertoMemo=null,_acertoSig=null;
+function acertoTopicos(){
+  const q=STATE.questoes||{};
+  let tentativas=0;
+  for(const k in q) tentativas+=(q[k].n||0);
+  const sig=(STATE.prefeitura||"")+"|"+tentativas;
+  if(sig!==_acertoSig){ _acertoSig=sig; _acertoMemo=calcAcertoPorTopico(); }
+  return _acertoMemo;
+}
+
+/* ══ SINAIS DE UM TÓPICO NO CARTÃO DO CRONOGRAMA ══════════════════
+   Dois sinais, com réguas diferentes de propósito:
+
+   FEITO (o tique, só no verde): o aluno se deu NOTA MÁXIMA e respondeu ao
+   menos uma questão daquele tópico. É o único estado que significa "fechei
+   este tópico". Uma questão basta porque aqui a pergunta é "você fez as
+   duas coisas?", e não "quanto você sabe?". Quem deu 3 ou 4 estrelas tem a
+   letra âmbar e não ganha tique: ele mesmo disse que não fechou.
+
+   ALERTA (o "!"): só para quem se deu 5 estrelas E acerta ALERTA_ACERTO_OK
+   por cento ou menos. Exige ACERTO_MIN_AMOSTRA questões distintas, porque
+   este sinal afirma algo sobre o que o aluno sabe e não pode sair de uma
+   resposta só. Ver o comentário da régua, acima.
+
+   Decisão do dono em 28/11/2026: isto substituiu o bloco "Você acha que
+   sabe" no dashboard. O aviso vale mais onde o aluno decide o que estudar
+   do que num painel que ele lê de vez em quando. */
+function sinalTopico(mat,top,nivel){
+  const m=acertoTopicos()[mat+"||"+top];
+  const declarado=nivel==="alta"?100:nivel==="media"?67:nivel==="baixa"?33:0;
+  const medido=(m&&m.medido)?m.pct:null;
+  return {
+    feito:nivel==="alta"&&!!(m&&m.respondidas>0),
+    alerta:nivel==="alta"&&medido!==null&&medido<ALERTA_ACERTO_OK
+           &&(m?m.erros:0)>=ALERTA_MIN_ERROS,
+    estrelas:nivelToStars(nivel||""),
+    pct:medido,
+    amostra:m?m.respondidas:0,
+    erros:m?m.erros:0
+  };
+}
+
+const TXT_ALERTA_CONF="Atenção! Sua avaliação do conteúdo está acima do seu acerto nas questões.";
+/* A linha do tópico no cartão do dia, com os dois sinais. O título do "!"
+   atende o mouse no computador; o toque no celular cai no data-action. */
+function linhaTopico(classe,mat,top,nivel){
+  const s=sinalTopico(mat,top,nivel);
+  /* A cor da letra é o nível, e só ela: o cartão não é mais pintado. */
+  const cor=nivel==="alta"?" tp-alta":nivel==="media"?" tp-media":nivel==="baixa"?" tp-baixa":"";
+  const tique=s.feito?'<span class="tp-tique" aria-hidden="true">✓</span>':"";
+  const alerta=s.alerta
+    ?`<span class="tp-alerta" role="button" tabindex="0" data-action="avisoConfianca"`
+      +` data-mat="${esc(mat)}" data-top="${esc(top)}"`
+      +` title="${esc(TXT_ALERTA_CONF)}" aria-label="${esc(TXT_ALERTA_CONF)}">!</span>`
+    :"";
+  return `<div class="${classe}${cor}">${esc(top)}${tique}${alerta}</div>`;
+}
+/* O toque no "!" APENAS INFORMA. Ele chegou a levar o aluno direto para
+   Exercícios nas erradas daquele tópico, e o dono mandou tirar em
+   28/11/2026: um sinal de alerta dentro do cronograma não deve tirar
+   ninguém da tela sem pedir. Navegar tem de ser escolha, e para isso existe
+   o botão "↻ refazer as erradas", que fica no grupo do Retorno Técnico e diz
+   no rótulo para onde leva. O atalho continua no `treinarErradas`, usado só
+   por aquele botão. */
+function avisoConfianca(mat,top){
+  const s=sinalTopico(mat,top,null);
+  let detalhe="";
+  if(s.pct!==null) detalhe=` (${s.pct}% de acerto em ${s.amostra} quest${s.amostra>1?"ões":"ão"})`;
+  showToast(TXT_ALERTA_CONF+detalhe);
+}
+
+/* Abre Exercícios já filtrado no tópico, só com as que o aluno errou. */
+function treinarErradas(mat,top){
+  if(!mat||!top) return;
+  _exFiltro.materia=mat;
+  _exFiltro.topicos=[{mat:mat,top:top}];
+  _exFiltro.niveis=[];
+  _exFiltro.soErradas=true;
+  _exFiltro.soNaoRespondidas=false;
+  _exChegadaPorAtalho(top);
 }
 function calcMateriasStats(){
   const materias = getMaterias();
@@ -3551,39 +3652,10 @@ function aplicarReavaliacao(origKey, novaConf, safeKey, tipo){
 }
 
 /* ── MAPA DE CALOR ── */
-/* "Você acha que sabe": o bloco que só existe porque agora há duas
-   medidas do mesmo tópico. Alto na estrela e baixo no acerto é a
-   ilusão de conhecimento, que é o que derruba gente na prova. Some da
-   tela quando não há divergência, de propósito: aviso que aparece
-   sempre vira moldura e ninguém lê. */
-function renderIlusaoBox(){
-  const el=document.getElementById("ilusaoBox");
-  if(!el) return;
-  const itens=calcIlusaoDeDominio();
-  if(!itens.length){ el.innerHTML=""; return; }
-  const mostra=itens.slice(0,5);
-  const resto=itens.length-mostra.length;
-  const linhas=mostra.map(e=>{
-    const est=nivelToStars(e.declarado===100?"alta":e.declarado===67?"media":"baixa");
-    return `<li class="ilu-item">`
-      +`<span class="ilu-top">${esc(e.top)}</span>`
-      +`<span class="ilu-nums"><span class="ilu-est">${"★".repeat(est)}</span>`
-      +`<span class="ilu-pct">${e.medido}% de acerto</span>`
-      +`<span class="ilu-am">${e.amostra} quest${e.amostra>1?"ões":"ão"}</span></span>`
-      +`</li>`;
-  }).join("");
-  el.innerHTML=`<div class="ilu-box">`
-    +`<div class="ilu-tit">🫣 Você acha que sabe</div>`
-    +`<div class="ilu-sub">${itens.length} tópico${itens.length>1?"s":""} em que sua nota está bem acima do seu acerto nas questões. É aqui que a prova surpreende.</div>`
-    +`<ul class="ilu-lista">${linhas}</ul>`
-    +(resto>0?`<div class="ilu-mais">e mais ${resto}</div>`:"")
-    +`</div>`;
-}
 function renderMapaCalorPage(targetId){
   const grid=document.getElementById(targetId);
   if(!grid) return;
   if(targetId!=="mapaGrid"){ renderMaterias(); return; }
-  renderIlusaoBox();
 
   const materias=calcMateriasStats();
   const cob=calcCobertura();
@@ -4424,6 +4496,49 @@ function getSegundoDiaKey(){
   return null;
 }
 
+/* ══ GRUPO "ACERTO ABAIXO DO ESPERADO", NO RETORNO TÉCNICO ═════════
+   O Retorno Técnico lista quem o aluno declarou em média ou baixa
+   confiança. Quem se deu 5 estrelas nunca aparecia ali, e é exatamente
+   quem mais precisa quando o acerto desmente a nota.
+
+   Decisão do dono em 28/11/2026: entra, mas SEPARADO e identificado.
+   Misturar com os declarados apagaria a diferença de origem, e ela
+   importa: um grupo é o que o aluno admitiu, o outro é o que a
+   medição encontrou. As estrelas vêm junto porque este é o momento
+   certo de ele corrigir a própria nota.
+
+   Não repete quem já está na lista de cima: lá entra quem NÃO está em
+   alta, e aqui só entra quem está. Os dois conjuntos não se cruzam. */
+function _sabMedidosHtml(todosItens,sabKey){
+  const linhas=[];
+  (todosItens||[]).forEach(f=>{
+    const est=STATE.dias[f.key]||{};
+    const isTop=f.topIdx!=null;
+    const conf=(isTop?(est.percepcoes||{})[f.topIdx]:est.percepcao)||"";
+    if(conf!=="alta"||!f.mat||!f.top) return;
+    const sin=sinalTopico(f.mat,f.top,conf);
+    if(!sin.alerta) return;
+    const cur=(isTop?(est.estrelasList||{})[f.topIdx]:est.estrelas)||nivelToStars(conf);
+    const stHtml=sabStarHTML(f.key,cur,"sab",isTop?f.topIdx:null,sabKey);
+    linhas.push(`<div class="sab-item-row">
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="sabado-dot" style="flex-shrink:0;background:#EA580C"></div>
+        <span style="font-size:.72rem;font-weight:600;color:var(--gray-700);flex:1;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="${esc(f.text)}">${esc(f.text)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;padding-left:13px">
+        <div class="sab-stars" id="${_sabId(f.key,isTop?f.topIdx:null)}">${stHtml}</div>
+        <span class="sab-acerto">${sin.pct}% de acerto</span>
+        <button type="button" class="sab-refazer" data-action="treinarErradas" data-mat="${esc(f.mat)}" data-top="${esc(f.top)}">↻ refazer as erradas</button>
+      </div>
+    </div>`);
+  });
+  if(!linhas.length) return "";
+  return `<div class="sab-medidos">`
+    +`<div class="sab-medidos-tit">🟠 Acerto abaixo do esperado</div>`
+    +`<div class="sab-medidos-sub">Você marcou 5 estrelas e acertou menos nas questões. Isto veio do seu acerto, e não da sua avaliação.</div>`
+    +linhas.join("")
+    +`</div>`;
+}
 function getMedalha(perc){
   if(perc==="alta") return{html:`<div class="dia-medal medal-high">🏆 Domínio registrado</div>`};
   if(perc==="media") return{html:`<div class="dia-medal medal-mid">📚 Revisão em 7 dias</div>`};
@@ -4585,7 +4700,7 @@ function renderExercicios(){
           <div class="ex-tops-sel" id="exTopsSel"></div>
         </div>
       </div>
-      <div class="ex-linha">
+      <div class="ex-linha" id="exLinhaNivel">
         <label class="ex-lab">${passo()}. Nível</label>
         <div class="ex-chips">${chipNivel(1)}${chipNivel(2)}${chipNivel(3)}
           <span class="ex-chips-sep" aria-hidden="true"></span>
@@ -4612,6 +4727,32 @@ function renderExercicios(){
      escreve os números do rodapé. Sem isto, mudar o nível apagaria o efeito
      visual da busca que o aluno tinha acabado de digitar. */
   exBuscarTopico(_exBuscaTop);
+}
+
+/* ══ CHEGADA POR ATALHO NA TELA DE EXERCÍCIOS ═════════════════════
+   Quem chega aqui pelo "Responder questões" do conteúdo, ou pelo botão
+   de refazer as erradas, já teve matéria e tópico escolhidos pelo
+   próprio atalho. Duas correções para a tela não parecer que ignorou
+   isso (pedido do dono em 28/11/2026):
+
+   1. A busca de tópico nasce preenchida com o nome do tópico, então a
+      lista mostra só ele em vez dos 25 da matéria. É o mesmo efeito de
+      digitar o nome na caixa, e o aluno desfaz apagando o texto.
+   2. A tela rola até o passo do Nível, que é o primeiro que ainda
+      depende dele. Parar no topo obrigava a rolar duas telas para achar
+      o que faltava decidir.
+
+   O desconto de 80px é a barra fixa do topo, que cobriria o rótulo. */
+function _exChegadaPorAtalho(top){
+  _exBuscaTop=top||"";
+  _exQuantidade="";
+  navTo("exercicios");
+  requestAnimationFrame(()=>{
+    const el=document.getElementById("exLinhaNivel");
+    if(!el){ window.scrollTo(0,0); return; }
+    const y=el.getBoundingClientRect().top+window.scrollY-80;
+    window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+  });
 }
 
 /* ── Ações do filtro ── */
@@ -5069,8 +5210,10 @@ function contPraticar(){
   const mat=_conteudoAtual.mat, top=_conteudoAtual.top;
   const temQ=temQuestoes(STATE.prefeitura,mat,top);
   _exFiltro={materia:mat,topicos:temQ?[{mat:mat,top:top}]:[],niveis:[],soErradas:false,soNaoRespondidas:false};
-  _exBuscaTop=""; _exQuantidade="";
-  navTo("exercicios"); window.scrollTo(0,0);
+  /* Sem questão no tópico a tela abre a matéria inteira, e aí a busca
+     precisa ficar vazia: filtrar por um tópico que não tem questão
+     deixaria a lista vazia e pareceria defeito. */
+  _exChegadaPorAtalho(temQ?top:"");
   if(!temQ) showToast("Ainda não há questões deste tópico. Abri a matéria inteira.");
 }
 function contProximo(){
@@ -5252,8 +5395,8 @@ function renderDiaNormal(dia,idx,key,est,isHoje,isPast,nomeDia){
     <div class="dia-body" id="body-${key}" style="${bodyStyle}">
       ${medalHtml}
       ${isMulti
-        ?`<div class="multi-topico-header"><span class="multi-topico-tag">📚 ${tops.length} tópicos · Modo intensivo</span></div><div class="multi-topico-list">${tops.map((t,i)=>`<div class="multi-topico-row"><div class="mtr-head"><span class="multi-topico-num">${i+1}</span><span class="multi-topico-mat" title="${esc(t.mat)}">${esc(t.mat)}</span></div><div class="multi-topico-text">${t.top}</div>${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}</div>`).join("")}</div>`
-        :`<div class="dia-topico">${mat}</div><div class="dia-subtopico">${top}</div><div class="dia-peso">${rotuloPeso()} ${peso}%</div>${_btnConteudo(mat,top)}${_btnAula(mat,top)}`}
+        ?`<div class="multi-topico-header"><span class="multi-topico-tag">📚 ${tops.length} tópicos · Modo intensivo</span></div><div class="multi-topico-list">${tops.map((t,i)=>`<div class="multi-topico-row"><div class="mtr-head"><span class="multi-topico-num">${i+1}</span><span class="multi-topico-mat" title="${esc(t.mat)}">${esc(t.mat)}</span></div>${linhaTopico("multi-topico-text",t.mat,t.top,(est.percepcoes||{})[i])}${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}</div>`).join("")}</div>`
+        :`<div class="dia-topico">${mat}</div>${linhaTopico("dia-subtopico",mat,top,perc)}<div class="dia-peso">${rotuloPeso()} ${peso}%</div>${_btnConteudo(mat,top)}${_btnAula(mat,top)}`}
       ${getExtrasDoDia(key).length?`<div class="dia-extras">${getExtrasDoDia(key).map(e=>`<div class="dia-extra-item">➕ <strong>${esc(e.mat)}</strong>: ${esc(e.top)}</div>`).join("")}<div class="dia-extra-tag">⚖️ Recuperação de conteúdo</div></div>`:""}
       <div class="check-group">
         <label class="check-item" data-action="toggleCheck" data-key="${key}" data-campo="lido"><div class="check-box ${lidoCls}" id="cb-${key}-lido">✓</div><span class="check-label">Conteúdo Lido</span></label>
@@ -5449,7 +5592,9 @@ function renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,fraquezas){
         itens+=`<div class="sab-mais" id="sabmais-${sabKey}" style="display:none">${_sabRows.slice(LIM_SAB).join("")}</div>`;
         itens+=`<button class="sab-vermais" data-action="toggleSabMais" data-key="${sabKey}" data-n="${_sabRows.length}">▾ Ver todos os ${_sabRows.length} tópicos</button>`;
       }
+      itens+=_sabMedidosHtml(todosItens,sabKey);
     } else {
+      itens+=_sabMedidosHtml(todosItens,sabKey);
       // So exibe estado vazio se nao houver nada de recuperacao ja listado.
       if(!temRecuperacao){
         const algumEstudado=todosItens.some(f=>f.perc);
