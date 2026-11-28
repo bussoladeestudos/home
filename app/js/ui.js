@@ -75,6 +75,9 @@ const ACTIONS={
   selecionarEdital:d=>selecionarEdital(d.key),
   toggleDow:d=>toggleDow(+d.i),
   usarPrazoSugerido:()=>usarPrazoSugerido(),
+  inicioHoje:()=>inicioHoje(),
+  usarHorasSugeridas:d=>usarHorasSugeridas(d.h),
+  zerarDiasDescanso:()=>zerarDiasDescanso(),
   exSetPeriodo:d=>exSetPeriodo(d.p),
   limparFilaRecuperacao:()=>limparFilaRecuperacao(),
   iniciarBussola:()=>iniciarBússola(),
@@ -283,26 +286,65 @@ function showToast(msg){
   _toastTimer=setTimeout(()=>_toastEl.classList.remove("show"),2600);
 }
 
+/* ══ CONFIANÇA POR TÓPICO ESTUDADO ════════════════════════════════
+   Fonte única de "quanto o aluno sabe deste tópico", para o painel por
+   matéria e a confiança média não divergirem nunca.
+
+   SUBSTITUIÇÃO, e não mistura (decisão do dono em 28/11/2026): havendo
+   amostra de questões, o acerto medido ENTRA NO LUGAR da estrela. Medido
+   ganha de declarado sempre que o medido existe. Misturar os dois numa
+   média ponderada esconderia justamente a divergência entre eles, que é
+   a informação mais útil que este cruzamento libera e que vira o bloco
+   "Você acha que sabe".
+
+   A estrela continua sendo a fonte no dia em que o tópico foi estudado,
+   quando ainda não existe questão respondida, e continua sendo o que
+   marca o dia como feito. Ela não foi automatizada e não deve ser.
+
+   Devolve um item POR TÓPICO estudado, e não por dia: dia multi-tópico
+   tem uma nota por tópico em percepcoes[i]. */
+function _confTopicosEstudados(){
+  const medidos=(typeof calcAcertoPorTopico==="function")?calcAcertoPorTopico():{};
+  const out=[];
+  const empurra=(mat,top,nivel)=>{
+    if(!nivel||!mat) return;
+    const declarado=nivel==="alta"?100:nivel==="media"?67:33;
+    const m=medidos[mat+"||"+top];
+    const temMedida=!!(m&&m.medido);
+    out.push({mat,top,declarado,
+      medido:temMedida?m.pct:null,
+      amostra:m?m.respondidas:0,
+      valor:temMedida?m.pct:declarado});
+  };
+  Object.entries(STATE.dias).forEach(([key,v])=>{
+    if(v.percepcoes&&Object.keys(v.percepcoes).length>0){
+      getTopicosDoDia(key).forEach((t,ti)=>empurra(t.mat,t.top,v.percepcoes[ti]));
+      return;
+    }
+    if(!v.percepcao) return;
+    const td=getTopicoDiaByKey(key);
+    if(td) empurra(td.mat,td.top,v.percepcao);
+  });
+  return out;
+}
+
+/* Tópicos em que o aluno se dá mais nota do que acerta. A régua é 30
+   pontos de diferença: menos do que isso é ruído de amostra pequena. */
+const ILUSAO_CORTE=30;
+function calcIlusaoDeDominio(){
+  return _confTopicosEstudados()
+    .filter(e=>e.medido!==null&&(e.declarado-e.medido)>=ILUSAO_CORTE)
+    .sort((a,b)=>(b.declarado-b.medido)-(a.declarado-a.medido));
+}
 function calcMateriasStats(){
   const materias = getMaterias();
   const topicos  = getTopicos();
   // Agrupa entradas do STATE.dias por matéria
   const byMat = {};
   materias.forEach(m => { byMat[m.nome] = { confs:[], totalTopicos:(topicos[m.nome]||[]).length }; });
-  Object.entries(STATE.dias).forEach(([key,v]) => {
-    if(v.percepcoes&&Object.keys(v.percepcoes).length>0){
-      const tops=getTopicosDoDia(key);
-      tops.forEach((t,ti)=>{
-        const nivel=v.percepcoes[ti];
-        if(nivel&&byMat[t.mat]) byMat[t.mat].confs.push(nivel==="alta"?100:nivel==="media"?67:33);
-      });
-      return;
-    }
-    if(!v.percepcao) return;
-    const td = getTopicoDiaByKey(key);
-    if(!td || !byMat[td.mat]) return;
-    byMat[td.mat].confs.push(v.percepcao==="alta"?100:v.percepcao==="media"?67:33);
-  });
+  /* O valor de cada tópico sai do _confTopicosEstudados: acerto medido
+     quando há amostra, estrela quando não há. Ver o comentário de lá. */
+  _confTopicosEstudados().forEach(e => { if(byMat[e.mat]) byMat[e.mat].confs.push(e.valor); });
   return materias.map(m => {
     const s = byMat[m.nome]||{confs:[],totalTopicos:1};
     const totalTop = Math.max(1, s.totalTopicos);
@@ -389,13 +431,13 @@ function calcCobertura(){
   const pct=Math.min(100,Math.round((cobertos.size/totalTopicos)*100));
   return {pct, cobertos:cobertos.size, total:totalTopicos};
 }
+/* Mesma fonte do painel por matéria, para os dois números não brigarem.
+   Mudou de média POR DIA para média POR TÓPICO em 28/11/2026: dia
+   multi-tópico contava uma nota só e pesava igual a um dia de um tópico. */
 function calcConfiancaMedia(){
-  const entradas=Object.values(STATE.dias).filter(d=>d.percepcao);
-  if(!entradas.length) return null;
-  const soma=entradas.reduce((acc,d)=>{
-    return acc+(d.percepcao==="alta"?100:d.percepcao==="media"?67:33);
-  },0);
-  return Math.round(soma/entradas.length);
+  const l=_confTopicosEstudados();
+  if(!l.length) return null;
+  return Math.round(l.reduce((a,e)=>a+e.valor,0)/l.length);
 }
 
 function calcHorasEstudadas(){
@@ -745,9 +787,23 @@ function atualizarPrazoSetup(){
   const escolhida=provaEl.value;
   const btn=`<button type="button" class="btn-prazo" data-action="usarPrazoSugerido">usar ${_dataBR(r.provaSugerida)}</button>`;
   if(escolhida&&escolhida<r.provaSugerida){
+    /* Prazo mais curto que a projecao nao e erro: e uma escolha do aluno.
+       Entao a dica oferece primeiro as saidas que MANTEM a data dele,
+       mais carga ou menos descanso, e so depois a de adiar. */
     const faltam=Math.round((parseDate(r.provaSugerida)-parseDate(escolhida))/86400000);
-    provaHint.innerHTML=`⚠️ Nesse prazo o conteúdo não fecha inteiro: faltam <b>${faltam} dia${faltam>1?"s":""}</b>. `
-      +`A Bússola sugere <b>${_dataBR(r.provaSugerida)}</b>. ${btn}`;
+    const cob=calcCoberturaDoFormulario();
+    const sg=(cob&&cob.sugestoes)||{};
+    const saidas=[];
+    if(sg.horas&&sg.horas.basta&&cob.horasNecessarias<=6)
+      saidas.push(`<button type="button" class="btn-prazo" data-action="usarHorasSugeridas" data-h="${cob.horasNecessarias}">estudar ${fmtHoras(cob.horasNecessarias)} por dia</button>`);
+    if(sg.diasLivres&&sg.diasLivres.atuais>0&&sg.diasLivres.resolve)
+      saidas.push(`<button type="button" class="btn-prazo" data-action="zerarDiasDescanso">estudar ${sg.diasLivres.atuais>1?`nos ${sg.diasLivres.atuais} dias`:"no dia"} de descanso</button>`);
+    saidas.push(btn);
+    const quanto=cob&&cob.total
+      ? `cabem <b>${cob.agendados} de ${cob.total}</b> tópicos`
+      : `faltam <b>${faltam} dia${faltam>1?"s":""}</b>`;
+    provaHint.innerHTML=`⚠️ Nesse prazo o conteúdo não fecha inteiro: ${quanto}. `
+      +`Para fechar até ${_dataBR(escolhida)}: ${saidas.join(" ")}`;
   } else if(escolhida&&escolhida>r.provaSugerida){
     const folga=Math.round((parseDate(escolhida)-parseDate(r.provaSugerida))/86400000);
     provaHint.innerHTML=`O conteúdo fecha bem antes: sobram <b>${folga} dia${folga>1?"s":""}</b> para revisar e treinar. ${btn}`;
@@ -755,6 +811,7 @@ function atualizarPrazoSetup(){
     provaHint.innerHTML=`A Bússola sugere <b>${_dataBR(r.provaSugerida)}</b>. ${btn}`;
   }
   provaHint.hidden=false;
+  ajustarAlturaSetup();
 }
 
 /* Mudou inicio ou horas: recalcula. Nao mexe no _provaAuto. */
@@ -765,6 +822,53 @@ function provaManual(){ _provaAuto=false; atualizarPrazoSetup(); }
 
 /* Volta para a data calculada pela Bussola. */
 function usarPrazoSugerido(){ _provaAuto=true; atualizarPrazoSetup(); }
+
+/* Joga o inicio para hoje em um toque. Existe porque quem ja tem plano ve
+   a data antiga no campo, e o seletor de data abria meses atras. */
+function inicioHoje(){
+  const el=document.getElementById("inputInicio");
+  if(!el) return;
+  el.value=fmt(new Date());
+  const b=document.getElementById("btnInicioHoje"); if(b) b.hidden=true;
+  recalcularPlano();
+}
+
+/* Aplica a carga que faz o conteudo caber no prazo que o aluno escolheu. */
+function usarHorasSugeridas(h){
+  const el=document.getElementById("inputHoras");
+  if(!el||!h) return;
+  const alvo=String(h);
+  if(![...el.options].some(o=>o.value===alvo)) return;
+  el.value=alvo;
+  recalcularPlano();
+}
+
+/* Abre mao dos dias de descanso, quando e isso que fecha a conta. */
+function zerarDiasDescanso(){
+  _dowSelected=[];
+  renderDowGrid();
+  recalcularPlano();
+}
+
+/* Cobertura medida com os valores do FORMULARIO, sem gravar nada. Mesmo
+   truque do iniciarBussola: aplica no STATE, mede e desfaz. Sem isto, a
+   dica do prazo so saberia dizer 'mude a data', que e a saida que o aluno
+   justamente nao quer quando ja tem a data na cabeca. */
+function calcCoberturaDoFormulario(){
+  if(typeof calcCoberturaEdital!=="function") return null;
+  const i=document.getElementById("inputInicio"), h=document.getElementById("inputHoras"),
+        pr=document.getElementById("inputProva"), c=document.getElementById("inputCargo");
+  if(!i||!h||!pr||!i.value||!h.value||!pr.value) return null;
+  const key=(c&&c.value)||_prefSelecionada;
+  if(!key||typeof EDITAIS==="undefined"||!EDITAIS[key]) return null;
+  const prev={inicio:STATE.inicio,prova:STATE.prova,horasDia:STATE.horasDia,
+              diasLivres:STATE.diasLivres,prefeitura:STATE.prefeitura};
+  STATE.inicio=i.value; STATE.prova=pr.value; STATE.horasDia=parseFloat(h.value)||3;
+  STATE.diasLivres=[..._dowSelected].sort((a,b)=>a-b); STATE.prefeitura=key;
+  let r=null; try{ r=calcCoberturaEdital(); }catch(e){}
+  Object.assign(STATE,prev);
+  return r;
+}
 
 
 /* backward-compat: dado key do edital, restaura grupo+cargo corretos */
@@ -1113,9 +1217,18 @@ function openSetupModal(){
   _provaAuto=!STATE.prova;
   // Só restaura dias salvos se o cronograma já foi configurado; caso contrário começa vazio
   _dowSelected=STATE.inicio?[...(STATE.diasLivres||[])]:[]; 
-  const _hojeIso=(new Date()).toISOString().split('T')[0];
+  /* fmt() e nao toISOString(): o segundo devolve a data em UTC e, depois
+     das 21h no Brasil, daria o dia seguinte. */
+  const _hoje=fmt(new Date());
   document.getElementById("inputNome").value=STATE.nome||"";
-  document.getElementById("inputInicio").value=STATE.inicio||"";
+  /* Quem nunca configurou comeca com HOJE no campo: o seletor de data
+     abre no mes certo e ninguem precisa navegar meses para tras. Quem ja
+     tem plano continua vendo a data que salvou, porque o vinculo entre dia
+     e topico e posicional: mudar o inicio remonta o cronograma inteiro e
+     esvazia todo dia anterior a data nova. Para esse caso existe o botao
+     'comecar hoje' ao lado, que torna a troca uma decisao e nao um
+     descuido. Decisao do dono em 28/11/2026. */
+  document.getElementById("inputInicio").value=STATE.inicio||_hoje;
   const _edAtual=EDITAIS[STATE.prefeitura]||EDITAIS[_prefSelecionada];
   const _isCertAtual=_edAtual&&!_edAtual.dataProva;
   document.getElementById("inputProva").value=(_edAtual&&_edAtual.dataProva)||(STATE.prova&&!_isCertAtual?STATE.prova:"")||"";
@@ -1127,6 +1240,8 @@ function openSetupModal(){
      não é a dele, e o plano inteiro sai da rotina. Quem já tem cronograma
      vê o que salvou. */
   document.getElementById("inputHoras").value=hasInicio?String(STATE.horasDia||3):"";
+  const btnHoje=document.getElementById("btnInicioHoje");
+  if(btnHoje) btnHoje.hidden=!(hasInicio&&STATE.inicio!==_hoje);
   document.getElementById("btnFecharModal").style.display=hasInicio?"block":"none";
   const btnSalvar=document.getElementById("btnIniciarBússola");
   btnSalvar.textContent=hasInicio?"Salvar":"Começar";
@@ -3436,10 +3551,39 @@ function aplicarReavaliacao(origKey, novaConf, safeKey, tipo){
 }
 
 /* ── MAPA DE CALOR ── */
+/* "Você acha que sabe": o bloco que só existe porque agora há duas
+   medidas do mesmo tópico. Alto na estrela e baixo no acerto é a
+   ilusão de conhecimento, que é o que derruba gente na prova. Some da
+   tela quando não há divergência, de propósito: aviso que aparece
+   sempre vira moldura e ninguém lê. */
+function renderIlusaoBox(){
+  const el=document.getElementById("ilusaoBox");
+  if(!el) return;
+  const itens=calcIlusaoDeDominio();
+  if(!itens.length){ el.innerHTML=""; return; }
+  const mostra=itens.slice(0,5);
+  const resto=itens.length-mostra.length;
+  const linhas=mostra.map(e=>{
+    const est=nivelToStars(e.declarado===100?"alta":e.declarado===67?"media":"baixa");
+    return `<li class="ilu-item">`
+      +`<span class="ilu-top">${esc(e.top)}</span>`
+      +`<span class="ilu-nums"><span class="ilu-est">${"★".repeat(est)}</span>`
+      +`<span class="ilu-pct">${e.medido}% de acerto</span>`
+      +`<span class="ilu-am">${e.amostra} quest${e.amostra>1?"ões":"ão"}</span></span>`
+      +`</li>`;
+  }).join("");
+  el.innerHTML=`<div class="ilu-box">`
+    +`<div class="ilu-tit">🫣 Você acha que sabe</div>`
+    +`<div class="ilu-sub">${itens.length} tópico${itens.length>1?"s":""} em que sua nota está bem acima do seu acerto nas questões. É aqui que a prova surpreende.</div>`
+    +`<ul class="ilu-lista">${linhas}</ul>`
+    +(resto>0?`<div class="ilu-mais">e mais ${resto}</div>`:"")
+    +`</div>`;
+}
 function renderMapaCalorPage(targetId){
   const grid=document.getElementById(targetId);
   if(!grid) return;
   if(targetId!=="mapaGrid"){ renderMaterias(); return; }
+  renderIlusaoBox();
 
   const materias=calcMateriasStats();
   const cob=calcCobertura();

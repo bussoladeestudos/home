@@ -102,6 +102,21 @@ const ORDEM_RECOMENDADA={
     { m:"Prospecção e relacionamento com a pessoa investidora",de:1,  ate:19 },
     { m:"Indicação de investimentos",                          de:33, ate:36 },
     { m:"Indicação de investimentos",                          de:47, ate:50 }
+  ],
+  /* Formacao em Gestao de Patrimonio: a ordem e a sequencia das nove areas
+     definida pelo dono, cada area inteira. Aqui peso e pedagogia nao brigam,
+     porque os pesos sao iguais, mas a receita fica registrada de proposito:
+     assim a ordem nao depende da estabilidade do sort por peso. */
+  "gestaoPatrimonio":[
+    { m:"Macroeconomia",            de:1, ate:4  },
+    { m:"Gestão de carteiras",      de:1, ate:4  },
+    { m:"Renda fixa avançada",      de:1, ate:3  },
+    { m:"Mercado internacional",    de:1, ate:3  },
+    { m:"Gestão de riscos",         de:1, ate:4  },
+    { m:"Planejamento sucessório",  de:1, ate:4  },
+    { m:"Tributação patrimonial",   de:1, ate:2  },
+    { m:"Finanças comportamentais", de:1, ate:2  },
+    { m:"Negociação avançada",      de:1, ate:2  }
   ]
 };
 /* Ordem historica: materia mais pesada primeiro, topicos na ordem do edital. */
@@ -1397,6 +1412,46 @@ function contarTopicosComAula(editalId,cursinhoId){
    Uma matéria com 100% de confiança sobre 40% do conteúdo domina 40%
    do edital, que é a verdade que interessa na véspera da prova.
    confParcial marca a amostra pequena demais para colorir de verde. */
+/* ══ ACERTO MEDIDO POR TÓPICO ══════════════════════════════════════
+   O que o aluno ACHA que sabe vem das estrelas. O que ele SABE vem
+   daqui. O dado já existia desde 31/08/2026 no STATE.questoes, que
+   guarda {n, ok, ultimaCerta} por questão; faltava cruzar com o banco,
+   que sabe a que matéria e tópico cada questão pertence. Nada novo é
+   gravado, e por isso nada cresce no documento do Firestore.
+
+   A CONTA É A ÚLTIMA RESPOSTA de cada questão, e não a razão acumulada.
+   Quem refaz uma questão até acertar está aprendendo, e o acumulado
+   puniria exatamente esse aluno: três erros e um acerto dariam 25% para
+   quem hoje acerta. "Você sabe isto hoje?" se responde pela última
+   tentativa. O total de tentativas fica em `respostas`, como contexto.
+
+   AMOSTRA MÍNIMA: abaixo dela o tópico volta com medido:false e quem
+   pergunta continua usando a estrela. Tópico da CPA tem perto de seis
+   questões, então três é dois terços do tópico. É a constante para
+   mexer se o número parecer precipitado na prática.            */
+const ACERTO_MIN_AMOSTRA=3;
+function calcAcertoPorTopico(editalId){
+  const id=editalId||(typeof STATE!=="undefined"?STATE.prefeitura:null);
+  const out={};
+  if(!id||typeof listarQuestoes!=="function") return out;
+  listarQuestoes(id,{}).forEach(function(it){
+    const h=statusQuestao(it.q.id);
+    if(!h||!h.n) return;
+    const chave=it.mat+"||"+it.top;
+    const r=out[chave]||(out[chave]={mat:it.mat,top:it.top,
+      respondidas:0,certas:0,respostas:0,pct:null,medido:false});
+    r.respondidas++;
+    if(h.ultimaCerta) r.certas++;
+    r.respostas+=(h.n||0);
+  });
+  Object.keys(out).forEach(function(k){
+    const r=out[k];
+    r.pct=r.respondidas?Math.round(100*r.certas/r.respondidas):null;
+    r.medido=r.respondidas>=ACERTO_MIN_AMOSTRA;
+  });
+  return out;
+}
+
 const DOMINIO_MIN_AMOSTRA=50; // % de cobertura da matéria p/ confiança "firme"
 function calcDominio(confPct,coberturaPct){
   const c=Math.max(0,Math.min(100,Number(confPct)||0));
@@ -1505,7 +1560,7 @@ if(typeof module!=="undefined"&&module.exports){
     getSequenciaTopicos,ORDEM_RECOMENDADA,
     getExtrasDoDia,getPrevNonFreeDay,isSimuladoDay,calcRevisoes,calcExpectedPerSubject,getTopicosFracos,buildAgendaSemanaICS,isProvaDay,isRevisaoGeralDay,isRetaFinalDay,
     _densityFor,aggregateEstrelas,calcStreaks,calcHeatmapConsistencia,calcRitmoSemanal,calcMarcos,MARCOS_SEQUENCIA,calcRumo,RUMO_TAGS,calcMesConsistencia,calcMedalhas,PATENTES,
-    calcDominio,DOMINIO_MIN_AMOSTRA,
+    calcDominio,DOMINIO_MIN_AMOSTRA,calcAcertoPorTopico,ACERTO_MIN_AMOSTRA,
     getAulas,getAulaLink,getProvedores,getProvedor,contarTopicosComAula,_normTexto,
     getQuestoes,temQuestoes,contarQuestoes,listarQuestoes,statusQuestao,registrarResposta,podarHistoricoExercicios,PODA_JANELA_DIAS,apagarHistoricoExercicios,calcExercicios,
     indexarAgendaTopicos,
