@@ -2523,28 +2523,19 @@ button.md-patente:focus-visible,button.md-selo:focus-visible{outline:2px solid #
 .atendimento-acoes{display:flex;flex-wrap:wrap;gap:.7rem}.atendimento-run button{min-height:44px}.atendimento-run button:disabled{opacity:.5;cursor:not-allowed}
 .atendimento-nota{color:#52685a;font-size:.82rem!important}.atendimento-progresso{font-weight:700}.atendimento-correcao{border-top:1px solid #d4e2db;margin:1.5rem 0;padding-top:1rem}.atendimento-correcao h3{font-size:1rem}.atendimento-acerto{color:#21623b;font-weight:700}.atendimento-erro{color:#80551d;font-weight:700}
 
-/* ── "VOCÊ ACHA QUE SABE" (28/11/2026) ──
-   Só nasceu porque passou a haver duas medidas do mesmo tópico: a
-   estrela que o aluno dá e o acerto que ele tem nas questões. O bloco
-   mostra onde as duas discordam por 30 pontos ou mais. Tom de alerta
-   quente, e não vermelho de erro: não é falha do app nem do aluno, é
-   um aviso de rota. Fica dentro do Painel de Conteúdo, logo acima do
-   mapa por matéria, porque é a leitura que muda o que ele faz hoje. */
-.ilu-box{ background:rgba(234,88,12,.06); border:1px solid rgba(234,88,12,.22);
-  border-radius:var(--radius-md); padding:.85rem 1rem; margin-bottom:.9rem; }
-.ilu-tit{ font-family:"Bricolage Grotesque",sans-serif; font-weight:700;
-  font-size:.9rem; color:#7c2d12; margin-bottom:.15rem; }
-.ilu-sub{ font-size:.78rem; color:#8a4b22; line-height:1.45; margin-bottom:.6rem; }
-.ilu-lista{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.35rem; }
-.ilu-item{ display:flex; align-items:baseline; justify-content:space-between;
-  gap:.6rem; flex-wrap:wrap; background:var(--white); border:1px solid rgba(234,88,12,.15);
-  border-radius:var(--radius-sm); padding:.4rem .6rem; }
-.ilu-top{ font-size:.8rem; color:var(--gray-700); font-weight:600; flex:1; min-width:0; }
-.ilu-nums{ display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; }
-.ilu-est{ color:#E8B23A; font-size:.78rem; letter-spacing:.04em; }
-.ilu-pct{ font-size:.78rem; font-weight:700; color:#b45309; }
-.ilu-am{ font-size:.7rem; color:var(--gray-400); }
-.ilu-mais{ font-size:.73rem; color:#8a4b22; margin-top:.45rem; }
-@media (max-width:560px){
-  .ilu-item{ flex-direction:column; align-items:flex-start; gap:.2rem; }
+/* ── SINAIS DO TÓPICO NO CARTÃO DO DIA (28/11/2026) ──
+   Substituíram o bloco "Você acha que sabe", que vivia no dashboard e o
+   dono recusou: o aviso vale mais onde ele decide o que estudar.
+   Verde com tique = avaliou e respondeu questão. "!" = a nota que ele se
+   deu está acima do acerto medido. O "!" é clicável porque no celular não
+   existe passar o mouse, e o title sozinho nunca apareceria. */
+.topico-feito{ color:#1C5E3D !important; font-weight:700; }
+.tp-tique{ color:#2FB374; font-weight:700; margin-left:.3rem; }
+.tp-alerta{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:15px; height:15px; margin-left:.35rem; vertical-align:middle;
+  border-radius:50%; background:#EA580C; color:#fff;
+  font-size:.66rem; font-weight:800; line-height:1;
+  cursor:pointer; user-select:none;
 }
+.tp-alerta:hover,.tp-alerta:focus{ background:#C2410C; outline:none; }
