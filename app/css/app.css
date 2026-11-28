@@ -2560,3 +2560,12 @@ button.md-patente:focus-visible,button.md-selo:focus-visible{outline:2px solid #
 .sab-medidos-tit{ font-size:.72rem; font-weight:700; color:#9a3412; margin-bottom:.15rem; }
 .sab-medidos-sub{ font-size:.66rem; color:#a1663f; line-height:1.4; margin-bottom:.45rem; }
 .sab-acerto{ font-size:.66rem; font-weight:700; color:#b45309; white-space:nowrap; }
+
+/* Atalho do grupo medido: refazer as erradas é o que de fato apaga o
+   alerta, porque a conta usa a última resposta de cada questão. */
+.sab-refazer{
+  background:none; border:none; padding:0; margin-left:.35rem;
+  font-family:inherit; font-size:.66rem; font-weight:700; color:#b45309;
+  cursor:pointer; text-decoration:underline; white-space:nowrap;
+}
+.sab-refazer:hover{ color:#7c2d12; }
