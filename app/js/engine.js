@@ -1425,27 +1425,43 @@ function contarTopicosComAula(editalId,cursinhoId){
    quem hoje acerta. "Você sabe isto hoje?" se responde pela última
    tentativa. O total de tentativas fica em `respostas`, como contexto.
 
-   AMOSTRA MÍNIMA: abaixo dela o tópico volta com medido:false e quem
-   pergunta continua usando a estrela. Tópico da CPA tem perto de seis
-   questões, então três é dois terços do tópico. É a constante para
-   mexer se o número parecer precipitado na prática.            */
-const ACERTO_MIN_AMOSTRA=3;
+   AMOSTRA MÍNIMA: uma questão. O dono baixou de três para uma em
+   28/11/2026, depois que a janela abaixo passou a existir: com a conta
+   limitada ao plano atual, uma resposta já é informação do ciclo atual
+   e não resíduo de teste antigo. Consequência a conhecer: uma única
+   questão errada leva o tópico a 0%.
+
+   JANELA: SÓ O PLANO ATUAL. Só entram as questões cuja ÚLTIMA resposta
+   é da data de início do cronograma em diante. Isso resolve duas
+   queixas de uma vez: reiniciar o cronograma passa a zerar a medição
+   sozinho (o aluno esperava isso, e o reinício de propósito não apaga
+   STATE.questoes), e resposta de um plano antigo para de pesar num
+   plano novo. Usa a data que registrarResposta já grava em `ultima`,
+   então nada novo é gravado.
+
+   Registro sem data entra apenas quando não há início definido: com
+   plano em curso, não dá para saber se ele é do ciclo atual, e o mais
+   seguro é não afirmar nada sobre o aluno com base nele.       */
+const ACERTO_MIN_AMOSTRA=1;
 function calcAcertoPorTopico(editalId){
   const id=editalId||(typeof STATE!=="undefined"?STATE.prefeitura:null);
   const out={};
   if(!id||typeof listarQuestoes!=="function") return out;
+  const desde=(typeof STATE!=="undefined"&&STATE.inicio)?STATE.inicio:null;
   listarQuestoes(id,{}).forEach(function(it){
     const h=statusQuestao(it.q.id);
     if(!h||!h.n) return;
+    if(desde&&!(h.ultima&&h.ultima>=desde)) return;
     const chave=it.mat+"||"+it.top;
     const r=out[chave]||(out[chave]={mat:it.mat,top:it.top,
-      respondidas:0,certas:0,respostas:0,pct:null,medido:false});
+      respondidas:0,certas:0,erros:0,respostas:0,pct:null,medido:false});
     r.respondidas++;
     if(h.ultimaCerta) r.certas++;
     r.respostas+=(h.n||0);
   });
   Object.keys(out).forEach(function(k){
     const r=out[k];
+    r.erros=r.respondidas-r.certas;
     r.pct=r.respondidas?Math.round(100*r.certas/r.respondidas):null;
     r.medido=r.respondidas>=ACERTO_MIN_AMOSTRA;
   });

@@ -76,6 +76,7 @@ const ACTIONS={
   toggleDow:d=>toggleDow(+d.i),
   usarPrazoSugerido:()=>usarPrazoSugerido(),
   avisoConfianca:d=>avisoConfianca(d.mat,d.top),
+  treinarErradas:d=>treinarErradas(d.mat,d.top),
   inicioHoje:()=>inicioHoje(),
   usarHorasSugeridas:d=>usarHorasSugeridas(d.h),
   zerarDiasDescanso:()=>zerarDiasDescanso(),
@@ -337,12 +338,19 @@ function _confTopicosEstudados(){
       que tem dúvida, então o aviso não acrescenta nada: ele estaria
       repetindo em laranja o que o aluno acabou de admitir. O alerta só
       faz sentido contra quem afirmou que domina.
-   2. MARGEM DE 70%. Acertar mais de 70% tendo se dado 5 estrelas é
-      coerência, não ilusão. Errar um terço das questões, não.
+   2. MARGEM DE 70%. O alerta aparece com acerto ABAIXO de 70%; 70
+      cravado passa. Acertar 70% ou mais tendo se dado 5 estrelas é
+      coerência, não ilusão.
+   3. PELO MENOS DOIS ERROS. Um erro isolado nunca acusa ninguém. Sem
+      isto, com a amostra mínima em uma questão, errar a única que
+      respondeu levava o tópico a 0% e disparava o alerta na hora. A
+      condição ataca a causa, que é amostra minúscula, em vez do
+      sintoma, que seria ficar mexendo no número da margem.
 
    A régua anterior era de 30 pontos de distância em qualquer nível, e
    acusava também quem tinha se declarado médio. */
 const ALERTA_ACERTO_OK=70;
+const ALERTA_MIN_ERROS=2;
 
 /* O mapa de acerto é varrido do banco inteiro, então não pode ser
    recalculado por tópico dentro da grade da semana: seriam até 21 varreduras
@@ -381,10 +389,12 @@ function sinalTopico(mat,top,nivel){
   const medido=(m&&m.medido)?m.pct:null;
   return {
     feito:nivel==="alta"&&!!(m&&m.respondidas>0),
-    alerta:nivel==="alta"&&medido!==null&&medido<=ALERTA_ACERTO_OK,
+    alerta:nivel==="alta"&&medido!==null&&medido<ALERTA_ACERTO_OK
+           &&(m?m.erros:0)>=ALERTA_MIN_ERROS,
     estrelas:nivelToStars(nivel||""),
     pct:medido,
-    amostra:m?m.respondidas:0
+    amostra:m?m.respondidas:0,
+    erros:m?m.erros:0
   };
 }
 
@@ -403,11 +413,28 @@ function linhaTopico(classe,mat,top,nivel){
     :"";
   return `<div class="${classe}${cor}">${esc(top)}${tique}${alerta}</div>`;
 }
+/* O toque no "!" explica E resolve. A conta usa a ÚLTIMA resposta de cada
+   questão, então refazer as erradas é literalmente o que apaga o alerta:
+   sem o atalho, o aluno não tem como saber disso, e ainda teria de escolher
+   matéria, achar o tópico e ligar "só as que errei" na mão. */
 function avisoConfianca(mat,top){
   const s=sinalTopico(mat,top,null);
   let detalhe="";
   if(s.pct!==null) detalhe=` (${s.pct}% de acerto em ${s.amostra} quest${s.amostra>1?"ões":"ão"})`;
-  showToast(TXT_ALERTA_CONF+detalhe);
+  showToast(TXT_ALERTA_CONF+detalhe+" Abrindo as que você errou.");
+  treinarErradas(mat,top);
+}
+
+/* Abre Exercícios já filtrado no tópico, só com as que o aluno errou. */
+function treinarErradas(mat,top){
+  if(!mat||!top) return;
+  _exFiltro.materia=mat;
+  _exFiltro.topicos=[{mat:mat,top:top}];
+  _exFiltro.niveis=[];
+  _exFiltro.soErradas=true;
+  _exFiltro.soNaoRespondidas=false;
+  _exBuscaTop="";
+  navTo("exercicios");
 }
 function calcMateriasStats(){
   const materias = getMaterias();
@@ -4500,6 +4527,7 @@ function _sabMedidosHtml(todosItens,sabKey){
       <div style="display:flex;align-items:center;gap:6px;padding-left:13px">
         <div class="sab-stars" id="${_sabId(f.key,isTop?f.topIdx:null)}">${stHtml}</div>
         <span class="sab-acerto">${sin.pct}% de acerto</span>
+        <button type="button" class="sab-refazer" data-action="treinarErradas" data-mat="${esc(f.mat)}" data-top="${esc(f.top)}">↻ refazer as erradas</button>
       </div>
     </div>`);
   });
