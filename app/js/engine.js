@@ -1568,6 +1568,88 @@ function calcMedalhas(coberturaPct){
     proxima:pendentes[0]||null};
 }
 
+/* ── MARCAÇÃO AUTOMÁTICA DO DIA (29/11/2026) ────────────────────────────
+   Decisão do dono: quando o aluno lê o conteúdo e responde questões de
+   TODOS os tópicos do dia, o sistema marca sozinho "Conteúdo Lido" e
+   "Exercícios Resolvidos", em vez de exigir os dois cliques.
+
+   Isso também fecha uma incoerência antiga: pelo rodapé da aula o aluno já
+   registrava as estrelas sem marcar nada, e o dia aparecia concluído com as
+   duas caixas vazias.
+
+   Três regras que não são óbvias e que os testes seguram:
+
+   1. A marcação só ADICIONA. Nada aqui desmarca o que o aluno marcou na
+      mão, porque ele pode ter lido na apostila e o app não tem como saber.
+   2. Tópico sem questão publicada conta como exercitado. Na formação a
+      maioria ainda não tem banco, e sem essa regra o dia nunca fecharia
+      sozinho e pareceria defeito.
+   3. Responder questão NÃO cria dia novo. Um simulado cobre dezenas de
+      tópicos de dias futuros, e criar registro para cada um congelaria o
+      cronograma inteiro (topicosFix) de uma vez. Só dias que já existem,
+      isto é, que o aluno abriu lendo ou marcando, são reavaliados. */
+function congelarTopicosDia(dateKey){
+  const d=STATE.dias[dateKey];
+  if(!d||Array.isArray(d.topicosFix)) return;
+  const base=getTopicosDiaBase(dateKey);
+  if(base.length) d.topicosFix=base.map(function(t){return {mat:t.mat,top:t.top,peso:t.peso};});
+}
+/* Os tópicos que valem para o registro: os congelados, se houver, senão os
+   do plano. A ordem é a mesma que indexa `lidosList`, `percepcoes` e
+   `estrelasList`, e é por isso que o congelamento vem antes de escrever. */
+function _topicosDoRegistro(dateKey){
+  const d=STATE.dias[dateKey]||{};
+  return (Array.isArray(d.topicosFix)&&d.topicosFix.length)?d.topicosFix:getTopicosDoDia(dateKey);
+}
+function topicoExercitado(materia,topico,editalId){
+  const id=editalId||(typeof STATE!=="undefined"?STATE.prefeitura:null);
+  const qs=getQuestoes(id,materia,topico);
+  if(!qs.length) return true;   // sem banco publicado não há o que responder
+  return qs.some(function(q){ const h=statusQuestao(q.id); return !!(h&&h.n); });
+}
+function marcarDiaAutomatico(dateKey){
+  const d=STATE.dias[dateKey];
+  if(!d) return false;
+  const tops=_topicosDoRegistro(dateKey);
+  if(!tops.length) return false;
+  let mudou=false;
+  if(!d.lido){
+    const lidos=d.lidosList||{};
+    if(tops.every(function(t,i){ return !!lidos[i]; })){ d.lido=true; mudou=true; }
+  }
+  if(!d.exercicios&&tops.every(function(t){ return topicoExercitado(t.mat,t.top); })){
+    d.exercicios=true; mudou=true;
+  }
+  return mudou;
+}
+/* Chamada ao abrir a aula. Devolve true quando mudou algo, para quem chama
+   decidir se salva e redesenha. */
+function registrarLeituraTopico(materia,topico){
+  if(!materia||!topico) return false;
+  const ag=indexarAgendaTopicos()[_normTexto(materia)+"|"+_normTexto(topico)];
+  if(!ag) return false;          // tópico fora do cronograma: nada a marcar
+  if(!STATE.dias[ag.key]) STATE.dias[ag.key]={};
+  congelarTopicosDia(ag.key);
+  const d=STATE.dias[ag.key];
+  if(!d.lidosList) d.lidosList={};
+  const ti=(ag.ti==null)?0:ag.ti;
+  let mudou=false;
+  if(!d.lidosList[ti]){ d.lidosList[ti]=true; mudou=true; }
+  if(marcarDiaAutomatico(ag.key)) mudou=true;
+  return mudou;
+}
+/* Chamada depois de responder questão. Varre só os dias que já existem e
+   que ainda não têm as duas marcas. */
+function reavaliarDiasAutomaticos(){
+  let mudou=false;
+  Object.keys(STATE.dias||{}).forEach(function(key){
+    const d=STATE.dias[key];
+    if(!d||(d.lido&&d.exercicios)) return;
+    if(marcarDiaAutomatico(key)) mudou=true;
+  });
+  return mudou;
+}
+
 /* ── Export para Node (testes). No navegador, as funções já são globais. ── */
 if(typeof module!=="undefined"&&module.exports){
   module.exports={calcCoberturaEdital,calcAntecipacao,calcPrazoConteudo,calcAdiamentoProva,getLimiteConteudo,MIN_POR_TOPICO_H,
@@ -1580,5 +1662,6 @@ if(typeof module!=="undefined"&&module.exports){
     getAulas,getAulaLink,getProvedores,getProvedor,contarTopicosComAula,_normTexto,
     getQuestoes,temQuestoes,contarQuestoes,listarQuestoes,statusQuestao,registrarResposta,podarHistoricoExercicios,PODA_JANELA_DIAS,apagarHistoricoExercicios,calcExercicios,
     indexarAgendaTopicos,
+    congelarTopicosDia,topicoExercitado,marcarDiaAutomatico,registrarLeituraTopico,reavaliarDiasAutomaticos,
     getConteudo,temConteudo,contarTopicosComConteudo};
 }

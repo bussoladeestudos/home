@@ -5028,6 +5028,9 @@ function exResponder(id,opcao){
   _exSessao.selecao=null;
   _exSessao.animar=true;   // so a renderizacao logo apos responder anima
   registrarResposta(id,opcao,acertou);
+  /* Responder pode fechar a caixa "Exercícios Resolvidos" do dia daquele
+     tópico, se todos os tópicos do dia já tiverem questão respondida. */
+  if(typeof reavaliarDiasAutomaticos==="function") reavaliarDiasAutomaticos();
   revSalvarResultado(_exSessao);
   _carimbarRegistro&&_carimbarRegistro(fmt(new Date()));
   save();
@@ -5214,6 +5217,10 @@ function _btnConteudo(mat,top){
 
 function abrirConteudo(mat,top){
   if(!getConteudo(STATE.prefeitura,mat,top)) return;
+  /* Abrir a aula marca "Conteúdo Lido" no dia em que o tópico está. Decisão
+     do dono de 29/11: abrir conta, sem medir rolagem. Ver o bloco MARCAÇÃO
+     AUTOMÁTICA em engine.js para o porquê de cada regra. */
+  if(typeof registrarLeituraTopico==="function"&&registrarLeituraTopico(mat,top)) save();
   _conteudoAtual={mat,top};
   _conteudoVoltarPara=STATE.pagina==="conteudo"?_conteudoVoltarPara:STATE.pagina;
   navTo("conteudo");
@@ -5513,8 +5520,8 @@ function renderDiaNormal(dia,idx,key,est,isHoje,isPast,nomeDia){
   const rotuloAbrir=isHoje?"📚 Estudar hoje":"📚 Estudar";
   // estrelas apenas depois de marcar lido + exercicios
   const percShow=(est.lido&&est.exercicios)||isDone?"show":"";
-  const percHint=!est.lido?`<div class="perc-hint" style="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic">✔ Marque "Conteúdo Lido" e "Exercícios Resolvidos" para liberar a avaliação de confiança.</div>`
-    :!est.exercicios?`<div class="perc-hint" style="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic">✔ Marque "Exercícios Resolvidos" — depois disso avalie sua confiança com as estrelas.</div>`:"";
+  const percHint=!est.lido?`<div class="perc-hint" style="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic">✔ Leia o conteúdo e responda as questões do dia: estas marcas se preenchem sozinhas. Se preferir, marque na mão.</div>`
+    :!est.exercicios?`<div class="perc-hint" style="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic">✔ Falta responder questões do dia. Respondidas, a marca entra sozinha e a avaliação de confiança é liberada.</div>`:"";
   return`<div class="dia-card ${cardState} ${collClass} ${compacto?"dia-compacto":""}" id="card-${key}">
     <div class="dia-header" data-action="toggleDia" data-key="${key}" style="cursor:pointer">
       <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
@@ -5915,10 +5922,7 @@ function renderExerciciosSection(){
    em diante o dia não troca de assunto, mesmo que a lista do edital mude ou
    que a ordem do plano mude. Ver o comentário do CONGELAMENTO em engine.js. */
 function congelarTopicosDoDia(key){
-  const d=STATE.dias[key];
-  if(!d||Array.isArray(d.topicosFix)) return;
-  const base=getTopicosDiaBase(key);
-  if(base.length) d.topicosFix=base.map(t=>({mat:t.mat,top:t.top,peso:t.peso}));
+  congelarTopicosDia(key);   // fonte única em engine.js
 }
 function toggleCheck(key,campo){
   if(!STATE.dias[key]) STATE.dias[key]={};
@@ -6729,6 +6733,7 @@ function provaFinalizar(prazo){
   s.encerradaEm=encerradaEm;
   if(!STATE.revisoesResultados) STATE.revisoesResultados={};
   STATE.revisoesResultados['prova-cpror']=s.resultado;
+  if(typeof reavaliarDiasAutomaticos==="function") reavaliarDiasAutomaticos();
   // Treino livre não conclui antecipadamente um marco futuro do cronograma.
   save();
 }
