@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  24 questoes em 3 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  32 questoes em 4 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -559,6 +559,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Preservação em qualquer cenário não se sustenta, pois houve períodos longos de real valorizado.",
       "b": "Recusar por completo ignora que a exposição cambial reduz o risco de depender só do Brasil.",
       "c": "Mudar os gastos de moeda não é condição para que a diversificação faça sentido."
+     }
+    }
+   ],
+   "Juros futuros": [
+    {
+     "id": "gp-macro-04-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A Selic é uma taxa só, para um dia só, decidida a cada 45 dias pelo Copom. A curva de juros é o conjunto de taxas que o mercado pratica hoje para prazos diferentes, e cada ponto dela, o vértice, tem seu próprio juro. Por isso a curva pode se mexer com o comitê parado.</p><p>A alternativa B inventa taxas distintas por participante. A alternativa C limita a curva a um indexador.</p><p>A alternativa D inverte a relação, porque a Selic é decisão e a curva é resultado de negociação.</p><p>Regra de bolso: uma taxa é decisão, a outra é preço negociado todo dia.</p>",
+     "enunciado": "<p>Um cliente estranha a notícia de que os juros subiram numa semana em que o Copom não se reuniu. Qual explicação descreve corretamente a diferença entre a Selic e a curva de juros?</p>",
+     "alternativas": {
+      "a": "A Selic é uma taxa de um dia, decidida em reunião, e a curva reúne as taxas de cada prazo, formadas pelo mercado.",
+      "b": "A Selic vale para pessoas físicas e a curva de juros vale para as operações entre instituições financeiras do país.",
+      "c": "A Selic é a taxa dos títulos prefixados e a curva de juros reúne apenas as taxas dos títulos indexados à inflação.",
+      "d": "A Selic é a média das taxas da curva, apurada pelo Banco Central a cada semana e divulgada no dia da reunião."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Não existe taxa separada por tipo de participante. A diferença entre as duas é de prazo e de formação de preço.",
+      "c": "As duas convivem com prefixado e com indexado. O que distingue a curva é ter um juro para cada vencimento.",
+      "d": "A Selic não é média da curva. É uma decisão de política monetária, e a curva é formada pela negociação diária."
+     }
+    },
+    {
+     "id": "gp-macro-04-q2",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A curva se forma no mercado futuro de juros da B3, nos contratos de DI. DI é Depósito Interfinanceiro, a taxa pela qual os bancos emprestam entre si por um dia e que anda colada na Selic. Quem negocia DI futuro está apostando na média dessa taxa até um vencimento, e o conjunto dessas apostas desenha a curva.</p><p>A alternativa B confunde emissão com formação de taxa. A alternativa C descreve a apuração da PTAX, que é câmbio.</p><p>A alternativa D troca preço negociado por projeção declarada.</p><p>Regra de bolso: curva é preço com dinheiro em risco, não opinião coletada.</p>",
+     "enunciado": "<p>Ao explicar a um colega de onde sai a curva de juros que aparece nos relatórios, o assessor precisa dizer onde esse preço é formado. Qual descrição está correta?</p>",
+     "alternativas": {
+      "a": "Nas negociações de contratos futuros de DI na B3, em que o mercado aposta na média da taxa até cada vencimento.",
+      "b": "Nos leilões mensais do Tesouro Nacional, que definem a taxa de cada prazo para o mês seguinte inteiro.",
+      "c": "Nas consultas que o Banco Central faz às instituições credenciadas, com descarte das pontas extremas de cada janela.",
+      "d": "Nas projeções enviadas pelas casas de análise ao boletim semanal, consolidadas pelo Banco Central às segundas-feiras."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "O leilão coloca títulos no mercado, porém não fixa a taxa dos prazos para o período seguinte.",
+      "c": "Essa é a apuração da PTAX, que é taxa de câmbio, e não a formação da curva de juros.",
+      "d": "O boletim reúne projeções declaradas, que são opinião, e não preço negociado com dinheiro em risco."
+     }
+    },
+    {
+     "id": "gp-macro-04-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. É a marcação a mercado: o título vale, a cada dia, o que alguém pagaria por ele hoje. Com papel novo saindo a 13%, ninguém paga preço cheio por um que rende 11%, e o preço cai até os retornos se igualarem. A taxa contratada continua valendo para quem levar ao vencimento.</p><p>A alternativa A supõe uma mudança de contrato que não acontece. A alternativa C aplica correção por inflação a um papel prefixado.</p><p>A alternativa D cobra imposto sobre ganho que ainda não existe.</p><p>Regra de bolso: taxa que sobe derruba o preço do título já emitido.</p>",
+     "enunciado": "<p>O cliente comprou um Tesouro Prefixado a 11% ao ano. Meses depois, o mesmo papel está sendo emitido a 13% e o saldo na tela dele aparece menor do que o valor aplicado. O que explica a queda?</p>",
+     "alternativas": {
+      "a": "O Tesouro reduziu a taxa contratada do papel antigo para igualá-la à taxa que está sendo oferecida nas emissões novas.",
+      "b": "O papel antigo rende menos que os novos, então o preço de revenda dele cai até que o retorno se iguale ao de mercado.",
+      "c": "A inflação do período corroeu o valor nominal do título, que é reajustado para baixo quando os preços sobem no país.",
+      "d": "O prejuízo decorre da cobrança antecipada de imposto de renda sobre o rendimento projetado até o vencimento do papel."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "A taxa contratada não muda. O que muda é quanto alguém pagaria hoje para ficar no lugar do cliente.",
+      "c": "Prefixado não é corrigido por índice de preços, e título algum tem valor nominal reajustado para baixo por inflação.",
+      "d": "O imposto incide no resgate ou no vencimento, sobre ganho realizado, e não sobre rendimento projetado."
+     }
+    },
+    {
+     "id": "gp-macro-04-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A inflação implícita é a conta que compara os dois: (1 + juro prefixado) dividido por (1 + juro real), menos 1. Com 13% e 7%, ela fica perto de 5,6% ao ano. Se o cliente acredita que a inflação vai superar esse número, o IPCA+ tende a ser melhor; se acredita que ficará abaixo, o prefixado tende a ser melhor.</p><p>A alternativa A compara com a meta, e não com o que está no preço. A alternativa B defende a indexação sem olhar quanto ela custa.</p><p>A alternativa C troca decisão por calendário.</p><p>Regra de bolso: a implícita transforma opinião sobre inflação em comparação.</p>",
+     "enunciado": "<p>O prefixado de cinco anos está em 13% ao ano e o IPCA+ de prazo equivalente paga 7% de juro real. O cliente pergunta qual dos dois escolher. Que raciocínio o assessor deve usar?</p>",
+     "alternativas": {
+      "a": "Escolher o prefixado, porque a taxa nominal de 13% supera a soma do juro real com a inflação da meta no período.",
+      "b": "Escolher o IPCA+, porque qualquer título indexado à inflação protege o poder de compra em cenário de juro elevado.",
+      "c": "Alternar os dois a cada semestre, porque assim a carteira acompanha a variação da curva sem depender de projeção.",
+      "d": "Comparar os dois com a inflação implícita de cerca de 5,6% e ver de que lado dela está a expectativa do cliente."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "A conta citada não se sustenta, porque a comparação correta não usa a meta e sim a inflação embutida nos preços.",
+      "b": "Indexação protege o poder de compra, mas não responde se o preço pago por essa proteção está caro.",
+      "c": "Trocar de indexador por calendário gera custo e marcação sem relação com a decisão que está em jogo."
+     }
+    },
+    {
+     "id": "gp-macro-04-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Curva flat significa juro parecido em todos os prazos, ou seja, o mercado não está pagando nada a mais para quem aceita prazo. O papel longo continua oscilando mais a cada variação de taxa, então o aluno assume o risco sem receber por ele.</p><p>A alternativa A supõe que prazo longo entrega retorno maior por si. A alternativa C faz o risco de marcação sumir, o que não acontece.</p><p>A alternativa D ignora a sensibilidade do preço ao prazo.</p><p>Regra de bolso: só alongue prazo quando a curva estiver pagando por isso.</p>",
+     "enunciado": "<p>A curva está praticamente no mesmo patamar em todos os prazos, do curto ao longo. Um cliente pede para alongar o prazo da carteira de renda fixa buscando ganho maior. Qual ponderação cabe?</p>",
+     "alternativas": {
+      "a": "Com a curva nesse formato, alongar é a decisão indicada, porque prazo longo entrega retorno acima do curto no fim.",
+      "b": "Com a curva nesse formato, alongar assume risco de marcação a mercado sem receber prêmio por prazo em troca.",
+      "c": "Com a curva nesse formato, o risco de marcação a mercado desaparece, já que não há diferença de taxa entre os prazos.",
+      "d": "Com a curva nesse formato, a escolha de prazo deixa de afetar a carteira, e a decisão passa a ser apenas de indexador."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Prazo longo não garante retorno maior. O que paga o prazo é o prêmio, e nesse formato ele não está lá.",
+      "c": "A oscilação de preço continua, e o papel longo se move mais a cada variação de taxa.",
+      "d": "O prazo segue afetando a carteira pela sensibilidade do preço, mesmo com taxas parecidas."
+     }
+    },
+    {
+     "id": "gp-macro-04-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A garantia do Tesouro vale para o combinado, que é a taxa contratada paga no vencimento. O que oscila é o preço de revenda antes do prazo. A pergunta que fecha a conversa é se aquele dinheiro tem data para ser usado, porque é isso que separa ruído de problema.</p><p>A alternativa B promete uma volta de preço que ninguém pode garantir. A alternativa C transforma oscilação em perda realizada.</p><p>A alternativa A nega um fato, já que o preço de hoje é o de venda hoje.</p><p>Regra de bolso: garantia é da taxa no vencimento, não do preço no meio.</p>",
+     "enunciado": "<p>O cliente liga alterado: \"Meu título caiu. Mas o Tesouro não era garantido?\" O dinheiro daquela aplicação não tem destino definido e o papel vence em seis anos. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Explicar que a oscilação aparece apenas no extrato e não afeta o valor que ele receberia caso decidisse vender agora.",
+      "b": "Tranquilizá-lo dizendo que o preço volta ao valor de compra em poucos meses, assim que a curva de juros ceder de novo.",
+      "c": "Recomendar o resgate imediato do papel para interromper a perda e aplicar o valor em um título de prazo bem mais curto.",
+      "d": "Explicar que a garantia vale para a taxa no vencimento e confirmar se aquele dinheiro tem data para ser usado."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "A oscilação é exatamente o valor de venda hoje. Dizer o contrário desinforma o cliente.",
+      "b": "Prometer a volta do preço depende de uma trajetória de juros que ninguém controla.",
+      "c": "Resgatar no susto transforma oscilação em perda realizada, que é o erro que a conversa deveria evitar."
+     }
+    },
+    {
+     "id": "gp-macro-04-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. O prefixado de hoje já embute a trajetória que o mercado espera. Quem compra está apostando que o caminho real será melhor do que o embutido. O trabalho do assessor é mostrar o que está no preço e qual cenário o cliente estaria comprando, não adivinhar a decisão do comitê.</p><p>A alternativa A apresenta projeção de terceiro como certeza. A alternativa B dimensiona posição por convicção pessoal.</p><p>A alternativa D abandona a parte da conversa que é do assessor.</p><p>Regra de bolso: diga o que está no preço, não o que vai acontecer.</p>",
+     "enunciado": "<p>O cliente insiste: \"Então me diga logo, a Selic vai subir ou cair?\" Ele quer uma posição em prefixado longo e está decidindo pelo que achar que vai acontecer com a taxa. Qual resposta é profissionalmente correta?</p>",
+     "alternativas": {
+      "a": "Apresentar a projeção de uma casa de análise como cenário contratado, já que a responsabilidade pela projeção é de quem a publicou.",
+      "b": "Dar a própria leitura como provável e dimensionar a posição pelo grau de confiança que o assessor tem naquele cenário.",
+      "c": "Dizer que a trajetória esperada já está embutida no preço e mostrar qual cenário ele estaria comprando ao aceitar aquela taxa.",
+      "d": "Recusar a conversa sobre juros e encaminhar o cliente ao time econômico da instituição, que é quem pode falar de projeção."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Repassar projeção de terceiro como certeza não transfere responsabilidade e desinforma o cliente.",
+      "b": "Transformar leitura pessoal em tamanho de posição é apostar o patrimônio do cliente numa opinião.",
+      "d": "Encaminhar para outro time esvazia o papel do assessor, que é justamente traduzir isso para a decisão."
+     }
+    },
+    {
+     "id": "gp-macro-04-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A data do gasto é conhecida e está a doze meses, enquanto o papel vence em 2035. Vender antes significa aceitar o preço daquele dia, que pode estar abaixo do aplicado. Despesa com data marcada pede papel que vença perto dela, e a taxa atraente do papel longo não compensa esse descasamento.</p><p>A alternativa A estende ao curto prazo uma proteção que é do vencimento. A alternativa B troca solução por formalidade.</p><p>A alternativa D supõe uma recompra por valor corrigido que não existe.</p><p>Regra de bolso: case o prazo do papel com a data em que o dinheiro será usado.</p>",
+     "enunciado": "<p>O cliente quer aplicar num IPCA+ com vencimento em 2035, atraído pela taxa, mas diz que vai usar esse dinheiro na entrada de um imóvel daqui a doze meses. Qual é a leitura correta da situação?</p>",
+     "alternativas": {
+      "a": "A aplicação cabe, porque o título indexado à inflação preserva o valor real do dinheiro em qualquer janela de tempo.",
+      "b": "A aplicação cabe desde que o cliente assine um termo de ciência sobre a oscilação de preço do papel antes do vencimento.",
+      "c": "O prazo do papel não combina com a data do gasto, e a venda antecipada fica sujeita ao preço de mercado daquele dia.",
+      "d": "O prazo do papel é indiferente, porque o Tesouro recompra o título pelo valor aplicado corrigido a qualquer momento."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Preservar valor real vale para quem leva ao vencimento, e não para uma venda antecipada em janela curta.",
+      "b": "O termo registra a ciência do risco, porém não resolve o descasamento entre o prazo do papel e a data do gasto.",
+      "d": "A recompra ocorre a preço de mercado, e não pelo valor aplicado com correção garantida."
      }
     }
    ]
