@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  16 questoes em 2 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  24 questoes em 3 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -373,6 +373,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Existe relação, e ela é relevante, embora o lucro das empresas também entre no preço.",
       "b": "Risco fiscal não favorece a renda variável nem funciona como proteção contra endividamento público.",
       "c": "A alta não prova que a percepção anterior estava errada, apenas que a expectativa mudou."
+     }
+    }
+   ],
+   "Câmbio": [
+    {
+     "id": "gp-macro-03-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O Brasil opera em câmbio flutuante desde 1999, e o preço é formado pelo mercado. O Banco Central intervém por leilão ou por swap quando julga que o mercado está disfuncional, com o objetivo declarado de reduzir volatilidade excessiva, e não de defender um patamar de cotação.</p><p>A alternativa B confunde intervenção pontual com mudança de regime. A alternativa C inventa regimes distintos por tipo de participante.</p><p>A alternativa A inverte o sentido da data, porque foi em 1999 que a flutuação começou.</p><p>Regra de bolso: intervir não é fixar preço, é destravar mercado.</p>",
+     "enunciado": "<p>Um cliente lê que o Banco Central fez um leilão de swap cambial e conclui que o Brasil abandonou o câmbio flutuante. Qual explicação responde corretamente a essa conclusão?</p>",
+     "alternativas": {
+      "a": "O regime deixou de ser flutuante em 1999, quando o Banco Central assumiu a responsabilidade de fixar a cotação diária.",
+      "b": "O regime passou a ser fixo no momento do leilão, e volta a flutuar quando o Banco Central encerra a operação de swap.",
+      "c": "O regime é flutuante apenas para as pessoas físicas, enquanto operações de empresas seguem taxa definida pela autoridade.",
+      "d": "O regime segue flutuante, e a atuação do Banco Central busca conter disfunção de mercado, sem defender patamar de preço."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Foi justamente em 1999 que o Brasil adotou a flutuação, e não o contrário do que a alternativa afirma.",
+      "b": "Intervenção pontual não muda o regime. O preço continua sendo formado pelo mercado antes e depois do leilão.",
+      "c": "Não existe regime diferente por tipo de participante. A formação de preço é a mesma para todos."
+     }
+    },
+    {
+     "id": "gp-macro-03-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Quatro forças movem o real ao mesmo tempo, e o risco percebido pode superar o diferencial de juros. Quando isso ocorre, o dólar sobe apesar do juro alto, porque o capital que o juro atrairia não vem diante do risco.</p><p>A alternativa B elimina uma força que opera, só não opera sozinha. A alternativa C recorre a uma decisão de juros que não aconteceu.</p><p>A alternativa D isola os termos de troca e ignora a força que costuma dominar o período.</p><p>Regra de bolso: identifique qual das quatro forças está mandando na semana.</p>",
+     "enunciado": "<p>Durante uma semana, a taxa de juros brasileira permanece elevada e, mesmo assim, o dólar sobe com força contra o real. Um colega diz que o movimento contraria a teoria. Qual leitura explica melhor o que está acontecendo?</p>",
+     "alternativas": {
+      "a": "O diferencial de juros está sendo superado pela percepção de risco, que afasta capital do país apesar do juro oferecido.",
+      "b": "A teoria está equivocada, pois o diferencial de juros não guarda relação observável com o comportamento da taxa de câmbio.",
+      "c": "O movimento indica que o Banco Central reduziu a taxa básica de juros sem comunicar a decisão ao mercado naquela semana.",
+      "d": "A alta do dólar decorre apenas da variação dos termos de troca, e o diferencial de juros deixou de operar naquele período."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "O diferencial opera, só não opera sozinho. São quatro forças agindo ao mesmo tempo sobre a moeda.",
+      "c": "Decisão de juros não ocorre sem comunicação, e a hipótese não é necessária para explicar o movimento.",
+      "d": "Termos de troca podem contribuir, mas atribuir tudo a eles ignora a força que costuma dominar nesses casos."
+     }
+    },
+    {
+     "id": "gp-macro-03-q3",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A PTAX é a taxa de referência calculada e divulgada pelo Banco Central, apurada por consultas a instituições credenciadas em janelas definidas ao longo do dia, com descarte das pontas extremas de cada janela. É por ser apurada por regra pública que ela serve para liquidar contrato.</p><p>A alternativa A descreve uma cotação instantânea, que é o que a regra evita. A alternativa C troca a fonte e a periodicidade da apuração.</p><p>A alternativa D atribui ao Banco Central a fixação de um preço que ele apenas mede.</p><p>Regra de bolso: PTAX é média apurada por regra, e por isso liquida contrato.</p>",
+     "enunciado": "<p>Ao explicar a um cliente por que o contrato dele está indexado à PTAX, e não à cotação que aparece na tela, o assessor precisa dizer o que é essa taxa. Qual descrição está correta?</p>",
+     "alternativas": {
+      "a": "É a cotação de fechamento do dólar, registrada no último negócio realizado em cada dia útil dentro do mercado à vista.",
+      "b": "É a taxa de referência que o Banco Central apura por consultas em janelas, com descarte das pontas extremas.",
+      "c": "É a média das cotações praticadas pelas casas de câmbio no varejo, apurada e divulgada pelo Banco Central a cada semana.",
+      "d": "É a cotação fixada pelo Banco Central no início do pregão e replicada pelas instituições ao longo daquele mesmo dia útil."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Fechamento é uma cotação instantânea, e é justamente isso que a PTAX evita ser.",
+      "c": "A apuração não é de varejo nem semanal, e sim de consultas a instituições credenciadas ao longo do dia.",
+      "d": "O Banco Central não fixa a cotação. Ele apura uma referência a partir do que o mercado pratica."
+     }
+    },
+    {
+     "id": "gp-macro-03-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. O cupom cambial é a taxa de juros em dólar praticada no Brasil, e o custo da proteção corresponde aproximadamente ao juro em reais menos o juro em dólar. Com juro brasileiro alto, essa diferença é grande e a proteção sai cara. Onde os dois juros estão próximos, proteger custa pouco.</p><p>A alternativa B aponta um custo real, porém secundário diante da diferença de juros. A alternativa C inventa um preço oficial que não existe.</p><p>A alternativa D confunde o valor total com a razão de o custo ser maior aqui.</p><p>Regra de bolso: o preço da proteção é a diferença entre os dois juros.</p>",
+     "enunciado": "<p>Um cliente pergunta por que proteger a carteira da variação cambial sai mais caro no Brasil do que ele viu um amigo pagar no exterior. Qual explicação responde corretamente a essa diferença?</p>",
+     "alternativas": {
+      "a": "O custo vem do cupom cambial e reflete a diferença entre o juro em reais e o juro em dólar, que aqui é grande.",
+      "b": "O custo decorre da taxa cobrada pela corretora, que varia conforme o volume financeiro negociado por cada cliente no mês.",
+      "c": "O custo é definido pelo Banco Central em tabela própria, que acompanha o nível das reservas internacionais do país.",
+      "d": "O custo depende do prazo escolhido, e proteções de prazo curto exigem renovações frequentes que elevam o valor total."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Corretagem existe, porém é pequena diante da diferença de juros, que é o que domina o custo.",
+      "c": "Não há tabela de preço de proteção cambial definida pela autoridade monetária.",
+      "d": "O prazo influencia o valor total, mas não explica por que o custo é maior aqui do que lá fora."
+     }
+    },
+    {
+     "id": "gp-macro-03-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. O primeiro cliente tem exposição cambial como diversificação, e o tamanho dela se define por perfil e horizonte. O segundo tem um passivo em moeda estrangeira, com valor e data conhecidos, e aí a proteção deixa de ser diversificação e vira casamento de fluxo.</p><p>A alternativa A apaga a diferença entre os dois casos. A alternativa B aplica hedge na parcela inteira, onde ele sairia caro demais.</p><p>A alternativa D troca os dois clientes de lugar.</p><p>Regra de bolso: despesa com data e valor conhecidos pede casamento, não carteira.</p>",
+     "enunciado": "<p>Dois clientes pedem dólar na carteira. O primeiro tem gastos em reais, horizonte de quinze anos e quer reduzir o risco de depender só do Brasil. O segundo vai pagar a faculdade do filho nos Estados Unidos daqui a dezoito meses, com valor já definido em dólar. Como tratar os dois pedidos?</p>",
+     "alternativas": {
+      "a": "Os dois casos são de diversificação da carteira, e a diferença entre eles está apenas no percentual que cabe recomendar.",
+      "b": "Os dois casos pedem proteção da parcela em moeda estrangeira, com o mesmo instrumento e o mesmo prazo de vencimento.",
+      "c": "O primeiro é diversificação, definida por perfil e horizonte, e o segundo é casamento de fluxo com despesa conhecida.",
+      "d": "O primeiro pede proteção com prazo definido em contrato, e o segundo pede exposição permanente por envolver valor elevado."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Tratar os dois como diversificação ignora que o segundo tem uma despesa certa, em moeda e data conhecidas.",
+      "b": "Proteção da parcela inteira não cabe no primeiro caso, cujo horizonte longo torna o hedge permanente caro demais.",
+      "d": "A descrição está invertida, pois quem tem data e valor definidos é o segundo cliente."
+     }
+    },
+    {
+     "id": "gp-macro-03-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A pergunta que devolve a conversa ao lugar certo é para quê e com qual prazo. Sendo diversificação, o momento importa pouco e o percentual importa muito, e a entrada parcelada reduz a chance de concentrar tudo no pior dia. O cliente está querendo comprar depois da alta, que é o padrão que mais destrói valor nesse ativo.</p><p>A alternativa A executa sem assessorar. A alternativa B recusa uma alocação que pode ser adequada.</p><p>A alternativa D troca uma previsão por outra, agora de reversão.</p><p>Regra de bolso: qualifique o pedido antes de executar.</p>",
+     "enunciado": "<p>Depois de uma alta forte do dólar noticiada durante a semana, um cliente liga dizendo que quer comprar moeda estrangeira agora, porque tem certeza de que vai subir mais. Ele não tem despesa em dólar prevista. Qual encaminhamento o assessor deve adotar?</p>",
+     "alternativas": {
+      "a": "Executar a compra no mesmo dia, já que o cliente demonstrou convicção própria sobre a direção futura do preço da moeda.",
+      "b": "Negar a operação e explicar que comprar moeda estrangeira depois de uma alta forte não traz benefício em caso algum.",
+      "c": "Perguntar para quê e com qual prazo, tratar como percentual de diversificação e propor entrada parcelada em meses.",
+      "d": "Sugerir que ele aguarde o dólar recuar ao patamar observado no mês anterior, e só então executar a compra de uma só vez."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Executar sem qualificar o pedido abdica do papel de assessorar justamente no momento em que ele é necessário.",
+      "b": "Negar por completo é o extremo oposto, pois exposição cambial pode fazer sentido para esse cliente.",
+      "d": "Condicionar a entrada a um patamar passado é apostar em reversão, o que é outra previsão disfarçada."
+     }
+    },
+    {
+     "id": "gp-macro-03-q7",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. O câmbio chega ao patrimônio por três portas, e uma delas é indireta: combustível, trigo, fertilizante e eletrônicos são cotados em dólar, e a desvalorização da moeda sobe esses preços em reais. O poder de compra cai mesmo sem um centavo aplicado fora do país.</p><p>A alternativa A enxerga apenas a via direta. A alternativa C condiciona o efeito à contratação de um produto.</p><p>A alternativa D restringe o efeito a quem tem passivo em moeda estrangeira.</p><p>Regra de bolso: câmbio é inflação, mesmo para quem só tem real.</p>",
+     "enunciado": "<p>Um cliente afirma que não precisa se preocupar com o câmbio, porque tem o patrimônio inteiro aplicado no Brasil e nenhum ativo no exterior. Que consideração o assessor deve trazer?</p>",
+     "alternativas": {
+      "a": "O cliente está correto, porque sem ativo no exterior a variação cambial não alcança o patrimônio dele de forma alguma.",
+      "b": "O câmbio ainda o afeta pela inflação, já que combustível e eletrônicos são cotados em dólar e repassados a preços.",
+      "c": "O câmbio só passaria a afetá-lo caso ele viesse a contratar um fundo cambial ou outro produto indexado à moeda estrangeira.",
+      "d": "O câmbio afeta apenas quem tem dívida em moeda estrangeira, situação que não se aplica ao caso descrito pelo cliente."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "A conclusão ignora a via indireta, que é a inflação, e ela alcança qualquer pessoa que compre no Brasil.",
+      "c": "Produto indexado é só uma das vias. A outra chega pelo preço das coisas, sem contrato nenhum.",
+      "d": "Dívida em moeda estrangeira amplia o efeito, porém não é condição para que ele exista."
+     }
+    },
+    {
+     "id": "gp-macro-03-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O dólar protege contra o risco Brasil, e isso é real, mas ele também cai. Houve períodos longos de real valorizado em que quem comprou no topo esperou anos para empatar. Parado, ele rende pouco, enquanto o juro em reais está entre os mais altos do mundo. A proteção tem custo, e é esse.</p><p>A alternativa A promete preservação em qualquer cenário, o que não se sustenta. A alternativa B nega um benefício que existe.</p><p>A alternativa C cria uma condição que não é necessária.</p><p>Regra de bolso: o dólar protege e custa, e a conversa é sobre percentual.</p>",
+     "enunciado": "<p>Um cliente diz que pretende manter metade do patrimônio em dólar de forma permanente, porque considera a moeda uma reserva de valor que preserva poder de compra ao longo do tempo. Ele tem gastos em reais e horizonte de vinte anos. Qual ponderação é pertinente?</p>",
+     "alternativas": {
+      "a": "A estratégia cabe no horizonte longo dele, pois a moeda estrangeira preserva poder de compra em qualquer cenário econômico.",
+      "b": "A estratégia deve ser recusada, porque manter recursos em moeda estrangeira não oferece proteção alguma a quem gasta em reais.",
+      "c": "A estratégia faria sentido apenas caso o cliente transferisse também os gastos correntes dele para a moeda estrangeira.",
+      "d": "O dólar protege do risco Brasil, mas também cai, rende pouco parado e deixa de lado um juro em reais elevado."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Preservação em qualquer cenário não se sustenta, pois houve períodos longos de real valorizado.",
+      "b": "Recusar por completo ignora que a exposição cambial reduz o risco de depender só do Brasil.",
+      "c": "Mudar os gastos de moeda não é condição para que a diversificação faça sentido."
      }
     }
    ]
