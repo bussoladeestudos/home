@@ -1,8 +1,196 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  32 questoes em 4 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  40 questoes em 5 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
+  "Gestão de carteiras": {
+   "Asset allocation": [
+    {
+     "id": "gp-cart-01-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Uma carteira com 80% em renda fixa e 20% em bolsa se comporta de um jeito, e a inversa se comporta de outro, mesmo com fundos medianos dentro de cada classe. Trocar um fundo bom por um ótimo muda pouco; trocar a divisão muda tudo, inclusive a chance de o cliente abandonar o plano no primeiro susto.</p><p>A alternativa B divide atribuições que não são divididas assim. A alternativa A transforma em exigência formal o que é consequência prática.</p><p>A alternativa D apoia a conclusão numa premissa falsa sobre resultado passado.</p><p>Regra de bolso: primeiro quanto de cada coisa, depois qual coisa.</p>",
+     "enunciado": "<p>Um assessor em início de carreira pergunta por que a alocação de ativos é tratada como a primeira decisão da gestão de patrimônio, antes da escolha dos produtos. Qual justificativa é correta?</p>",
+     "alternativas": {
+      "a": "Porque a divisão entre as classes é exigida pela regulação antes de qualquer aplicação, e a seleção de produto é facultativa.",
+      "b": "Porque a escolha do produto depende de informação que só a área de análise possui, e o assessor trabalha apenas com a divisão.",
+      "c": "Porque a divisão entre as classes governa o comportamento da carteira, e trocar de produto dentro dela muda pouco.",
+      "d": "Porque o produto escolhido tende a repetir no ano seguinte o resultado do ano anterior, o que torna a seleção pouco relevante."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Não é exigência formal de sequência. É consequência de como o risco se forma na carteira.",
+      "b": "O assessor participa das duas decisões. A ordem entre elas é que está em questão aqui.",
+      "d": "Resultado passado não se repete por regra, e esse não é o motivo de a alocação vir antes."
+     }
+    },
+    {
+     "id": "gp-cart-01-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. O estudo é o mais citado e também o mais mal citado do mercado. Ele não disse que a alocação explica 90% do retorno; disse que a política de alocação explica a maior parte da variação do retorno ao longo do tempo dentro de uma mesma carteira. A conclusão prática continua de pé, e é a que interessa, mas repetir o número errado na frente de quem conhece o estudo custa autoridade.</p><p>A alternativa B inventa uma revisão dos próprios autores. A alternativa C descarta a conclusão pela origem da amostra.</p><p>A alternativa D troca o objeto do estudo.</p><p>Regra de bolso: o estudo fala de variação do retorno, não de retorno.</p>",
+     "enunciado": "<p>Numa reunião, um colega afirma que o estudo clássico de Brinson provou que a alocação de ativos explica 90% do retorno das carteiras. Qual observação corrige a afirmação?</p>",
+     "alternativas": {
+      "a": "O estudo mediu a variação do retorno ao longo do tempo dentro de uma mesma carteira, e não o retorno obtido por ela.",
+      "b": "O estudo foi refeito nos anos seguintes e o percentual encontrado pelos autores originais caiu para algo próximo de 40%.",
+      "c": "O estudo tratou apenas de fundos de pensão americanos e por isso nenhuma de suas conclusões se aplica ao mercado brasileiro.",
+      "d": "O estudo comparou gestores ativos e passivos, de modo que o percentual citado se refere à diferença de custo entre eles."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Houve debate sobre a leitura do número, mas a correção que interessa é sobre o que foi medido.",
+      "c": "A amostra era de fundos de pensão, porém a conclusão sobre comportamento da carteira não se limita a um país.",
+      "d": "O estudo não tratou de comparação entre gestão ativa e passiva nem de custos."
+     }
+    },
+    {
+     "id": "gp-cart-01-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A camada tática existe para aproveitar desequilíbrios de preço sem desmontar o plano, e por isso ela precisa de limite escrito. Se a estratégica diz 20%, a tática opera entre 15% e 25%, e não entre 0% e 60%. Sem limite e sem prazo, tática vira o nome bonito de palpite.</p><p>A alternativa A descreve uma boa prática que, sozinha, não cria o limite. A alternativa C amarra a camada a uma projeção de retorno.</p><p>A alternativa D olha para a origem do dinheiro, que não muda o risco.</p><p>Regra de bolso: sem limite escrito e prazo, não é tática.</p>",
+     "enunciado": "<p>A política de investimento de um cliente define 20% em ações como alocação estratégica. O assessor quer aumentar a posição por ver preços atrativos. O que caracteriza esse movimento como alocação tática?</p>",
+     "alternativas": {
+      "a": "O fato de o aumento ser comunicado ao cliente por escrito antes da execução, com a justificativa de mercado que o motivou.",
+      "b": "O fato de o aumento ocorrer dentro de um limite definido na política, por prazo determinado, com o motivo registrado.",
+      "c": "O fato de o aumento ser revertido assim que a posição atingir o retorno projetado pela área de análise da instituição.",
+      "d": "O fato de o aumento ser feito com recursos novos aportados pelo cliente, e não com a venda de outra classe da carteira."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Comunicar é necessário, porém não é o que distingue tática de palpite. O limite escrito é.",
+      "c": "Meta de retorno não define a camada. Sem limite, a posição pode crescer além do que o plano suporta.",
+      "d": "A origem do recurso não muda a natureza do desvio nem o risco que ele cria."
+     }
+    },
+    {
+     "id": "gp-cart-01-q4",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Tolerância é o quanto o cliente aguenta emocionalmente ver o patrimônio cair sem mudar de ideia. Capacidade é o quanto ele pode perder sem comprometer o objetivo. Aqui a renda é instável e o patrimônio financeiro é a única rede de proteção, então a capacidade é baixa por mais firme que ele seja. Divergindo as duas, vale a menor.</p><p>A alternativa A usa o termo de ciência como se ele resolvesse adequação. A alternativa C funde duas medidas diferentes.</p><p>A alternativa B confunde horizonte com proteção contra imprevisto.</p><p>Regra de bolso: o que o cliente aguenta e o que ele pode perder são contas diferentes.</p>",
+     "enunciado": "<p>Empresário de 40 anos, renda variável e instável, diz que aguenta bem ver o patrimônio cair e quer 70% em ações. O patrimônio financeiro dele é a única reserva da família. Qual leitura é a correta?</p>",
+     "alternativas": {
+      "a": "A tolerância declarada autoriza a alocação pedida, desde que o cliente assine o termo de ciência sobre o risco assumido.",
+      "b": "A capacidade é alta por causa da idade dele, e o horizonte longo compensa a instabilidade da renda ao longo do período.",
+      "c": "A tolerância e a capacidade são a mesma medida vista de ângulos diferentes, então a alocação pedida pode ser executada.",
+      "d": "A tolerância é alta e a capacidade de risco é baixa, e quando as duas divergem a alocação precisa seguir a capacidade."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Termo de ciência registra, mas não torna adequada uma alocação que compromete o objetivo.",
+      "b": "Idade não cria capacidade quando o patrimônio financeiro é a única rede de proteção de uma renda instável.",
+      "c": "São medidas distintas, sendo uma emocional e a outra patrimonial, e elas divergem com frequência."
+     }
+    },
+    {
+     "id": "gp-cart-01-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Alocação escrita como 20% obriga a ajustar a carteira quase toda semana. Escrita como 20% com faixa de 15% a 25%, ela dá espaço para o mercado se mexer e só aciona ajuste quando o limite é rompido. É isso que transforma o rebalanceamento em regra, em vez de decisão tomada no calor do momento.</p><p>A alternativa A troca a razão da faixa por um efeito tributário incerto. A alternativa B dispensa um acompanhamento que continua necessário.</p><p>A alternativa C inverte o papel da faixa, que é o limite e não a sua ausência.</p><p>Regra de bolso: faixa é o que transforma ajuste em regra.</p>",
+     "enunciado": "<p>Ao escrever a política de investimento, o assessor precisa decidir entre registrar a alocação em percentuais exatos ou em faixas por classe. Qual é a vantagem prática da faixa?</p>",
+     "alternativas": {
+      "a": "A faixa reduz o imposto devido, porque a carteira passa a ser ajustada com menor frequência ao longo do ano civil.",
+      "b": "A faixa dispensa o acompanhamento da carteira, já que a alocação volta ao centro por efeito do próprio mercado.",
+      "c": "A faixa permite que a camada tática opere sem limite definido, porque o intervalo já absorve qualquer desvio relevante.",
+      "d": "A faixa dá espaço para o mercado oscilar e aciona o ajuste só quando o limite é rompido, tornando a regra objetiva."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Pode haver menos eventos tributáveis, mas essa não é a razão de usar faixa, e o efeito depende do caso.",
+      "b": "A carteira continua precisando de acompanhamento. O mercado não devolve a alocação ao centro sozinho.",
+      "c": "A faixa é justamente o limite da camada tática, e não a dispensa dele."
+     }
+    },
+    {
+     "id": "gp-cart-01-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A pergunta útil ao incluir um produto não é se ele é bom, e sim que função ele cumpre que outro já na carteira não cumpre. Aqui, ações, dividendos, multimercado comprado e lajes corporativas respondem em boa medida ao mesmo motor. É a carteira com oito produtos e duas funções.</p><p>A alternativa A confunde diversificar gestor com diversificar risco. A alternativa C olha para o prestador em vez do fator de risco.</p><p>A alternativa D propõe mais do mesmo como solução.</p><p>Regra de bolso: conte funções na carteira, não produtos.</p>",
+     "enunciado": "<p>Uma carteira tem oito produtos: três fundos de ações Brasil, um fundo multimercado com posição comprada em bolsa, dois fundos de dividendos e dois fundos imobiliários de lajes corporativas. O cliente diz que está bem diversificado porque são oito produtos. Qual avaliação é correta?</p>",
+     "alternativas": {
+      "a": "A carteira está diversificada, porque oito produtos de gestoras diferentes reduzem o risco de uma gestão específica falhar.",
+      "b": "A carteira tem muitos produtos e poucas funções, já que quase tudo ali depende do mesmo motor, que é a bolsa brasileira.",
+      "c": "A carteira está concentrada apenas se os oito produtos pertencerem à mesma gestora, o que não foi informado no enunciado.",
+      "d": "A carteira precisa de mais produtos para diversificar, e a inclusão de novos fundos da mesma natureza resolve a questão."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Diversificar gestor é diferente de diversificar risco. O motor por baixo continua sendo o mesmo.",
+      "c": "A concentração aqui é de fator de risco, e não de prestador. Vem do que os produtos carregam.",
+      "d": "Acrescentar produtos da mesma natureza aprofunda a concentração em vez de reduzi-la."
+     }
+    },
+    {
+     "id": "gp-cart-01-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. O que rendeu mais no ano passado está, por definição, mais caro hoje do que estava. A pergunta sobre a queda de 30% revela se a conversa é sobre retorno ou sobre tolerância, e em geral é sobre tolerância. Sendo esse o caso, a solução não é trocar a carteira, é ajustar a faixa de risco dentro do plano.</p><p>A alternativa A executa sem assessorar. A alternativa B usa o documento como muro, e não como critério.</p><p>A alternativa D parcela a decisão sem enfrentar a concentração.</p><p>Regra de bolso: qualifique o pedido antes de mexer na carteira.</p>",
+     "enunciado": "<p>O cliente liga pedindo para migrar a carteira inteira para a classe que mais rendeu no ano passado. Ele não teve mudança de objetivo, de prazo nem de renda. Qual encaminhamento o assessor deve adotar?</p>",
+     "alternativas": {
+      "a": "Executar a migração, já que o pedido partiu do cliente e a classe escolhida está dentro das opções disponíveis na plataforma.",
+      "b": "Recusar a conversa e explicar que a política de investimento assinada impede qualquer alteração antes da revisão anual combinada.",
+      "c": "Perguntar o que ele faria se aquela classe caísse 30% em seis meses, e tratar o caso como ajuste de faixa de risco se for o caso.",
+      "d": "Migrar metade do valor agora e a outra metade em seis meses, de modo que o preço médio reduza o risco da decisão tomada."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Executar sem qualificar o pedido abdica do papel de assessorar no momento em que ele é mais necessário.",
+      "b": "A política orienta, porém não serve de muro para encerrar a conversa com o cliente.",
+      "d": "Parcelar a entrada não resolve o problema, que é concentrar o patrimônio na classe que já subiu."
+     }
+    },
+    {
+     "id": "gp-cart-01-q8",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A divisão foi combinada olhando o que o cliente vai precisar e quando, e não o que subiu. Retomar o documento devolve a conversa ao critério, e a honestidade completa a resposta: parte da carteira sempre vai render menos que a melhor classe do ano, e esse é o preço de não depender de acertar qual seria.</p><p>A alternativa B persegue o retorno passado. A alternativa C promete uma alternância entre classes que não existe.</p><p>A alternativa D apresenta estruturado como alta sem risco.</p><p>Regra de bolso: a alocação muda quando a vida do cliente muda.</p>",
+     "enunciado": "<p>O cliente questiona por que mantém parcela relevante em renda fixa num ano em que a bolsa subiu 25%. A alocação foi definida em conjunto seis meses antes e a vida dele não mudou. Que resposta é a adequada?</p>",
+     "alternativas": {
+      "a": "Retomar o documento assinado, mostrar que objetivo cada fatia atende e dizer que parte dela rende menos do que a vencedora do ano.",
+      "b": "Reconhecer que a alocação ficou defasada e elevar a parcela em bolsa até o patamar que teria capturado boa parte da alta do período.",
+      "c": "Explicar que a renda fixa tende a superar a bolsa no ano seguinte, de modo que a carteira se equilibra sozinha ao longo do tempo.",
+      "d": "Propor a troca da renda fixa por produtos estruturados, que entregam participação na alta da bolsa sem o risco da renda variável."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Ajustar a alocação pelo que já subiu é comprar caro e abandonar o critério que definiu a carteira.",
+      "c": "Não há regra que faça uma classe superar a outra no ano seguinte.",
+      "d": "Estruturado tem risco próprio, custo e prazo, e apresentá-lo como alta sem risco desinforma o cliente."
+     }
+    }
+   ]
+  },
   "Macroeconomia": {
    "Política monetária": [
     {
