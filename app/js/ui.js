@@ -76,6 +76,8 @@ const ACTIONS={
   toggleDow:d=>toggleDow(+d.i),
   usarPrazoSugerido:()=>usarPrazoSugerido(),
   avisoConfianca:d=>avisoConfianca(d.mat,d.top),
+  confirmarTrocaCurso:()=>confirmarTrocaCurso(),
+  cancelarTrocaCurso:()=>cancelarTrocaCurso(),
   treinarErradas:d=>treinarErradas(d.mat,d.top),
   inicioHoje:()=>inicioHoje(),
   usarHorasSugeridas:d=>usarHorasSugeridas(d.h),
@@ -1069,12 +1071,49 @@ function reprocessarFaltantes(){
 }
 
 let _confirmReinicio=false;
+/* ══ APAGAR TAMBÉM O HISTÓRICO DE EXERCÍCIOS ═══════════════════════
+   Oferecido nas duas confirmações que zeram cronograma, e DESMARCADO
+   por padrão: o app não destrói dado do aluno sem ele pedir.
+
+   Por que a opção existe, já que a medição de acerto passou a ignorar
+   resposta anterior ao início do plano:
+   1. ESPAÇO. Medido em 28/11/2026: um aluno que responde o banco inteiro
+      da C-Pro R uma vez gera 216 KB, que é 99% do documento dele no
+      Firestore, cujo limite é 1 MB e não aumenta em plano pago nenhum.
+   2. O FILTRO "ainda não respondi". Com o histórico mantido, quem
+      reinicia para refazer o curso continua vendo as questões marcadas
+      como respondidas, e o filtro fica inútil justamente para ele.
+
+   Não vale apagar por causa do número na tela: desde 28/11/2026 a janela
+   do plano já cuida disso. */
+function _histKB(){
+  try{ return Math.round(JSON.stringify(STATE.questoes||{}).length/1024); }
+  catch(e){ return 0; }
+}
+function _temHistorico(){ return Object.keys(STATE.questoes||{}).length>0; }
+function _rotuloHistorico(){
+  const n=Object.keys(STATE.questoes||{}).length, kb=_histKB();
+  return `(${n} quest${n>1?"ões":"ão"}${kb?", cerca de "+kb+" KB":""})`;
+}
+/* Apaga de verdade, reusando o caminho que já existe em Exercícios. */
+function _apagarHistoricoSeMarcado(idCaixa){
+  const c=document.getElementById(idCaixa);
+  if(!c||!c.checked) return false;
+  try{ apagarHistoricoExercicios("sempre"); }catch(e){}
+  return true;
+}
 function confirmarReinicio(){
   if(!_confirmReinicio){
     _confirmReinicio=true;
     document.getElementById("btnConfirmReinicio").style.display="inline-block";
     document.getElementById("btnCancelReinicio").style.display="inline-block";
     document.getElementById("reinicioWarning").style.display="block";
+    const row=document.getElementById("rowApagarHist");
+    const tam=document.getElementById("histTam");
+    const chk=document.getElementById("chkApagarHist");
+    if(chk) chk.checked=false;
+    if(tam) tam.textContent=_rotuloHistorico();
+    if(row) row.style.display=_temHistorico()?"flex":"none";
     return;
   }
   reiniciarCompleto();
@@ -1094,6 +1133,7 @@ function reiniciarCompleto(){
      histórico de exercícios (STATE.questoes). São do aluno e não são
      cronograma; quem quiser apagar exercício apaga em outro lugar. */
   _confirmReinicio=false;
+  const apagou=_apagarHistoricoSeMarcado("chkApagarHist");
   STATE.dias={};
   STATE.extrasPorDia={};
   STATE.recuperacao=[];
@@ -1107,7 +1147,8 @@ function reiniciarCompleto(){
   save(); renderTudo(); navTo("hoje");
   document.getElementById("setupModal").classList.remove("open");
   cancelarReinicio();
-  alert("Cronograma reiniciado completamente.");
+  alert(apagou?"Cronograma reiniciado e histórico de exercícios apagado."
+              :"Cronograma reiniciado completamente.");
 }
 
 let _dowSelected=[]; // dias de DESCANSO (não estudo)
@@ -1404,6 +1445,19 @@ function iniciarBússola(forcar){
   const h=parseFloat(document.getElementById("inputHoras").value)||3;
   if(!i||!p){ showToast("⚠️ Preencha as datas de início e da prova!"); return; }
   if(i>=p){ showToast("⚠️ A data da prova deve ser posterior ao início!"); return; }
+  /* TROCA DE CURSO. O vínculo entre dia e tópico é POSICIONAL: o dia 11 do
+     plano mostra o 11º tópico da lista, qualquer que seja a lista. Trocar de
+     curso sem zerar os dias faz o curso novo começar no meio, porque as
+     posições já foram gastas pelo curso antigo. Medido em 28/11/2026: com 10
+     dias registrados da C-Pro R, a Formação pulava 22 dos seus 28 tópicos, em
+     silêncio. Dia já concluído mantém os tópicos congelados de propósito (ver
+     topicosFix), então o aluno também via conteúdo do curso anterior. */
+  if(!_trocaCursoOk && STATE.prefeitura && editKey!==STATE.prefeitura
+     && Object.keys(STATE.dias||{}).length){
+    document.getElementById("setupModal").classList.remove("open");
+    abrirModalTrocaCurso(editKey);
+    return;
+  }
   const btn=document.getElementById("btnIniciarBússola");
   if(btn){ btn.disabled=true; btn.textContent="⏳ Salvando..."; }
   // Mede a cobertura com os valores do FORMULARIO, antes de gravar qualquer
@@ -1447,6 +1501,67 @@ function iniciarBússola(forcar){
   }
   // Logo após configurar, inicia o tour guiado (apenas no primeiro acesso)
   if(!onboardDone()) setTimeout(()=>startTour(), 650);
+}
+
+/* ══ TROCA DE CURSO ════════════════════════════════════════════════
+   Cronograma pertence a UM curso. O STATE guarda um plano por conta, e o
+   vínculo dia/tópico é posicional, então levar os dias de um curso para
+   outro faz o novo começar no meio. Por isso a troca pede confirmação e
+   zera o cronograma, como faz o "Reiniciar cronograma completo".
+
+   Também move o início para hoje quando a data no campo já passou: zerar
+   os dias sem mexer no início deixaria os primeiros tópicos em datas
+   passadas, e o aluno abriria o curso novo já no quinto tópico. */
+let _trocaCursoOk=false;
+function abrirModalTrocaCurso(editKey){
+  const nome=ed=>((ed&&ed.cargos&&ed.cargos[0])||(ed&&ed.nome)||"");
+  const novo=nome(EDITAIS[editKey])||editKey;
+  const atual=nome(EDITAIS[STATE.prefeitura])||STATE.prefeitura;
+  const n=Object.keys(STATE.dias||{}).length;
+  const hoje=fmt(new Date());
+  const campo=(document.getElementById("inputInicio")||{}).value||"";
+  const moveInicio=campo&&campo<hoje;
+  const el=document.getElementById("trocaCursoBody");
+  if(el) el.innerHTML=
+    `<p style="margin:0 0 .6rem;font-size:.86rem;line-height:1.5">Seu cronograma atual é de`
+    +` <strong>${esc(atual)}</strong> e tem <strong>${n} dia${n>1?"s":""}</strong> com registro.`
+    +` Para começar <strong>${esc(novo)}</strong>, ele precisa ser refeito do zero.</p>`
+    +`<p style="margin:0 0 .6rem;font-size:.86rem;line-height:1.5">O motivo não é burocracia:`
+    +` cada dia do plano guarda uma posição na lista de tópicos. Aproveitar os dias do curso`
+    +` anterior faria o curso novo <strong>começar no meio</strong>, pulando os primeiros tópicos.</p>`
+    +`<p style="margin:0;font-size:.86rem;line-height:1.5">Seguindo, você perde as`
+    +` <strong>estrelas, os dias marcados e a fila de recuperação</strong> do curso anterior.`
+    +(moveInicio?` O início também passa para <strong>hoje</strong>, senão os primeiros tópicos`
+      +` cairiam em datas que já passaram.`:"")
+    +`</p>`
+    +(_temHistorico()
+      ?`<label class="apagar-hist"><input type="checkbox" id="chkApagarHistTroca">`
+        +` Apagar também o histórico de exercícios ${_rotuloHistorico()}</label>`
+      :"");
+  const m=document.getElementById("trocaCursoModal");
+  if(m) m.classList.add("open");
+}
+function cancelarTrocaCurso(){
+  const m=document.getElementById("trocaCursoModal");
+  if(m) m.classList.remove("open");
+  openSetupModal();
+}
+function confirmarTrocaCurso(){
+  const hoje=fmt(new Date());
+  _apagarHistoricoSeMarcado("chkApagarHistTroca");
+  const el=document.getElementById("inputInicio");
+  if(el&&el.value&&el.value<hoje) el.value=hoje;
+  STATE.dias={};
+  STATE.extrasPorDia={};
+  STATE.recuperacao=[];
+  delete STATE.recuperacaoData;
+  delete STATE.redistribuindo; delete STATE.diasRedistribuir;
+  STATE.recoveryShownDate=hoje;
+  STATE.semanaOffset=0; STATE.mesOffset=0;
+  const m=document.getElementById("trocaCursoModal");
+  if(m) m.classList.remove("open");
+  _trocaCursoOk=true;
+  try{ iniciarBússola(); } finally { _trocaCursoOk=false; }
 }
 
 /* ───────── ONBOARDING: BOAS-VINDAS + TOUR GUIADO ───────── */
@@ -5127,9 +5242,10 @@ function renderConteudo(){
      </div>
      <h1 class="cont-titulo">${esc(top)}</h1>
      <p class="cont-frase">${esc(c.frase)}</p>`
-    + bloco("O que cai na prova",c.prova,"cont-prova")
+    + bloco(_contRotulo("prova"),c.prova,"cont-prova")
     + bloco("Conteúdo",c.corpo,"cont-corpo")
-    + bloco("Pegadinhas",c.pegadinhas,"cont-peg")
+    + bloco("Na conversa com o cliente",c.cliente,"cont-cliente")
+    + bloco(_contRotulo("pegadinhas"),c.pegadinhas,"cont-peg")
     + bloco("Cartão de revisão",c.cartao,"cont-cartao")
     + _contRodapeHTML(mat,top);
 }
@@ -5166,6 +5282,18 @@ function _contProxTopico(mat,top){
     if(temConteudo(STATE.prefeitura,seq[j].mat,seq[j].top)) return seq[j];
   return null;
 }
+/* Duas seções da aula mudam de nome quando o edital é uma formação:
+   "o que cai na prova" e "pegadinhas" só fazem sentido onde existe banca.
+   O conversor valida os mesmos nomes (SECOES_FORMACAO) e grava nas mesmas
+   chaves do bundle, `prova` e `pegadinhas`, que ficaram por herança e o
+   aluno nunca vê. */
+function _contRotulo(chave){
+  const ed=(typeof EDITAIS!=="undefined"&&EDITAIS[STATE.prefeitura])||{};
+  const form=ed.tipo==="formacao";
+  if(chave==="prova") return form?"O que esperamos que você aprenda":"O que cai na prova";
+  return form?"Erros comuns":"Pegadinhas";
+}
+
 function _contRodapeHTML(mat,top){
   const ag=_contAgenda(mat,top);
   const n=_contEstrelas(ag);
