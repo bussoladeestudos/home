@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  40 questoes em 5 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  48 questoes em 6 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -187,6 +187,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "b": "Ajustar a alocação pelo que já subiu é comprar caro e abandonar o critério que definiu a carteira.",
       "c": "Não há regra que faça uma classe superar a outra no ano seguinte.",
       "d": "Estruturado tem risco próprio, custo e prazo, e apresentá-lo como alta sem risco desinforma o cliente."
+     }
+    }
+   ],
+   "Rebalanceamento": [
+    {
+     "id": "gp-cart-02-q1",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Sessenta que rendem 10% viram 66 e quarenta que rendem 30% viram 52. O total passa a 118, e 52 dividido por 118 dá 44,1%. A fatia de bolsa cresceu quatro pontos sem ninguém ter comprado uma ação sequer. Esse afastamento silencioso é a deriva, e é o problema que o rebalanceamento resolve.</p><p>A alternativa A confunde perfil cadastrado com carteira real. A alternativa C supõe que a proporção só muda com movimentação.</p><p>A alternativa D troca o assunto para poder de compra.</p><p>Regra de bolso: o que sobe vira fatia maior, e o risco sobe junto.</p>",
+     "enunciado": "<p>Um cliente com 60% em renda fixa e 40% em ações passa um ano sem mexer na carteira. A renda fixa rendeu 10% e a bolsa subiu 30%. Ele comemora e diz que continua com o mesmo perfil de risco de antes. Procede?</p>",
+     "alternativas": {
+      "a": "Procede, porque o perfil de risco é definido no cadastro do cliente e permanece válido até a próxima atualização formal.",
+      "b": "Não procede, porque a parcela em ações passou de 40% para cerca de 44% da carteira, e o risco subiu sem decisão dele.",
+      "c": "Procede, porque a proporção entre as classes se mantém enquanto o cliente não realizar aplicações ou resgates novos.",
+      "d": "Não procede, porque o rendimento da renda fixa ficou abaixo da inflação e a carteira perdeu poder de compra no ano."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "O cadastro registra a tolerância declarada, e não a composição real da carteira no dia de hoje.",
+      "c": "A proporção muda mesmo sem movimentação, porque as classes rendem de forma diferente.",
+      "d": "Pode até ter ocorrido, mas não é isso que responde à pergunta sobre perfil de risco."
+     }
+    },
+    {
+     "id": "gp-cart-02-q2",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O híbrido resolve os dois defeitos dos outros. O calendário puro obriga a mexer numa carteira que está em ordem, gastando custo à toa. A banda pura exige acompanhamento contínuo, que poucos sustentam. Olhar na data e agir só fora da banda junta o melhor dos dois.</p><p>A alternativa B descreve calendário puro com banda decorativa. A alternativa C descreve banda pura.</p><p>A alternativa A transforma aporte em gatilho de revisão.</p><p>Regra de bolso: olhe na data, mexa só fora da faixa.</p>",
+     "enunciado": "<p>Ao escrever a regra de rebalanceamento na política de investimento, o assessor opta pelo gatilho híbrido. O que esse gatilho determina?</p>",
+     "alternativas": {
+      "a": "Que a carteira seja ajustada quando o cliente aportar, usando a data do aporte como a revisão periódica do plano.",
+      "b": "Que a carteira seja ajustada em datas fixas, com a banda servindo apenas de referência para o relatório do período.",
+      "c": "Que a carteira seja acompanhada diariamente e ajustada no primeiro dia útil seguinte ao rompimento de qualquer banda.",
+      "d": "Que a carteira seja revista em datas fixas e ajustada somente quando alguma classe estiver fora da banda definida."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Aporte ajuda a corrigir desvio, porém não é um gatilho de revisão por si.",
+      "b": "Se a banda é só referência, o gatilho é de calendário puro, e a carteira em ordem acaba sendo mexida à toa.",
+      "c": "Acompanhamento diário é a banda pura, e ela exige uma disciplina que quase ninguém sustenta."
+     }
+    },
+    {
+     "id": "gp-cart-02-q3",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Com 5 pontos de folga para cada lado, a fatia de 5% só dispararia ao chegar a 10%, ou seja, depois de dobrar. A banda relativa é escrita em percentual da própria fatia, então 25% de tolerância sobre 5% dá a faixa de 3,75% a 6,25%, que é proporcional ao tamanho da posição.</p><p>A alternativa B inventa um piso de tamanho. A alternativa C inverte o efeito da faixa larga.</p><p>A alternativa D liga a forma da banda ao uso de aporte.</p><p>Regra de bolso: fatia pequena pede banda relativa.</p>",
+     "enunciado": "<p>Uma carteira tem uma fatia de 5% em um ativo alternativo. O assessor pensa em aplicar a ela a mesma banda absoluta de 5 pontos percentuais usada nas classes grandes. Qual é o problema dessa escolha?</p>",
+     "alternativas": {
+      "a": "A banda absoluta permitiria que a fatia dobrasse de tamanho antes de disparar o ajuste, e a relativa dispara bem antes.",
+      "b": "A banda absoluta não pode ser aplicada a fatias menores que 10%, porque o cálculo do desvio perde precisão nesse intervalo.",
+      "c": "A banda absoluta obrigaria o ajuste da fatia a cada revisão de calendário, elevando o custo tributário da carteira.",
+      "d": "A banda absoluta impede que a fatia seja corrigida por aporte novo, e exige a venda de parte da posição no ajuste."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Não existe piso de tamanho para usar banda absoluta. O problema é o tamanho da folga que ela cria.",
+      "c": "O efeito é o oposto, pois a faixa larga faz o ajuste demorar a ser acionado.",
+      "d": "A forma de escrever a banda não interfere no uso de aporte para corrigir desvio."
+     }
+    },
+    {
+     "id": "gp-cart-02-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A ordem que custa menos é aporte, depois resgate, depois o caixa que a própria carteira produziu, e só por último a venda. Dividendos, juros sobre capital próprio, aluguéis e vencimentos são dinheiro que já apareceu e pode ir para a classe defasada sem realizar ganho tributável.</p><p>A alternativa A começa pela venda, que é o passo caro. A alternativa B reforça justamente a classe que está sobrando.</p><p>A alternativa D guarda caixa sem motivo.</p><p>Regra de bolso: dinheiro novo antes de venda.</p>",
+     "enunciado": "<p>A revisão semestral mostra a renda variável acima da banda. O cliente fará um aporte relevante no mês e também recebeu dividendos que estão no caixa da carteira. Qual sequência de execução custa menos?</p>",
+     "alternativas": {
+      "a": "Vender a parcela excedente de renda variável primeiro e, em seguida, aplicar o aporte e os dividendos na mesma proporção das faixas.",
+      "b": "Aplicar o aporte na classe que mais subiu, para manter o movimento, e vender depois as classes que ficaram abaixo da faixa.",
+      "c": "Aplicar aporte e dividendos nas classes abaixo da faixa e vender apenas o que ainda faltar para fechar o desvio.",
+      "d": "Deixar aporte e dividendos no caixa até a próxima revisão e ajustar a carteira apenas com compra e venda de ativos."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Vender primeiro gera imposto e corretagem que o dinheiro novo poderia ter evitado.",
+      "b": "Reforçar a classe que já está acima da faixa aprofunda o desvio em vez de corrigi-lo.",
+      "d": "Caixa parado perde rendimento e adia a correção sem nenhuma vantagem."
+     }
+    },
+    {
+     "id": "gp-cart-02-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Dentro de um plano de previdência, mover recursos entre fundos do próprio plano não realiza ganho tributável, o que torna o rebalanceamento dessa parcela bem mais barato que na carteira comum. É um ponto que poucos assessores usam e que o cliente percebe na conta.</p><p>A alternativa B inventa uma antecipação de tributação. A alternativa A confunde troca interna com portabilidade externa.</p><p>A alternativa D aplica no momento errado a tabela de alíquotas.</p><p>Regra de bolso: na previdência, trocar de fundo não gera imposto.</p>",
+     "enunciado": "<p>Parte relevante do patrimônio do cliente está num plano de previdência, e a parcela de renda variável do plano passou da banda. O assessor avalia o custo de corrigir. O que é correto considerar?</p>",
+     "alternativas": {
+      "a": "A troca entre fundos dentro do plano exige portabilidade externa, com carência contada a partir da data da última contribuição.",
+      "b": "A troca entre fundos dentro do plano antecipa a tributação da fase de acumulação, e por isso convém adiar o ajuste até o resgate.",
+      "c": "A troca entre fundos do mesmo plano não realiza ganho tributável, o que barateia o ajuste dessa parcela do patrimônio.",
+      "d": "A troca entre fundos dentro do plano é tributada pela tabela regressiva vigente, com alíquota definida no momento da mudança."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Mudar de fundo dentro do mesmo plano não depende de portabilidade externa.",
+      "b": "Não há antecipação de tributação na troca interna, então adiar o ajuste não evita imposto nenhum.",
+      "d": "A tabela incide no resgate ou no recebimento do benefício, e não na troca interna."
+     }
+    },
+    {
+     "id": "gp-cart-02-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. O rebalanceamento faz uma coisa com certeza, que é manter o risco da carteira onde foi combinado. Em mercados que sobem por muito tempo seguido, ele custa retorno, porque tira dinheiro da classe que continua subindo. O ganho aparece em mercados que oscilam e voltam.</p><p>A alternativa A inverte os dois cenários. A alternativa C nega o efeito sobre risco, que é o principal.</p><p>A alternativa D liga o efeito à forma de execução.</p><p>Regra de bolso: a promessa honesta é de risco, não de retorno.</p>",
+     "enunciado": "<p>Numa reunião interna, um colega defende o rebalanceamento dizendo que ele aumenta o retorno da carteira no longo prazo, em qualquer cenário. Qual observação corrige a afirmação?</p>",
+     "alternativas": {
+      "a": "O rebalanceamento reduz o retorno em mercados que oscilam e voltam, e o aumenta nos mercados que sobem de forma sustentada.",
+      "b": "O rebalanceamento mantém o risco onde foi combinado, e o efeito sobre o retorno depende do mercado, podendo ser negativo.",
+      "c": "O rebalanceamento tem efeito neutro sobre risco e sobre retorno, servindo apenas para organizar o relatório enviado ao cliente.",
+      "d": "O rebalanceamento aumenta o retorno apenas quando executado com venda de ativos, e não quando feito com aporte novo."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "A relação está invertida, pois é no mercado que oscila e volta que a regra costuma ajudar.",
+      "c": "O efeito sobre risco é o principal benefício da prática, e ele existe.",
+      "d": "A forma de execução muda o custo, e não a origem do efeito sobre o retorno."
+     }
+    },
+    {
+     "id": "gp-cart-02-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Ninguém está propondo sair da classe, e sim voltá-la ao tamanho combinado. O cliente continua com a posição, só não com uma posição maior do que decidiu ter. Se a resistência for de momento, a execução em duas ou três etapas com datas definidas antes resolve, sem virar aposta na notícia.</p><p>A alternativa B desiste cedo demais. A alternativa C passa por cima da decisão do cliente.</p><p>A alternativa D muda a régua para caber o resultado.</p><p>Regra de bolso: voltar ao tamanho combinado não é sair da classe.</p>",
+     "enunciado": "<p>O cliente resiste ao ajuste e diz que não quer vender o que está subindo. A classe em questão está acima da banda definida na política que os dois assinaram. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Explicar que a venda parcial devolve a classe ao tamanho combinado sem sair dela, e oferecer execução em etapas com datas definidas.",
+      "b": "Acatar a recusa e registrar que a carteira segue fora da banda por decisão do cliente, sem apresentar alternativa de execução.",
+      "c": "Executar o ajuste assim mesmo, porque a política assinada autoriza o assessor a manter as bandas independentemente da vontade dele.",
+      "d": "Propor que o cliente aumente a banda daquela classe até o nível atual, de modo que a carteira volte a ficar dentro da regra escrita."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Registrar é necessário, mas encerrar a conversa sem alternativa deixa o cliente mais exposto do que ele decidiu ficar.",
+      "c": "A decisão é do cliente, e executar contra a vontade dele não é disciplina, é atropelo.",
+      "d": "Alargar a banda para caber o desvio transforma a regra em justificativa do que já aconteceu."
+     }
+    },
+    {
+     "id": "gp-cart-02-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Mudança de vida não é desvio de carteira. Com a venda da empresa mudaram o objetivo, o horizonte e a capacidade de risco, e por isso quem precisa mudar são as faixas. Rebalancear antes disso é devolver a carteira a um plano que já não descreve o cliente.</p><p>A alternativa A usa uma régua vencida. A alternativa B espera que o mercado resolva.</p><p>A alternativa C decide por omissão e deixa o custo de oportunidade de lado.</p><p>Regra de bolso: mudou a vida, revisa a política; mudou o preço, rebalanceia.</p>",
+     "enunciado": "<p>O cliente vendeu a empresa dele e o patrimônio financeiro triplicou. Na revisão seguinte, várias classes aparecem fora das bandas antigas. Qual é a providência correta?</p>",
+     "alternativas": {
+      "a": "Rebalancear a carteira às bandas vigentes e, depois de concluído o ajuste, agendar a revisão anual da política para o período seguinte.",
+      "b": "Manter a carteira como está até que as classes voltem sozinhas às bandas antigas, evitando custo de transação num momento de transição.",
+      "c": "Aplicar o valor novo apenas em caixa e renda fixa de curto prazo até que o cliente apresente uma nova declaração de perfil atualizada.",
+      "d": "Rever a política de investimento, porque objetivo, horizonte e capacidade de risco mudaram, e só então definir as bandas e ajustar."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Rebalancear para uma régua que ficou velha é devolver a carteira a um plano que já não descreve o cliente.",
+      "b": "Esperar a volta sozinha é torcer, e não decidir, ainda mais depois de uma mudança patrimonial relevante.",
+      "c": "Estacionar tudo em caixa é uma decisão de alocação tomada por omissão, e ela tem custo de oportunidade."
      }
     }
    ]
