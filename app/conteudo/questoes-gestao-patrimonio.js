@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  48 questoes em 6 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  56 questoes em 7 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -373,6 +373,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Rebalancear para uma régua que ficou velha é devolver a carteira a um plano que já não descreve o cliente.",
       "b": "Esperar a volta sozinha é torcer, e não decidir, ainda mais depois de uma mudança patrimonial relevante.",
       "c": "Estacionar tudo em caixa é uma decisão de alocação tomada por omissão, e ela tem custo de oportunidade."
+     }
+    }
+   ],
+   "Correlação": [
+    {
+     "id": "gp-cart-03-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A correlação fala da direção do movimento, e não da intensidade. Dois ativos podem andar quase colados e ter amplitudes muito diferentes. Quem confunde as duas coisas monta carteira achando que está equilibrada quando não está.</p><p>A alternativa B inventa uma proporção entre as quedas. A alternativa C condiciona o significado ao tamanho da janela.</p><p>A alternativa D atribui ao coeficiente uma medida que ele não tem.</p><p>Regra de bolso: correlação é direção, tamanho é outra medida.</p>",
+     "enunciado": "<p>Dois ativos apresentam correlação de 0,95 no período analisado. Um colega conclui que os dois caem na mesma intensidade quando o mercado vira. Qual observação corrige a conclusão?</p>",
+     "alternativas": {
+      "a": "A correlação indica a direção do movimento, e um ativo pode cair 2% enquanto o outro cai 20% no mesmo dia.",
+      "b": "A correlação de 0,95 indica que a queda do segundo ativo será proporcional, com diferença máxima de 5% entre eles.",
+      "c": "A correlação só descreve intensidade quando é calculada em janelas inferiores a doze meses de dados diários.",
+      "d": "A correlação indica intensidade, e o erro do colega está em supor que ela valha também para movimentos de alta."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "O valor do coeficiente não estabelece proporção entre as quedas, apenas a sincronia entre elas.",
+      "c": "O tamanho da janela muda o valor do número, mas nunca transforma o que ele mede.",
+      "d": "A correlação não mede intensidade em alta nem em queda, de modo que a correção proposta erra o alvo."
+     }
+    },
+    {
+     "id": "gp-cart-03-q2",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. O motivo não é estatístico, é operacional: em pânico o investidor vende o que consegue, fundos levantam caixa para honrar resgates e posições alavancadas recebem chamada de margem. Isso gera venda simultânea em mercados que nada têm a ver entre si. A consequência é dura e precisa ser dita ao cliente: a diversificação entrega menos exatamente no dia em que é mais necessária.</p><p>A alternativa A nega um fato observado. A alternativa C inverte o comportamento das correlações em estresse.</p><p>A alternativa D parte do fato certo para uma conclusão que não decorre dele.</p><p>Regra de bolso: na crise tudo se aproxima, e ainda assim diversificar vale.</p>",
+     "enunciado": "<p>Em março de 2020, classes que vinham descoladas há anos caíram juntas em poucos dias. Um cliente usa o episódio para dizer que diversificação não funciona. Qual é a leitura tecnicamente correta do que aconteceu?</p>",
+     "alternativas": {
+      "a": "As correlações permaneceram estáveis no episódio, e a percepção de queda conjunta veio da cobertura exagerada da imprensa.",
+      "b": "As correlações sobem nas quedas fortes, porque em pânico se vende o que dá para vender, e a proteção entrega menos ali.",
+      "c": "As correlações caem nas quedas fortes, e o que ocorreu em 2020 foi exceção causada pela natureza sanitária da crise.",
+      "d": "As correlações sobem nas quedas fortes, o que mostra que distribuir a carteira entre classes não reduz risco em prazo nenhum."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "O movimento conjunto foi medido e documentado, e não é efeito de percepção.",
+      "c": "A crise de 2020 não é exceção nesse aspecto, pois o mesmo padrão apareceu em 2008.",
+      "d": "A primeira parte está certa e a conclusão não se sustenta, já que a diversificação segue reduzindo risco na maior parte do tempo."
+     }
+    },
+    {
+     "id": "gp-cart-03-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Na fórmula do risco de uma carteira de dois ativos, o termo cruzado carrega a correlação. Com ela alta, esse termo soma bastante e o conjunto segue arriscado. Com ela baixa ou negativa, soma pouco ou subtrai, e o risco do conjunto fica abaixo da média dos riscos individuais. É o chamado almoço grátis da diversificação.</p><p>A alternativa A exige correlação negativa, que ajuda mais, mas não é condição. A alternativa C descarta justamente o melhor caso.</p><p>A alternativa B confunde medição com efeito.</p><p>Regra de bolso: abaixo de 1 já reduz, e quanto menor, mais reduz.</p>",
+     "enunciado": "<p>Ao avaliar a inclusão de um segundo ativo numa carteira, o assessor observa a correlação entre ele e o que já existe. Em que condição a combinação reduz o risco do conjunto?</p>",
+     "alternativas": {
+      "a": "Quando a correlação entre os dois for negativa, pois com correlação positiva a combinação eleva o risco da carteira.",
+      "b": "Quando a correlação entre os dois for calculada em janela longa, porque janelas curtas não produzem redução mensurável.",
+      "c": "Quando a correlação entre os dois estiver próxima de zero, já que valores negativos tornam o resultado instável.",
+      "d": "Quando a correlação entre os dois for menor que 1, e a redução é tanto maior quanto menor for esse número."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Correlação negativa reduz mais, porém não é condição necessária. Qualquer valor abaixo de 1 já reduz.",
+      "b": "O tamanho da janela afeta a medição, e não o efeito da combinação sobre o risco.",
+      "c": "Correlação negativa é o melhor caso para reduzir risco, e não uma fonte de instabilidade."
+     }
+    },
+    {
+     "id": "gp-cart-03-q4",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Dois fundos de ações de casas diferentes costumam ter correlação acima de 0,9 entre si, porque compram em boa medida as mesmas empresas. O multimercado comprado em bolsa entra ocupando o lugar que o cliente acha que é de diversificação. São três boletos e um motor só.</p><p>A alternativa A troca diversificação de risco por diversificação de gestor. A alternativa C dá ao mandato um poder de descolamento que ele não tem.</p><p>A alternativa B sugere que correlação não se aplica a gestão ativa.</p><p>Regra de bolso: conte motores de risco, não produtos.</p>",
+     "enunciado": "<p>Um cliente tem dois fundos de ações de gestoras diferentes e um fundo multimercado que mantém posição comprada em bolsa. Ele quer saber se a carteira está diversificada. O que o assessor deve apontar?</p>",
+     "alternativas": {
+      "a": "Que a carteira está diversificada, porque três gestoras distintas reduzem a chance de uma decisão equivocada afetar o conjunto.",
+      "b": "Que a avaliação depende do histórico de retorno de cada fundo, e correlação não se aplica a produtos de gestão ativa.",
+      "c": "Que a carteira está parcialmente diversificada, porque o multimercado segue mandato próprio e não acompanha o índice local.",
+      "d": "Que a carteira depende do mesmo motor, já que os três respondem à bolsa, e a correlação entre eles tende a ser elevada."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Diversificar gestora é diferente de diversificar risco, e o motor por baixo continua o mesmo.",
+      "b": "Correlação se calcula para qualquer série de retornos, inclusive de fundos com gestão ativa.",
+      "c": "Mandato próprio não descola o fundo da bolsa quando a posição comprada em bolsa é relevante."
+     }
+    },
+    {
+     "id": "gp-cart-03-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Correlação é foto de um período, e sem a janela o número é meia informação. Comparar uma janela de 36 meses com uma de 12 mostra se a relação mudou, e olhar episódios específicos de queda mostra o que a média esconde, que é justamente o mês em que os dois ativos caíram juntos.</p><p>A alternativa A inventa uma conversão de escala. A alternativa C troca um dado sem janela por outro sem janela.</p><p>A alternativa D descarta um valor que tem significado.</p><p>Regra de bolso: coeficiente sem janela declarada é meia informação.</p>",
+     "enunciado": "<p>Um relatório apresenta a correlação entre duas classes como 0,15, sem indicar o período de cálculo. O assessor vai usar o dado numa proposta. Que cuidado é necessário antes?</p>",
+     "alternativas": {
+      "a": "Converter o número para a escala percentual antes de apresentá-lo, porque coeficientes abaixo de 0,2 confundem o cliente leigo.",
+      "b": "Identificar a janela de cálculo e comparar com uma janela mais curta, além de observar o comportamento em episódios de queda.",
+      "c": "Substituir o dado pela correlação média do setor, que é mais estável e dispensa a indicação do período de apuração.",
+      "d": "Descartar o dado, porque correlação abaixo de 0,3 não tem significado estatístico e não deve embasar recomendação."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Não existe conversão percentual de coeficiente de correlação, e a escala já é compreensível com explicação.",
+      "c": "Média setorial troca um dado impreciso por outro, e continua sem dizer de que período ele veio.",
+      "d": "Valores baixos têm significado, pois indicam pouca relação entre os ativos no período medido."
+     }
+    },
+    {
+     "id": "gp-cart-03-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Baixa correlação diz que o fundo cai em outros dias, e não que ele cai menos. Um fundo pode ter correlação zero com a bolsa e volatilidade maior que a dela. São duas medidas diferentes, e usar uma no lugar da outra induz o cliente a entender risco menor onde pode haver risco maior.</p><p>A alternativa B elimina um risco que continua existindo. A alternativa A trata como impossível algo observável.</p><p>A alternativa D volta a confundir direção com intensidade.</p><p>Regra de bolso: baixa correlação não é baixo risco.</p>",
+     "enunciado": "<p>Um gerente afirma que determinado fundo é mais seguro que a bolsa porque tem correlação próxima de zero com o Ibovespa. Qual observação corrige a afirmação?</p>",
+     "alternativas": {
+      "a": "Correlação próxima de zero é impossível de observar entre um fundo local e o índice, o que sugere erro na apuração do dado.",
+      "b": "Correlação próxima de zero indica ausência de risco de mercado no fundo, restando a ele apenas o risco de crédito da carteira.",
+      "c": "Correlação próxima de zero indica que o fundo cai em outros dias, e ele pode ter oscilação maior que a da própria bolsa.",
+      "d": "Correlação próxima de zero indica que o fundo cai menos que a bolsa, embora isso valha apenas em janelas de até doze meses."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "É perfeitamente possível observar correlação próxima de zero, por exemplo em estratégias que não dependem da direção do mercado.",
+      "b": "Correlação baixa com um índice não elimina risco de mercado. Ela só diz que o movimento não acompanha aquele índice.",
+      "d": "Cair menos é intensidade, e isso é volatilidade. O coeficiente não informa isso."
+     }
+    },
+    {
+     "id": "gp-cart-03-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Mais um fundo de ações diversifica o gestor, não o risco. Os três compram em boa medida as mesmas empresas e caem nos mesmos dias. Diversificar de verdade é incluir algo que responda a outro motor, e em geral isso significa prazo diferente, moeda diferente ou país diferente.</p><p>A alternativa B reduz o tamanho do erro sem corrigi-lo. A alternativa C recusa sem explicar.</p><p>A alternativa D persegue histórico recente.</p><p>Regra de bolso: diversificar é somar motor novo, não produto novo.</p>",
+     "enunciado": "<p>O cliente pede para diversificar e sugere incluir mais um fundo de ações brasileiras, de uma casa que ele admira. A carteira dele já tem dois fundos do tipo. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Mostrar que os três comprariam as mesmas empresas e propor algo com outro motor, como prazo, moeda ou país diferente.",
+      "b": "Incluir o fundo sugerido com parcela reduzida, de modo que a diversificação entre gestoras aumente sem elevar o risco do conjunto.",
+      "c": "Recusar a sugestão e explicar que a carteira já atingiu o limite de produtos recomendado para o perfil declarado por ele.",
+      "d": "Substituir os dois fundos atuais pelo sugerido, concentrando a parcela de bolsa na casa de histórico recente mais vistoso."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Parcela reduzida ameniza o efeito, porém o produto continua sem cumprir função nova na carteira.",
+      "c": "Não existe limite de produtos por perfil, e a recusa seca não ensina nada ao cliente.",
+      "d": "Concentrar pelo histórico recente é perseguir retorno passado, e não decisão de carteira."
+     }
+    },
+    {
+     "id": "gp-cart-03-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Correlação não é causa. Duas classes podem andar juntas por três anos porque ambas respondem ao mesmo juro americano, e quando essa causa comum deixa de dominar, a relação se desfaz. Saber qual é o fator por trás vale mais do que o coeficiente em si, porque é ele que indica quando o número vai mudar.</p><p>A alternativa A transforma coincidência de fator em influência direta. A alternativa B exclui do cálculo o que ele justamente capta.</p><p>A alternativa D trata uma relação observada como permanente.</p><p>Regra de bolso: procure o fator comum antes de confiar no coeficiente.</p>",
+     "enunciado": "<p>Duas classes subiram juntas nos últimos três anos e o relatório registra correlação de 0,8. Apurou-se que ambas respondem fortemente ao juro americano. O que isso acrescenta à análise?</p>",
+     "alternativas": {
+      "a": "Acrescenta que uma das classes influencia a outra, e por isso a de maior liquidez deve ser usada como referência de preço.",
+      "b": "Acrescenta que a correlação está superestimada, porque fatores macroeconômicos não devem entrar no cálculo do coeficiente.",
+      "c": "Acrescenta que a relação vem de um fator comum, e tende a desaparecer quando esse fator deixar de dominar o cenário.",
+      "d": "Acrescenta que a correlação se tornou permanente, já que o juro americano é referência estrutural dos mercados globais."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Responder ao mesmo fator não significa que uma classe influencie a outra.",
+      "b": "O cálculo não exclui fatores macroeconômicos, e o coeficiente observado não está errado.",
+      "d": "Nenhuma relação é permanente, e o próprio fator pode deixar de ser dominante."
      }
     }
    ]
