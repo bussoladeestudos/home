@@ -687,6 +687,14 @@ body.dash-pc.rail-aberto .nav-badge { position:static; margin-left:auto; height:
 .cm-cel { position:relative; height:28px; display:flex; align-items:center; justify-content:center; border-radius:6px; font-size:.68rem; font-weight:600; color:#CFC3AE; background:transparent; }
 .cm-cel[role="button"] { cursor:pointer; }
 .cm-cel[role="button"]:hover { background:#F3EDE2; }
+/* Descanso aproveitado: o aluno estudou num dia livre. Cor própria para
+   não se confundir nem com o dia previsto cumprido nem com o descanso. */
+.cm-bonus { background:#2B7A9B; color:#FFF; }
+/* Saídas do dia de descanso, no cartão de hoje do cronograma. */
+.dia-livre-acoes { width:100%; margin-top:.55rem; padding-top:.55rem; border-top:1px dashed #E2D8C7; display:flex; flex-direction:column; gap:.3rem; }
+.dl-tit { font-size:.68rem; font-weight:700; color:#8A7A5E; margin-bottom:.1rem; }
+.dl-btn { width:100%; padding:7px 10px; border:1px solid #E2D8C7; background:#FCF7EE; color:var(--navy-mid); font-weight:700; font-size:.72rem; border-radius:var(--radius-sm); cursor:pointer; font-family:inherit; transition:filter .15s; }
+.dl-btn:hover { filter:brightness(.97); }
 .cm-vazio { background:transparent; }
 .cm-falha  { background:#FAF6EE; color:#C9BCA6; }
 .cm-futuro { background:transparent; color:#DCD1BE; }
@@ -711,6 +719,7 @@ body.dash-pc.rail-aberto .nav-badge { position:static; margin-left:auto; height:
 .cm-sw-feito  { background:#1C6B45; }
 .cm-sw-falha  { background:#FAF6EE; }
 .cm-sw-livre  { background:transparent; box-shadow:inset 0 0 0 1px #E2D8C7; }
+.cm-sw-bonus  { background:#2B7A9B; }
 .cm-sw-marco  { background:#E8B23A; border-radius:50% !important; width:7px !important; height:7px !important; margin:0 1.5px; }
 .cm-sw-hoje   { background:transparent; box-shadow:0 0 0 1.5px #173E2C; }
 .cm-lado { display:block; margin-top:.5rem; padding-top:.45rem; border-top:1px solid var(--gray-100); }
