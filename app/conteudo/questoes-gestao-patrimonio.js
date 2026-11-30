@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  56 questoes em 7 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  64 questoes em 8 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -559,6 +559,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Responder ao mesmo fator não significa que uma classe influencie a outra.",
       "b": "O cálculo não exclui fatores macroeconômicos, e o coeficiente observado não está errado.",
       "d": "Nenhuma relação é permanente, e o próprio fator pode deixar de ser dominante."
+     }
+    }
+   ],
+   "Diversificação": [
+    {
+     "id": "gp-cart-04-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Existem dois riscos. O específico é a empresa que perde a concessão, o emissor que atrasa o pagamento, o gestor que erra a mão, e ele se dilui ao espalhar o dinheiro. O sistemático é juro, recessão e risco país, e nenhum número de ativos o elimina: ele se dimensiona, escolhendo quanto da carteira fica exposto.</p><p>A alternativa B confia na contagem de classes. A alternativa A promete neutralizar o mercado.</p><p>A alternativa D nega o efeito que existe.</p><p>Regra de bolso: protege de erro isolado, não de ano ruim.</p>",
+     "enunciado": "<p>Um cliente pergunta se a carteira diversificada dele está protegida numa recessão que derrube o mercado inteiro. Qual resposta é tecnicamente correta?</p>",
+     "alternativas": {
+      "a": "A diversificação protege de recessão, e a exposição ao mercado é neutralizada quando as posições somam mais de vinte ativos.",
+      "b": "A diversificação protege de qualquer queda desde que a carteira tenha ativos de pelo menos cinco classes distintas.",
+      "c": "A diversificação elimina o risco de uma escolha específica dar errado, e não o movimento do mercado, que só se dimensiona.",
+      "d": "A diversificação não protege de nada em queda, porque cada ativo da carteira se move pelo mesmo fator de risco do mercado."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Quantidade de ativos reduz risco específico, e nunca neutraliza a exposição ao mercado.",
+      "b": "Número de classes não transforma risco de mercado em risco diversificável.",
+      "d": "O exagero contrário também erra, pois o risco específico de cada emissor de fato se dilui."
+     }
+    },
+    {
+     "id": "gp-cart-04-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A maior parte do risco específico some com algo em torno de quinze a vinte posições, mas esse intervalo vale para posições bem distribuídas entre setores. Vinte ações do mesmo setor respondem aos mesmos fatores e caem juntas, o que devolve a conversa à correlação: o que conta é de que cada posição depende, não quantas são.</p><p>A alternativa B toma a contagem como suficiente. A alternativa C ignora o efeito do setor.</p><p>A alternativa D inventa um piso de posições.</p><p>Regra de bolso: conte dependências, não papéis.</p>",
+     "enunciado": "<p>Dois assessores discutem o tamanho ideal de uma carteira de ações. Um defende oito papéis de setores diferentes e o outro, vinte papéis do mesmo setor. Qual avaliação é correta?</p>",
+     "alternativas": {
+      "a": "A de oito tende a diversificar mais, porque o que reduz risco é a correlação entre as posições, não a contagem.",
+      "b": "A carteira de vinte papéis diversifica mais, porque o risco específico cai conforme o número de posições aumenta.",
+      "c": "As duas diversificam de forma equivalente, já que o setor não influencia o comportamento conjunto dos papéis.",
+      "d": "A comparação não se sustenta, porque o risco específico só se mede em carteiras com mais de trinta posições."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Contagem ajuda quando as posições respondem a motores diferentes, e vinte do mesmo setor caem juntas.",
+      "c": "Papéis do mesmo setor respondem aos mesmos fatores e andam muito próximos entre si.",
+      "d": "Não existe piso de posições para a medida fazer sentido."
+     }
+    },
+    {
+     "id": "gp-cart-04-q3",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Empresa, imóveis, renda e carteira apontam para o mesmo setor, o mesmo país e a mesma moeda. Para esse cliente, dividir a carteira entre dez fundos brasileiros resolve quase nada. O que muda o quadro é ter parte do patrimônio em outra moeda, em outro país e em ativos que não dependam do ciclo que já paga as contas dele.</p><p>A alternativa A supõe que a menor fatia equilibre o conjunto. A alternativa B repete a mesma exposição em mais produtos.</p><p>A alternativa D adia a decisão para depois do problema.</p><p>Regra de bolso: olhe o patrimônio inteiro, não só o que está sob custódia.</p>",
+     "enunciado": "<p>Empresário do setor de construção, com a empresa, dois imóveis e a renda mensal vindos desse mesmo setor no Brasil. A carteira financeira dele, que é a menor fatia, está dividida em dez fundos locais. Qual é a leitura?</p>",
+     "alternativas": {
+      "a": "O patrimônio está adequadamente distribuído, porque a carteira financeira cumpre o papel de diversificar os demais bens dele.",
+      "b": "A carteira está pulverizada, e aumentar para quinze ou vinte fundos locais resolveria a concentração que ainda resta.",
+      "c": "A concentração relevante está fora da carteira, e o que move a agulha é ter parte do patrimônio em outra moeda e outro país.",
+      "d": "A concentração é aceitável enquanto a empresa gerar caixa, e a diversificação só passa a importar quando a renda se reduzir."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "A carteira é a menor fatia e está aplicada no mesmo país, então ela não contrabalança os outros bens.",
+      "b": "Mais fundos locais repetem a mesma exposição, e a dependência do Brasil continua inteira.",
+      "d": "Esperar a renda cair para então diversificar é agir depois do risco ter se materializado."
+     }
+    },
+    {
+     "id": "gp-cart-04-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Na média, quarenta fundos replicam o mercado com taxa de administração em cima, e o cliente deixa de ter estratégia para ter um índice caro. Três sinais marcam o excesso: nenhuma posição muda o resultado final, o assessor não explica em uma frase por que cada produto está ali, e o custo somado vira o item mais previsível do retorno.</p><p>A alternativa A lê o excesso como virtude. A alternativa C propõe mais do que já sobra.</p><p>A alternativa D avalia produto a produto e perde o conjunto.</p><p>Regra de bolso: produto demais vira índice com taxa.</p>",
+     "enunciado": "<p>Uma carteira acumulou quarenta fundos ao longo dos anos. Nenhuma posição passa de 3% do total e o cliente pede uma avaliação do conjunto. Que diagnóstico cabe?</p>",
+     "alternativas": {
+      "a": "O conjunto está no ponto ideal de diversificação, porque nenhuma posição isolada é capaz de comprometer o resultado da carteira.",
+      "b": "O conjunto provavelmente replica o mercado com taxa em cima, e nenhuma posição é grande o bastante para mudar o resultado.",
+      "c": "O conjunto precisa de mais posições, para que o risco específico remanescente seja diluído até o limite técnico possível.",
+      "d": "O conjunto deve ser avaliado apenas pelo retorno acumulado de cada fundo, sem relação com a quantidade de produtos mantidos."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Que nenhuma posição comprometa o resultado é o outro lado do problema, pois nenhuma também o melhora.",
+      "c": "Acrescentar posições a essa altura adiciona custo e trabalho sem reduzir risco relevante.",
+      "d": "Retorno individual não responde se a carteira virou um índice caro."
+     }
+    },
+    {
+     "id": "gp-cart-04-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Limite por emissor é o que impede o estrago de um calote isolado, e limite por setor é o que impede a diversificação aparente. Dez debêntures de dez empresas do mesmo setor caem juntas num ciclo ruim, e por isso a política precisa registrar os dois tetos.</p><p>A alternativa A para no emissor e não enxerga o setor. A alternativa C elimina a classe em vez de corrigir a concentração.</p><p>A alternativa D repete o erro em dobro.</p><p>Regra de bolso: teto por emissor e teto por setor, os dois escritos.</p>",
+     "enunciado": "<p>A parcela de crédito privado de um cliente tem dez debêntures de dez emissores diferentes, e todos do setor de energia. O cliente considera essa parcela diversificada. O que o assessor deve apontar?</p>",
+     "alternativas": {
+      "a": "A parcela está diversificada, porque o risco de crédito se apura por emissor, e dez emissores distintos cumprem esse requisito.",
+      "b": "A parcela diversifica o emissor, porém concentra o setor, e um ciclo ruim de energia atinge as dez ao mesmo tempo.",
+      "c": "A parcela está concentrada, e a correção adequada é substituir as debêntures por títulos públicos de prazo equivalente.",
+      "d": "A parcela está concentrada, e a solução é elevar para vinte o número de emissores, mantendo o mesmo setor de atuação."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Emissores distintos reduzem o risco de um deles, mas não o risco comum ao setor que abriga todos.",
+      "c": "Trocar tudo por título público elimina a classe inteira, e não era disso que se tratava.",
+      "d": "Dobrar o número de emissores do mesmo setor mantém a dependência do mesmo ciclo."
+     }
+    },
+    {
+     "id": "gp-cart-04-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. O caso é o espelho do empresário: salário, plano de carreira e investimento apostados na mesma companhia. Se a empresa vai mal, as três coisas vão mal no mesmo trimestre, e é justamente quando o executivo mais precisaria do patrimônio financeiro.</p><p>A alternativa C sugere uma vantagem informacional que ele não pode usar. A alternativa B inventa um patamar de conforto.</p><p>A alternativa D aprofunda a concentração.</p><p>Regra de bolso: a renda do cliente também é uma posição na carteira.</p>",
+     "enunciado": "<p>Um executivo recebe parte da remuneração em ações da empresa onde trabalha e já acumulou posição relevante nelas. Que ponderação o assessor deve trazer?</p>",
+     "alternativas": {
+      "a": "A posição concentra salário, carreira e investimento na mesma companhia, e um problema na empresa atinge as três coisas juntas.",
+      "b": "A posição é adequada desde que fique abaixo de 30% da carteira financeira dele, patamar em que o risco deixa de ser relevante.",
+      "c": "A posição é vantajosa, porque quem trabalha na empresa tem informação melhor para decidir o momento de vender os papéis recebidos.",
+      "d": "A posição deve ser mantida até o fim do período de carência e, depois disso, ampliada com recursos próprios do executivo."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Não existe patamar a partir do qual o risco deixa de ser relevante nesse caso.",
+      "c": "Informação de dentro não é vantagem utilizável, e usá-la configuraria infração.",
+      "d": "Ampliar a posição aprofunda a concentração que já existe por força do vínculo."
+     }
+    },
+    {
+     "id": "gp-cart-04-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A frase tem origem em investidores que concentram por profissão, acompanham as empresas em tempo integral e aceitam anos ruins sem que isso mude a vida deles. O cliente tem outro trabalho, outro horizonte e despesas com data marcada. Para ele, concentrar não é convicção, é exposição a um erro que ele não tem como absorver.</p><p>A alternativa A trata concentração como promessa de retorno. A alternativa C usa a regulação como escudo.</p><p>A alternativa B confunde registro com adequação.</p><p>Regra de bolso: convicção sem capacidade de absorver erro é exposição.</p>",
+     "enunciado": "<p>O cliente afirma que diversificação é coisa de quem não sabe escolher, e cita investidores famosos que concentram posições. Ele tem outra profissão e despesas conhecidas nos próximos anos. Qual é a resposta?</p>",
+     "alternativas": {
+      "a": "Concordar que a concentração entrega retorno maior e ajustar a carteira dele para três ou quatro posições de maior convicção.",
+      "b": "Aceitar a concentração desde que ele assine termo de ciência, já que a convicção declarada por escrito transfere a responsabilidade.",
+      "c": "Explicar que a regulação impede o assessor de recomendar carteira concentrada, de modo que a decisão está fora do alcance dos dois.",
+      "d": "Mostrar que esses investidores acompanham as empresas em tempo integral e aguentam anos ruins sem mudar de vida."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Concentrar aumenta a dispersão dos resultados, e não garante retorno maior.",
+      "b": "Termo de ciência registra, e não torna adequada uma exposição que o cliente não consegue absorver.",
+      "c": "Não há vedação dessa natureza, e usar a regulação como escudo encerra a conversa sem ensinar nada."
+     }
+    },
+    {
+     "id": "gp-cart-04-q8",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Doze boletos não são doze decisões. Listar de que cada fundo depende e agrupar costuma revelar duas ou três dependências de verdade, e é um exercício que convence mais do que qualquer argumento, porque quem chega à conclusão é o próprio cliente. A partir daí a conversa vira o que falta, e não quantos produtos ele tem.</p><p>A alternativa A toma quantidade por diversificação. A alternativa C troca um exagero por outro.</p><p>A alternativa B acrescenta produto sem acrescentar motor.</p><p>Regra de bolso: agrupe por dependência antes de sugerir qualquer coisa.</p>",
+     "enunciado": "<p>Cliente com doze fundos diz estar bem diversificado. Ao agrupar as posições, o assessor percebe que tudo depende de bolsa brasileira, juro local e crédito local. Qual conduta cabe adotar?</p>",
+     "alternativas": {
+      "a": "Manter a carteira como está e explicar que doze produtos já configuram diversificação suficiente para o perfil declarado por ele.",
+      "b": "Acrescentar fundos de outras gestoras locais, de modo que o número de dependências cresça junto com o número de produtos.",
+      "c": "Reduzir a carteira a três fundos, um por dependência encontrada, para que a estrutura fique igual ao número de motores de risco.",
+      "d": "Fazer com ele o exercício de listar de que cada fundo depende, agrupar por dependência e discutir o que falta."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O número de produtos não responde à pergunta, que é de quantas coisas o dinheiro depende.",
+      "b": "Gestoras novas no mesmo mercado não criam dependências novas.",
+      "c": "Cortar para três posições resolve a aparência e cria concentração onde não havia."
      }
     }
    ]
