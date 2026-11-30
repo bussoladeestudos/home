@@ -3113,17 +3113,8 @@ function renderHoje(){
   const diasConcl=calcDiasConcluidos();
 
   // ── Layout estilo Bússola (saudação + Coach + foco + histórico) ──
-  const MENSAGENS=[
-    "A aprovação é construída num dia comum como hoje.",
-    "Você não precisa ser o melhor. Precisa ser constante.",
-    "Cada página estudada hoje é uma questão a mais no dia da prova.",
-    "Não conte os dias. Faça os dias contarem.",
-    "Pequeno progresso diário, repetido, vira aprovação.",
-    "O edital é grande, mas o dia de hoje é do seu tamanho.",
-    "Quem revisa não esquece. Quem não esquece, aprova.",
-    "Disciplina é lembrar, todos os dias, o que você quer de verdade."
-  ];
-  const msg=MENSAGENS[Math.floor(Date.now()/86400000)%MENSAGENS.length];
+  /* A frase motivacional entre aspas saiu em 30/11, com o resto do enxugamento
+     visual desta tela. O rodapé virou uma linha neutra sobre o planejamento. */
   const hora=new Date().getHours();
   const saud=hora<12?"Bom dia":hora<18?"Boa tarde":"Boa noite";
   const primeiro=((STATE.nome||"").trim().split(/\s+/)[0])||"você";
@@ -3199,7 +3190,7 @@ function renderHoje(){
 
   /* Botão do dia: cada tipo de dia tem uma ação própria, e ela abre a
      atividade em vez de mandar o aluno procurar no cronograma. */
-  let botoes;
+  let botoes, links="", extra=null;
   if(isDia1){
     botoes=`<button class="hj-btn" data-action="navTo" data-page="edital">Abrir Análise do Edital →</button>
       <button class="hj-btn hj-btn-sec" data-action="irParaHojeCronograma">Ver cronograma</button>`;
@@ -3208,10 +3199,12 @@ function renderHoje(){
        botões mexe no cronograma: o conteúdo lido aqui fica registrado no dia
        futuro em que ele está, como já acontece ao ler adiantado. */
     const pc=_proxConteudoDoPlano();
-    botoes=(pc?`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">Ler o próximo conteúdo →</button>`:"")
-      +`<button class="hj-btn${pc?" hj-btn-sec":""}" data-action="navTo" data-page="revisoes">Revisões pendentes</button>
-      <button class="hj-btn hj-btn-sec" data-action="navTo" data-page="exercicios">Treino de questões</button>
-      <button class="hj-btn hj-btn-sec" data-action="irParaHojeCronograma">Ver próximos dias</button>`;
+    extra=pc?{rot:"Estudo extra · opcional",tit:"Antecipe o próximo conteúdo",
+      sub:pc.mat+" · "+pc.top,mat:pc.mat,top:pc.top}:null;
+    botoes=pc?`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">Continuar estudando →</button>`:"";
+    links=`<button type="button" class="hj-link" data-action="navTo" data-page="revisoes">Revisões pendentes</button>
+      <button type="button" class="hj-link" data-action="navTo" data-page="exercicios">Treino de questões</button>
+      <button type="button" class="hj-link" data-action="irParaHojeCronograma">Ver próximos dias</button>`;
   } else if(pos===6){
     botoes=`<button class="hj-btn" data-action="navTo" data-page="revisoes">Praticar questões →</button>`;
   } else if(pos===5){
@@ -3239,45 +3232,78 @@ function renderHoje(){
       <div class="hj-stars-row">${[1,2,3,4,5].map(n=>`<span data-action="setStarHoje" data-n="${n}" data-key="${starKey}" class="hv-zoom" style="cursor:pointer;font-size:1.7rem;line-height:1;color:${n<=estrelas?"#E8B23A":"#E0D6C5"};transition:transform .1s;">★</span>`).join("")}</div>
     </div>` : "";
 
-  const _card=(ico,valor,rot)=>`<div class="hj-card"><span class="hj-card-ico">${ico}</span><div><div class="hj-card-val">${valor}</div><div class="hj-card-lbl">${rot}</div></div></div>`;
+  /* ── TELA HOJE, versão enxuta (30/11/2026) ───────────────────────────
+     Decisão do dono, a partir de um mockup: menos decoração e uma
+     informação por bloco. Saíram o bilhete amarelo inclinado, os selos do
+     topo do cartão, os emojis dos números e a frase motivacional. Entraram
+     o estado "Você está em dia", o cartão de preparação com barra e o
+     cartão do próximo encontro. O cabeçalho verde e o menu lateral NÃO
+     foram tocados: o dono limitou o escopo a esta tela. */
+  const _card=(valor,rot,cls)=>`<div class="hj-card"><div class="hj-card-val ${cls||""}">${valor}</div><div class="hj-card-lbl">${rot}</div></div>`;
+  const selo=isDia1?"Dia 1"
+    :isDiaLivre(dow)?"Dia de descanso"
+    :pos===5?"Retorno técnico"
+    :pos===6?"Exercícios"
+    :"Conteúdo novo";
+  /* "Em dia" é o dia sem atividade obrigatória ou o dia já concluído. Nos
+     dois casos o aluno não precisa fazer mais nada, e é isso que o bloco
+     verde diz, em vez de um texto genérico sobre consolidar. */
+  const emDia=isDiaLivre(dow)||(!isDia1&&concl);
+  const emDiaTxt=isDiaLivre(dow)
+    ?"Nenhuma atividade obrigatória para hoje."
+    :"Você concluiu o que estava previsto para hoje.";
+  const corpoRotina=emDia
+    ?`<div class="hj-emdia"><span class="hj-emdia-ico">✓</span><div><div class="hj-emdia-tit">Você está em dia!</div><div class="hj-emdia-sub">${emDiaTxt}</div></div></div>`
+    :`<div class="hj-rot-tit">${titulo}</div>${resumoDia?`<div class="hj-rot-resumo">${resumoDia}</div>`:""}<div class="hj-rot-sub">${sub}</div>`;
+  const blocoExtra=extra
+    ?`<div class="hj-extra">
+        <div class="hj-extra-rot">${esc(extra.rot)}</div>
+        <div class="hj-extra-tit">${esc(extra.tit)}</div>
+        <div class="hj-extra-sub">${esc(extra.sub)}</div>
+        <div class="hj-acoes">${botoes}</div>
+        ${links?`<div class="hj-links">${links}</div>`:""}
+      </div>`
+    :`<div class="hj-acoes">${botoes}</div>${links?`<div class="hj-links">${links}</div>`:""}`;
+  const prepHtml=dias===null?""
+    :`<div class="hj-bloco">
+        <div class="hj-bloco-head">Preparação para a prova</div>
+        <div class="hj-prep-num">${dias}<span>dias restantes</span></div>
+        <div class="hj-barra"><i style="width:${Math.max(2,Math.min(100,cob.pct))}%"></i></div>
+        <div class="hj-prep-pe">Edital concluído <strong>${cob.pct}%</strong></div>
+      </div>`;
 
   el.innerHTML = `
   <div class="hj-wrap">
     <header class="hj-topo">
       <div class="hj-saud">
         <div class="hj-data">${dataExt}</div>
-        <div class="hj-titulo">${saud}, ${esc(primeiro)}.<br><span>${fraseDia}</span></div>
+        <div class="hj-titulo">${saud}, ${esc(primeiro)}.</div>
+        <div class="hj-subtitulo">${fraseDia}</div>
       </div>
-      ${dias!==null?(primeiroAcesso?`<div class="sticky-note" style="color:#3A3010;padding:18px 26px 18px 22px;display:flex;align-items:center;gap:14px;transform:rotate(-1.2deg);">
-        <span style="font-size:1.9rem;flex-shrink:0;">🗓️</span>
-        <div><div style="font-size:.72rem;color:#8A7322;text-transform:uppercase;letter-spacing:.07em;font-weight:600;">Sua preparação</div><div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.5rem;margin:2px 0;color:#2A2208;">${dias} dias</div><div style="font-size:.76rem;color:#8A7322;">até a prova</div></div>
-      </div>`:`<div class="sticky-note" style="color:#3A3010;padding:18px 26px 18px 22px;display:flex;align-items:center;gap:16px;transform:rotate(-1.2deg);">
-        <div style="position:relative;width:72px;height:72px;flex-shrink:0;">
-          <svg width="72" height="72" viewBox="0 0 72 72" style="transform:rotate(-90deg);"><circle cx="36" cy="36" r="32" fill="none" stroke="rgba(90,70,10,.13)" stroke-width="7"></circle><circle cx="36" cy="36" r="32" fill="none" stroke="#2E7D54" stroke-width="7" stroke-linecap="round" stroke-dasharray="${rdash} 999"></circle></svg>
-          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1rem;color:#3A3010;">${ringPct}%</div>
-        </div>
-        <div><div style="font-size:.72rem;color:#8A7322;text-transform:uppercase;letter-spacing:.07em;font-weight:600;">Edital coberto</div><div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.5rem;margin:2px 0;color:#2A2208;">${dias} dias</div><div style="font-size:.76rem;color:#8A7322;">até a prova</div></div>
-      </div>`):""}
     </header>
 
     <section class="hj-rotina">
       <div class="hj-rot-main">
-        <div class="hj-chips"><span class="hj-chip">${label}</span>${tipoChip?`<span class="hj-chip hj-chip-tipo">${tipoChip}</span>`:""}</div>
-        <div class="hj-kicker">Rotina de hoje</div>
-        <div class="hj-rot-tit">${titulo}</div>
-        ${resumoDia?`<div class="hj-rot-resumo">${resumoDia}</div>`:""}
-        <div class="hj-rot-sub">${sub}</div>
+        <div class="hj-rot-head">
+          <span class="hj-kicker">Sua jornada de hoje</span>
+          <span class="hj-selo">${selo}</span>
+        </div>
+        ${corpoRotina}
         ${starsRow}
-        <div class="hj-acoes">${botoes}</div>
+        ${blocoExtra}
       </div>
-      <aside class="hj-prox">
-        <div class="hj-prox-head">${_ICO_CAL} Próxima atividade</div>
-        ${proxHtml}
+      <aside class="hj-lado">
+        ${prepHtml}
+        <div class="hj-bloco">
+          <div class="hj-bloco-head">Próximo encontro</div>
+          ${proxHtml}
+          <button type="button" class="hj-link hj-link-forte" data-action="irParaHojeCronograma">Ver planejamento →</button>
+        </div>
       </aside>
     </section>
 
     <div class="hj-coach">
-      <span class="hj-coach-tag">✦ Coach</span>
+      <span class="hj-coach-tag">✦ Orientação do Coach</span>
       <span class="hj-coach-txt">${coachCurto}</span>
     </div>
 
@@ -3290,12 +3316,12 @@ function renderHoje(){
       <div style="font-size:.74rem;color:#A89E8E;margin-top:12px;font-style:italic;">Suas métricas aparecem aqui a partir do primeiro dia de conteúdo.</div>
     </div>`:`
     <div class="hj-cards">
-      ${_card("📘",diasConcl,"dias estudados")}
-      ${_card("🔥",streak,"sequência")}
-      ${_card("✅",cob.cobertos,"tópicos concluídos")}
-      <div class="hj-card"><span class="hj-card-ico">${_ICO_CAL}</span><div><div class="hj-card-lbl">Próxima revisão</div><div class="hj-card-val hj-card-val-txt">${proxRev?esc(proxRev.rotulo):"sem data"}</div></div></div>
+      ${_card(diasConcl,"Dias estudados")}
+      ${_card(streak+(streak===1?" dia":" dias"),"Sequência atual")}
+      ${_card(cob.cobertos,"Tópicos concluídos")}
+      ${_card(proxRev?esc(proxRev.rotulo):"sem data","Próxima revisão","hj-card-val-txt")}
     </div>`}
-    <div class="hj-frase">“${msg}”</div>
+    <div class="hj-rodape">Seu planejamento se adapta ao seu ritmo de aprendizagem.</div>
   </div>`;
 }
 
