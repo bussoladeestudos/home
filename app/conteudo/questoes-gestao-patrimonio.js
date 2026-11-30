@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  64 questoes em 8 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  80 questoes em 10 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -1491,6 +1491,380 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Preservar valor real vale para quem leva ao vencimento, e não para uma venda antecipada em janela curta.",
       "b": "O termo registra a ciência do risco, porém não resolve o descasamento entre o prazo do papel e a data do gasto.",
       "d": "A recompra ocorre a preço de mercado, e não pelo valor aplicado com correção garantida."
+     }
+    }
+   ]
+  },
+  "Renda fixa avançada": {
+   "Duration": [
+    {
+     "id": "gp-rf-01-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A duration de Macaulay é a média dos prazos de cada pagamento, ponderada pelo valor presente de cada um. Quem recebe juros no caminho já teve parte do dinheiro de volta, então o prazo médio cai. Sem pagamento intermediário, a duration é igual ao prazo; com cupom, é sempre menor, e quanto maior o cupom, menor ela fica.</p><p>A alternativa A inverte o efeito do cupom. A alternativa C troca risco de preço por risco de crédito.</p><p>A alternativa D inventa uma restrição de comparação.</p><p>Regra de bolso: cupom antecipa caixa, e caixa antecipado encurta a duration.</p>",
+     "enunciado": "<p>Dois títulos do mesmo emissor vencem em 2035. Um não paga nada no caminho e o outro paga juros semestrais. Um colega afirma que os dois têm a mesma duration porque têm o mesmo prazo. O que corrige a afirmação?</p>",
+     "alternativas": {
+      "a": "A duration do título com juros semestrais é maior, porque o número de pagamentos no período é mais elevado.",
+      "b": "A duration do título com juros semestrais é menor, porque parte do dinheiro é devolvida antes do vencimento.",
+      "c": "A duration dos dois é a mesma, e o que difere entre eles é apenas o risco de crédito atribuído a cada emissão.",
+      "d": "A duration só pode ser comparada entre títulos de emissores distintos, o que impede a comparação proposta."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Mais pagamentos antecipam caixa, e antecipar caixa reduz a duration em vez de aumentar.",
+      "c": "O emissor é o mesmo nos dois casos, então o risco de crédito não é o que os separa.",
+      "d": "Não existe tal restrição, e comparar duration entre papéis é justamente o uso dela."
+     }
+    },
+    {
+     "id": "gp-rf-01-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A variação do preço é aproximadamente menos a duration modificada vezes a variação da taxa. Com duration modificada de 5 e alta de 1 ponto, o preço cai perto de 5%. O sinal negativo é a mesma relação inversa vista em juros futuros: taxa que sobe derruba o preço do papel já emitido.</p><p>A alternativa B repassa a variação da taxa direto ao preço. A alternativa A inverte o sinal da relação.</p><p>A alternativa D troca a multiplicação por divisão.</p><p>Regra de bolso: duration vezes variação da taxa, com sinal trocado.</p>",
+     "enunciado": "<p>Um título tem duration modificada de 5 anos. A taxa de mercado para aquele prazo sobe 1 ponto percentual. Qual é o efeito aproximado sobre o preço do papel?</p>",
+     "alternativas": {
+      "a": "Alta aproximada de 5% no preço, já que a elevação da taxa aumenta o rendimento contratado do papel em carteira.",
+      "b": "Queda aproximada de 1% no preço, porque a variação de preço acompanha a variação da taxa de mercado do período.",
+      "c": "Queda aproximada de 5% no preço, porque a variação estimada é a duration modificada vezes a variação da taxa.",
+      "d": "Queda aproximada de 0,2% no preço, resultado da divisão da variação da taxa pela duration modificada do título."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "A relação entre taxa e preço é inversa, então taxa que sobe derruba preço.",
+      "b": "A variação da taxa é multiplicada pela duration, e não repassada ao preço na mesma proporção.",
+      "d": "A conta é de multiplicação, e não de divisão."
+     }
+    },
+    {
+     "id": "gp-rf-01-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Prazo maior aumenta a duration e cupom maior a reduz, porque antecipa caixa. A leitura invertida é a que resolve na mesa: quanto mais o papel concentra o pagamento no fim, mais ele balança. Zero cupom com prazo longo é a combinação de maior oscilação possível dentro da renda fixa.</p><p>A alternativa A descreve justamente o papel que oscila menos. A alternativa C supõe que prazo e cupom atuem no mesmo sentido.</p><p>A alternativa B ignora o peso do prazo.</p><p>Regra de bolso: pagamento concentrado no fim é o que mais balança.</p>",
+     "enunciado": "<p>Ao comparar papéis para uma carteira, o assessor quer identificar qual deles oscila mais diante de uma mesma variação de taxa. Qual combinação produz oscilação de preço mais ampla?</p>",
+     "alternativas": {
+      "a": "Prazo curto e cupom elevado, porque o pagamento frequente aumenta a sensibilidade do preço às taxas de mercado.",
+      "b": "Prazo curto e ausência de pagamentos intermediários, pois a concentração do caixa supera o efeito do prazo.",
+      "c": "Prazo longo e cupom elevado, já que o prazo e o cupom atuam no mesmo sentido sobre a duration do título.",
+      "d": "Prazo longo e ausência de pagamentos intermediários, porque o caixa fica concentrado no vencimento."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Prazo curto e cupom alto produzem a menor oscilação, e não a maior.",
+      "b": "A concentração ajuda, porém não supera um prazo curto, que limita a duration.",
+      "c": "Prazo e cupom atuam em sentidos opostos, então o cupom reduz o efeito do prazo longo."
+     }
+    },
+    {
+     "id": "gp-rf-01-q4",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Quando a duration da carteira se aproxima do prazo em que o dinheiro será usado, os dois efeitos se compensam: taxa que sobe derruba o preço agora, mas eleva o reinvestimento; taxa que cai faz o oposto. Essa compensação se chama imunização. Nem curto demais, que obriga a reinvestir em taxa desconhecida, nem longo demais, que obriga a vender a preço desconhecido.</p><p>A alternativa B persegue taxa e ignora a data. A alternativa C resolve o acesso e não a taxa.</p><p>A alternativa D troca um risco pelo outro sem perceber.</p><p>Regra de bolso: duration perto do horizonte, quando a data é conhecida.</p>",
+     "enunciado": "<p>O cliente vai usar um valor conhecido daqui a três anos e pergunta que prazo de papel escolher para essa reserva específica. Qual orientação é a adequada?</p>",
+     "alternativas": {
+      "a": "Montar a posição com duration próxima de três anos, para que preço e reinvestimento se compensem no período.",
+      "b": "Montar a posição com papéis de prazo bem longo, porque a taxa contratada costuma ser superior à dos prazos intermediários.",
+      "c": "Montar a posição apenas com papéis pós-fixados de liquidez diária, de modo que o valor fique disponível a qualquer momento.",
+      "d": "Montar a posição com papéis de prazo bem curto, renovando a cada vencimento até a data em que o valor será utilizado."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Prazo longo com data marcada obriga a vender antes do vencimento, a preço desconhecido.",
+      "c": "Liquidez diária resolve o acesso, porém deixa a taxa inteira exposta ao que o mercado pagar no caminho.",
+      "d": "Renovar a cada vencimento troca o risco de preço pelo risco de reinvestir em taxa desconhecida."
+     }
+    },
+    {
+     "id": "gp-rf-01-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A duration é uma aproximação linear de uma relação que é curva. Para movimentos de meio ponto ou um ponto a estimativa funciona bem. Em choques grandes ela erra, e sempre para o mesmo lado: subestima a alta do preço quando a taxa cai e superestima a queda quando a taxa sobe. A medida que corrige essa diferença é a convexidade.</p><p>A alternativa B inventa um evento de crédito. A alternativa C atribui a diferença à contagem de dias.</p><p>A alternativa D restringe a duration a pós-fixados.</p><p>Regra de bolso: duration serve ao dia a dia e falha no dia de choque.</p>",
+     "enunciado": "<p>Depois de um choque em que a taxa subiu 4 pontos percentuais, o assessor compara a queda estimada pela duration com a queda observada no preço e encontra diferença relevante. O que explica isso?</p>",
+     "alternativas": {
+      "a": "A estimativa pela duration é linear, e a relação entre taxa e preço é curva, então ela erra nos movimentos grandes.",
+      "b": "A estimativa pela duration deixou de valer porque o emissor teve a classificação de risco revisada durante o choque.",
+      "c": "A estimativa pela duration precisa ser recalculada em dias úteis, e a diferença vem da contagem de dias do período.",
+      "d": "A estimativa pela duration vale apenas para papéis pós-fixados, e para prefixados ela não tem aplicação prática."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Revisão de risco de crédito é outro efeito, e nada no enunciado aponta para isso.",
+      "c": "Contagem de dias não produz diferença dessa natureza.",
+      "d": "A duration se aplica a prefixados e a indexados, e é neles que ela é mais usada."
+     }
+    },
+    {
+     "id": "gp-rf-01-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A duration de carteira é a média das durations ponderada pelo valor de cada posição, e traduzi-la em reais é o que muda a conversa: o cliente passa a saber o tamanho do balanço antes do susto, e não depois. Dizer isso é explicar; dizer depois da queda é justificar.</p><p>A alternativa A confunde sensibilidade com rentabilidade. A alternativa B confunde duration com vencimento.</p><p>A alternativa D cria uma regra de renovação inexistente.</p><p>Regra de bolso: duration vira frase em reais antes do susto.</p>",
+     "enunciado": "<p>A carteira de renda fixa de um cliente tem duration média de 3,2 anos. Ele pergunta o que isso significa para o bolso dele. Qual explicação é correta e útil?</p>",
+     "alternativas": {
+      "a": "Que a carteira rende perto de 3,2% ao ano acima da inflação, considerando o prazo médio das posições que a compõem.",
+      "b": "Que a carteira vence por inteiro em 3,2 anos, prazo em que o cliente receberá o principal das posições atuais.",
+      "c": "Que um ponto de alta de juros tira perto de 3,2% do valor dela hoje, e um ponto de queda devolve quase o mesmo.",
+      "d": "Que a carteira precisa ser renovada a cada 3,2 anos para manter o mesmo nível de risco de mercado ao longo do tempo."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Duration mede sensibilidade de preço, e não rentabilidade esperada.",
+      "b": "Duration é prazo médio ponderado de retorno do dinheiro, e não data de vencimento.",
+      "d": "Não há regra de renovação por duration, que é uma medida de sensibilidade."
+     }
+    },
+    {
+     "id": "gp-rf-01-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O emissor é o mesmo, então o risco de calote é o mesmo. O que muda é a oscilação no caminho, e o papel de 2045 tem duration muito maior. A pergunta que resolve o caso é outra: quando o cliente vai precisar desse dinheiro. Sem data definida, o papel longo transforma uma decisão de crédito numa aposta de preço.</p><p>A alternativa A junta dois riscos diferentes. A alternativa C inverte o efeito do prazo.</p><p>A alternativa B ignora a diferença de sensibilidade.</p><p>Regra de bolso: mesmo emissor, risco de crédito igual e oscilação diferente.</p>",
+     "enunciado": "<p>O cliente pergunta qual é mais seguro, o Tesouro IPCA+ 2030 ou o Tesouro IPCA+ 2045. Ele não tem destino definido para esse dinheiro. Qual resposta é tecnicamente correta?</p>",
+     "alternativas": {
+      "a": "O de 2030 é mais seguro em qualquer aspecto, porque prazo menor reduz ao mesmo tempo o risco de crédito e o de preço.",
+      "b": "Os dois têm o mesmo comportamento de preço, já que ambos são corrigidos pelo mesmo índice de inflação oficial.",
+      "c": "O de 2045 é mais seguro, pois o prazo longo dilui a oscilação ao longo de mais anos até o vencimento do papel.",
+      "d": "O risco de crédito é o mesmo, e o que muda é a oscilação no caminho, bem maior no de 2045, por causa da duration."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O emissor é o mesmo nos dois, então o risco de crédito não muda com o prazo.",
+      "b": "O indexador é o mesmo, porém a sensibilidade à taxa real difere bastante.",
+      "c": "Prazo longo amplia a oscilação de preço em vez de diluí-la."
+     }
+    },
+    {
+     "id": "gp-rf-01-q8",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Papel curto oscila pouco, e isso é verdade. Em compensação, ele vence rápido e obriga a reinvestir numa taxa que ninguém conhece hoje. Quem ficou só no curto durante um ciclo de queda viu a renda cair a cada vencimento, sem nunca ter travado a taxa boa. Trocar risco de preço por risco de reinvestimento é escolha legítima, desde que seja escolha.</p><p>A alternativa A promete ausência de risco. A alternativa C desvia para a inflação.</p><p>A alternativa D inverte o comportamento dos prazos.</p><p>Regra de bolso: o curto não tira o risco, troca de risco.</p>",
+     "enunciado": "<p>O cliente conclui que, se papel curto oscila pouco, basta ficar sempre em prazos curtos para não ter prejuízo nenhum. Que ponderação cabe?</p>",
+     "alternativas": {
+      "a": "A conclusão procede, porque prazos curtos eliminam o risco de mercado e preservam o poder de compra do valor aplicado.",
+      "b": "Papel curto oscila pouco, mas vence rápido e obriga a reinvestir em taxa desconhecida, que é outro risco.",
+      "c": "A conclusão procede em ciclos de alta de juros, e deixa de valer apenas quando a inflação supera a taxa contratada.",
+      "d": "Papel curto oscila mais que o longo em janelas de doze meses, de modo que a estratégia aumentaria a instabilidade da carteira."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Prazo curto reduz oscilação de preço, e não elimina risco nem garante poder de compra.",
+      "c": "A ressalva proposta não é a que importa aqui, que é o risco de reinvestimento.",
+      "d": "Papel curto oscila menos que o longo, e não mais."
+     }
+    }
+   ],
+   "Convexidade": [
+    {
+     "id": "gp-rf-02-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A relação entre taxa e preço é uma curva, e a duration é a reta tangente a ela. A curva fica acima da reta nos dois sentidos, então o erro da estimativa simples é sempre a favor de quem tem o papel. Saber disso evita a conversa constrangedora de ter previsto uma queda maior do que a que aconteceu.</p><p>A alternativa A descreve a convexidade negativa. A alternativa C liga a correção ao cupom.</p><p>A alternativa D supõe que a relação seja linear em um dos lados.</p><p>Regra de bolso: a curva fica acima da reta, e isso joga a favor do papel.</p>",
+     "enunciado": "<p>Num título tradicional de renda fixa, sem cláusulas especiais, qual é o efeito da convexidade sobre a estimativa de preço feita apenas com a duration modificada?</p>",
+     "alternativas": {
+      "a": "O preço sobe um pouco menos do que a duration previa na queda de taxa, e cai um pouco mais na alta de taxa.",
+      "b": "O preço sobe um pouco mais do que a duration previa na queda de taxa, e cai um pouco menos na alta de taxa.",
+      "c": "O preço se comporta conforme a duration em qualquer variação, e a convexidade corrige apenas o cupom recebido.",
+      "d": "O preço se afasta da duration só na queda de taxa, já que na alta a relação entre taxa e preço volta a ser linear."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Esse seria o efeito de convexidade negativa, que ocorre em papéis com cláusula de recompra.",
+      "c": "A convexidade corrige a estimativa de preço, e não tem relação com o cupom recebido.",
+      "d": "A correção aparece nos dois sentidos, porque a variação da taxa entra elevada ao quadrado."
+     }
+    },
+    {
+     "id": "gp-rf-02-q2",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Pela duration, 7 vezes 2 pontos dá 14% de queda. A correção é meia vez a convexidade vezes a variação ao quadrado, ou seja, 0,5 vezes 70 vezes 0,02 ao quadrado, que dá 1,4%. Como ela é positiva, a queda estimada cai para 12,6%. No sentido inverso, com a taxa caindo 2 pontos, a alta seria de 15,4%, e é daí que vem a assimetria.</p><p>A alternativa A soma a correção no sentido errado. A alternativa C ignora a correção na alta de taxa.</p><p>A alternativa D inventa uma conta.</p><p>Regra de bolso: some a correção, sempre, nos dois sentidos.</p>",
+     "enunciado": "<p>Um papel tem duration modificada de 7 e convexidade de 70. A taxa de mercado sobe 2 pontos percentuais. Qual é a variação estimada do preço, considerando a correção da convexidade?</p>",
+     "alternativas": {
+      "a": "Queda próxima de 15,4%, resultado de 14% estimados pela duration, mais 1,4% somados pela correção da convexidade.",
+      "b": "Queda próxima de 12,6%, resultado de 14% estimados pela duration, menos 1,4% de correção da convexidade.",
+      "c": "Queda próxima de 14%, porque a convexidade afeta apenas o sentido de queda da taxa e não o de alta.",
+      "d": "Queda próxima de 9,8%, resultado da duration modificada multiplicada pela convexidade dividida por dez."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "A correção é positiva, então ela reduz a queda estimada em vez de ampliá-la.",
+      "c": "A correção aparece nos dois sentidos, porque a variação entra ao quadrado.",
+      "d": "Essa conta não corresponde à fórmula, que soma a correção ao termo da duration."
+     }
+    },
+    {
+     "id": "gp-rf-02-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A correção é meia vez a convexidade vezes a variação ao quadrado, e é esse quadrado que a torna irrelevante nos movimentos pequenos. Com convexidade 70 e um quarto de ponto, ela fica em dois centésimos de por cento. Convexidade importa em choque, e não no dia a dia, e essa é a regra de uso.</p><p>A alternativa B superestima o efeito em movimentos pequenos. A alternativa C transfere a conta para um sistema.</p><p>A alternativa D restringe a medida a carteiras.</p><p>Regra de bolso: em movimento pequeno, só a duration basta.</p>",
+     "enunciado": "<p>Um assessor pretende usar a correção da convexidade na conversa diária com clientes, inclusive em variações de um quarto de ponto na taxa. Que ponderação cabe?</p>",
+     "alternativas": {
+      "a": "A correção cresce com o quadrado da variação, então em um quarto de ponto ela fica em centésimos e não muda a conversa.",
+      "b": "A correção é relevante em qualquer variação, e deixá-la de fora produz erro significativo mesmo em movimentos pequenos.",
+      "c": "A correção só pode ser calculada por sistemas de precificação, de modo que o assessor não deve estimá-la com o cliente.",
+      "d": "A correção se aplica somente a carteiras, e não a títulos isolados, o que a torna inadequada para a conversa individual."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Em movimentos pequenos a correção é desprezível, justamente por estar elevada ao quadrado.",
+      "c": "A conta é simples e pode ser feita na frente do cliente, com os dados do papel.",
+      "d": "A medida se aplica a título isolado e a carteira, da mesma forma."
+     }
+    },
+    {
+     "id": "gp-rf-02-q4",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A carteira bullet concentra tudo num prazo só e a barbell junta curtos com longos, chegando à mesma duration média. Como a duration é igual, elas andam juntas em movimentos pequenos. A barbell tem fluxos mais espalhados no tempo, logo é mais convexa, e é no choque que essa diferença aparece. É o tipo de coisa que não está na planilha de taxa e aparece no extrato.</p><p>A alternativa A toma duration igual por comportamento igual. A alternativa C inverte o efeito da dispersão.</p><p>A alternativa B supõe durations diferentes.</p><p>Regra de bolso: mesma duration, convexidades diferentes, choques diferentes.</p>",
+     "enunciado": "<p>Duas carteiras têm duration de cinco anos. A primeira concentra tudo em papéis de cinco anos. A segunda combina papéis muito curtos com papéis muito longos. Como elas se comportam?</p>",
+     "alternativas": {
+      "a": "Elas se comportam de forma idêntica em qualquer cenário, porque a duration igual define o comportamento de preço das duas.",
+      "b": "Elas se diferenciam em qualquer movimento, já que a dispersão dos fluxos altera também a duration de cada uma delas.",
+      "c": "Elas se parecem em movimentos pequenos, e num choque grande a concentrada se sai melhor, por ter fluxos mais previsíveis.",
+      "d": "Elas se parecem em movimentos pequenos, e num choque grande a de fluxos espalhados se sai melhor, por ser mais convexa."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Duration igual garante comportamento parecido em movimentos pequenos, e não em choques.",
+      "b": "Por construção as duas têm a mesma duration, então em movimentos pequenos elas andam juntas.",
+      "c": "A concentração reduz a convexidade, então a carteira concentrada se sai pior no choque."
+     }
+    },
+    {
+     "id": "gp-rf-02-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Se o papel mais convexo se comporta melhor nos dois sentidos, o mercado cobra por isso, e a cobrança aparece como taxa um pouco menor. A decisão não é pegar o mais convexo sempre, e sim perguntar se a diferença de taxa compensa a proteção extra. Em juros estáveis, pagar por convexidade é desperdício; em incerteza alta, costuma valer.</p><p>A alternativa A lê um atributo como distorção. A alternativa B atribui a diferença à liquidez.</p><p>A alternativa D nega o efeito da convexidade no preço.</p><p>Regra de bolso: convexidade é atributo, e atributo tem preço.</p>",
+     "enunciado": "<p>Entre dois títulos de mesmo emissor e mesma duration, o mais convexo está oferecendo taxa ligeiramente inferior. O cliente pergunta o motivo dessa diferença. Qual explicação é correta?</p>",
+     "alternativas": {
+      "a": "A diferença indica erro de precificação do mercado, e cabe aproveitar o papel de taxa superior enquanto a distorção durar.",
+      "b": "A diferença decorre da liquidez, porque o papel mais convexo costuma ser negociado com volume menor no mercado secundário.",
+      "c": "A convexidade é atributo precificado, e o mercado cobra pela proteção que ela oferece nos dois sentidos do movimento.",
+      "d": "A convexidade não influencia a taxa negociada, e a diferença observada vem apenas do prazo de liquidação dos títulos."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Diferença explicada por atributo não é distorção, e tratar assim leva a decisões ruins.",
+      "b": "Liquidez afeta preço, porém não é o que explica a diferença neste caso.",
+      "d": "A convexidade entra no preço, e o prazo de liquidação não produz diferença dessa natureza."
+     }
+    },
+    {
+     "id": "gp-rf-02-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A lógica é cruel para o investidor: quando a taxa cai e o papel deveria valorizar bastante, o emissor exerce o direito de recomprar e troca dívida cara por barata. O ganho fica limitado, enquanto a perda em caso de alta continua inteira. É assimetria ao contrário, e por isso vale procurar a cláusula antes de comparar taxas em crédito privado.</p><p>A alternativa B lê o encurtamento como proteção. A alternativa C trata a cláusula como irrelevante para o preço.</p><p>A alternativa A fala em relação linear.</p><p>Regra de bolso: taxa maior pode ser o preço de um direito do emissor.</p>",
+     "enunciado": "<p>Uma debênture oferece taxa acima de pares de prazo semelhante e prevê resgate antecipado a critério do emissor. Que efeito essa cláusula tem sobre o comportamento de preço do papel?</p>",
+     "alternativas": {
+      "a": "Elimina a convexidade, porque o preço do papel passa a acompanhar a taxa de mercado de forma estritamente linear.",
+      "b": "Cria convexidade positiva, porque a possibilidade de resgate antecipado encurta a duration e protege o investidor na alta.",
+      "c": "Não altera a convexidade, porque a cláusula afeta apenas o fluxo de caixa do emissor e não a precificação do título.",
+      "d": "Cria convexidade negativa, porque o emissor recompra quando a taxa cai, o que limita o ganho e preserva a perda na alta."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Não existe eliminação da curvatura, e o que ocorre é a inversão do efeito.",
+      "b": "Encurtar a duration no momento errado é justamente o que prejudica o investidor nesse caso.",
+      "c": "A cláusula é um direito do emissor e entra no preço do papel."
+     }
+    },
+    {
+     "id": "gp-rf-02-q7",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A conta pela duration é uma aproximação linear e erra justamente a favor do cliente nos movimentos grandes. Vale aproveitar o momento, porque ele é raro: o cliente está diante de uma notícia melhor do que a esperada e disposto a ouvir. Explicar a curvatura ali rende mais do que explicá-la numa reunião calma.</p><p>A alternativa A assume um erro que não houve. A alternativa B troca a explicação correta por outra.</p><p>A alternativa D desperdiça a oportunidade.</p><p>Regra de bolso: erro a favor é a melhor hora de ensinar a curva.</p>",
+     "enunciado": "<p>O assessor havia estimado queda de 14% e a queda observada foi de 12,6%. O cliente liga perguntando se a conta estava errada. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Reconhecer o erro de cálculo, revisar a estimativa com a área técnica e enviar ao cliente uma projeção corrigida do papel.",
+      "b": "Informar que a diferença decorre de variações de liquidez do dia e que estimativas de preço não são comparáveis ao observado.",
+      "c": "Explicar que a conta simples é aproximada e erra a favor dele nos movimentos grandes, e mostrar a curvatura ali mesmo.",
+      "d": "Evitar o detalhe técnico e apenas confirmar que o resultado foi melhor do que o previsto, sem entrar no motivo da diferença."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Não houve erro de cálculo, e assumir um erro inexistente reduz a confiança sem motivo.",
+      "b": "Atribuir a diferença à liquidez é impreciso e desperdiça uma boa oportunidade de explicação.",
+      "d": "Deixar o motivo de fora joga fora o momento em que o cliente está mais disposto a entender."
+     }
+    },
+    {
+     "id": "gp-rf-02-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Se o papel mais convexo se comporta melhor nos dois sentidos, o mercado cobra por isso em taxa. Em juros estáveis, a proteção extra não é acionada e o cliente só abriu mão de rendimento. A pergunta correta é se o cenário à frente justifica o preço da proteção, e essa resposta muda com o tempo, não com a preferência.</p><p>A alternativa C ignora a contrapartida. A alternativa B cria uma restrição de prazo.</p><p>A alternativa D iguala duas medidas diferentes.</p><p>Regra de bolso: pague por convexidade quando a incerteza justificar.</p>",
+     "enunciado": "<p>O cliente entendeu o conceito e conclui que deve escolher sempre o papel mais convexo disponível, qualquer que seja o cenário. Que ponderação cabe?</p>",
+     "alternativas": {
+      "a": "Convexidade custa taxa, então em cenário de juros estáveis pagar por ela é abrir mão de rendimento sem receber proteção útil.",
+      "b": "A conclusão procede apenas em carteiras de longo prazo, já que em prazos curtos a convexidade sequer chega a ser calculada.",
+      "c": "A conclusão procede, porque a convexidade melhora o comportamento do papel nos dois sentidos e não tem contrapartida relevante.",
+      "d": "Convexidade e duration são medidas equivalentes, de forma que escolher pela convexidade repete a escolha feita pela duration."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "A medida é calculada em qualquer prazo, e a questão não é o horizonte da carteira.",
+      "c": "A contrapartida existe e aparece na taxa, que é menor no papel mais convexo.",
+      "d": "São medidas distintas, e dois papéis de mesma duration podem ter convexidades diferentes."
      }
     }
    ]
