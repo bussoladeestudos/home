@@ -689,7 +689,25 @@ function _diaPrevisto(dateKey){
    quando a revisão passou a se registrar sozinha ao fim das questões. */
 function _diaFeito(dateKey){
   const e=(STATE.dias||{})[dateKey]||{};
-  return !!(e.percepcao||e.rtFeito||e.revisaoFeita||e.simuladoFeito||e.revisaoGeralFeita);
+  return !!(e.percepcao||e.rtFeito||e.revisaoFeita||e.simuladoFeito||e.revisaoGeralFeita||e.bonusLivre);
+}
+/* ── ESTUDO EM DIA DE DESCANSO (29/11/2026) ─────────────────────────────
+   O aluno marca domingo como livre, tem tempo e estuda assim mesmo. Antes
+   isso sumia: a ofensiva pulava o dia e o mapa o pintava como descanso.
+
+   Decisão do dono: BÔNUS, SEM OBRIGAR. O dia livre com registro ganha marca
+   própria e soma na ofensiva; o dia livre vazio continua sem quebrar nada e
+   sem gastar o escudo do mês. Nada aqui mexe no cronograma: nenhum tópico é
+   antecipado, e o conteúdo lido adiantado segue registrado no dia futuro em
+   que ele está. */
+function registrarEstudoEmDiaLivre(hojeRef){
+  const k=hojeRef||fmt(new Date());
+  if(!STATE.inicio||k<STATE.inicio) return false;
+  if(!isDiaLivre(parseDate(k).getDay())) return false;
+  if(!STATE.dias[k]) STATE.dias[k]={};
+  if(STATE.dias[k].bonusLivre) return false;
+  STATE.dias[k].bonusLivre=true;
+  return true;
 }
 
 /* Sequência atual, recorde e ESCUDO DE SEQUÊNCIA: uma falha por mês é
@@ -706,7 +724,12 @@ function calcStreaks(hojeRef){
   const fim=parseDate(hojeKey);
   for(let x=parseDate(STATE.inicio); x<=fim; x.setDate(x.getDate()+1)){
     const k=fmt(x);
-    if(!_diaPrevisto(k)) continue;
+    /* Dia livre não é previsto, então nunca cobra nada. Mas se o aluno
+       estudou nele, ele soma: é o bônus, e é só isso que ele faz. */
+    if(!_diaPrevisto(k)){
+      if(_diaFeito(k)){ corrente++; if(corrente>recorde) recorde=corrente; }
+      continue;
+    }
     if(_diaFeito(k)){
       corrente++; if(corrente>recorde) recorde=corrente;
       continue;
@@ -750,9 +773,11 @@ function calcHeatmapConsistencia(nSemanas,hojeRef){
       const k=fmt(d); const est=(STATE.dias||{})[k]||{};
       let estado="fora";
       if(k<=hojeKey&&STATE.inicio&&k>=STATE.inicio&&!(STATE.prova&&k>STATE.prova)){
-        estado=isDiaLivre(d.getDay())?"livre":(_diaFeito(k)?"feito":"falha");
+        estado=isDiaLivre(d.getDay())
+          ?(_diaFeito(k)?"bonus":"livre")
+          :(_diaFeito(k)?"feito":"falha");
       }
-      if(estado==="feito"){ feitos++; naSemana++; }
+      if(estado==="feito"||estado==="bonus"){ feitos++; naSemana++; }
       if(estado==="feito"||estado==="falha") previstos++;
       col.push({key:k,estado:estado,estrelas:est.estrelas||0,dia:d.getDate(),mes:d.getMonth(),
         hoje:k===hojeKey,
@@ -874,12 +899,13 @@ function calcMesConsistencia(offset,hojeRef){
     if(k<=hojeKey&&STATE.inicio&&k>=STATE.inicio&&!(STATE.prova&&k>STATE.prova)){
       /* Estudar em dia livre conta como estudo. O dia de hoje sem registro
          fica como "a fazer", nunca como falha. */
-      estado=estudou?"feito"
-        :(isDiaLivre(dt.getDay())?"livre":(k===hojeKey?"futuro":"falha"));
+      const livre=isDiaLivre(dt.getDay());
+      estado=estudou?(livre?"bonus":"feito")
+        :(livre?"livre":(k===hojeKey?"futuro":"falha"));
     } else if(STATE.inicio&&k>hojeKey&&(!STATE.prova||k<=STATE.prova)){
       estado=estudou?"feito":"futuro";
     }
-    if(estado==="feito") estudados++;
+    if(estado==="feito"||estado==="bonus") estudados++;
     if(_diaPrevisto(k)&&k<hojeKey) previstos++;      // previstos JÁ decorridos
     celulas.push({key:k,dia:d,estado:estado,hoje:k===hojeKey,
       marco:(estado!=="fora")&&(isSimuladoDay(k)||isRevisaoGeralDay(k)||getCicloPos(k)===5)});
@@ -1662,6 +1688,6 @@ if(typeof module!=="undefined"&&module.exports){
     getAulas,getAulaLink,getProvedores,getProvedor,contarTopicosComAula,_normTexto,
     getQuestoes,temQuestoes,contarQuestoes,listarQuestoes,statusQuestao,registrarResposta,podarHistoricoExercicios,PODA_JANELA_DIAS,apagarHistoricoExercicios,calcExercicios,
     indexarAgendaTopicos,
-    congelarTopicosDia,topicoExercitado,marcarDiaAutomatico,registrarLeituraTopico,reavaliarDiasAutomaticos,
+    congelarTopicosDia,registrarEstudoEmDiaLivre,topicoExercitado,marcarDiaAutomatico,registrarLeituraTopico,reavaliarDiasAutomaticos,
     getConteudo,temConteudo,contarTopicosComConteudo};
 }

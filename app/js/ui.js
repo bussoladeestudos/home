@@ -562,8 +562,9 @@ function calcStreak(){
   for(let i=0;i<365;i++){
     const d=new Date(hoje); d.setDate(d.getDate()-i);
     const dow=d.getDay();
-    if(isDiaLivre(dow)) continue; // pula dias de descanso no streak
     const k=fmt(d);
+    /* Dia livre não cobra nada, mas se o aluno estudou nele vira bônus. */
+    if(isDiaLivre(dow)){ if(STATE.dias[k]?.bonusLivre||STATE.dias[k]?.percepcao) streak++; continue; }
     if(STATE.dias[k]?.percepcao) streak++;
     else if(i>0) break; // só quebra depois do primeiro dia
   }
@@ -2205,6 +2206,7 @@ function _celebrarMarco(seq){
   },400);
 }
 function _corHeat(c){
+  if(c.estado==="bonus") return "#2B7A9B";   // descanso aproveitado
   if(c.estado==="livre") return "#E6E1D6";
   if(c.estado==="falha") return "#F0E4D2";
   const n=c.estrelas||3;
@@ -2229,7 +2231,7 @@ function _htmlMes(mc){
     if(c.marco) cls.push("cm-marco");
     if(c.hoje) cls.push("cm-hoje");
     const tit=c.dia+"/"+String(mc.mes+1).padStart(2,"0")+" · "+
-      (c.estado==="feito"?"você estudou":c.estado==="falha"?"sem registro":c.estado==="livre"?"descanso":c.estado==="futuro"?"a fazer":"fora do plano");
+      (c.estado==="feito"?"você estudou":c.estado==="bonus"?"descanso, e você estudou":c.estado==="falha"?"sem registro":c.estado==="livre"?"descanso":c.estado==="futuro"?"a fazer":"fora do plano");
     const clicavel=c.estado!=="fora"?` data-action="calCellClick" data-key="${c.key}" role="button" tabindex="0"`:"";
     cels+=`<span class="${cls.join(" ")}" title="${esc(tit)}"${clicavel}>${c.dia}</span>`;
   });
@@ -2243,6 +2245,7 @@ function _htmlMes(mc){
       <span><i class="cm-sw-feito"></i>estudou</span>
       <span><i class="cm-sw-falha"></i>previsto, sem registro</span>
       <span><i class="cm-sw-livre"></i>descanso</span>
+      <span><i class="cm-sw-bonus"></i>descanso aproveitado</span>
       <span><i class="cm-sw-marco"></i>simulado ou retorno técnico</span>
       <span><i class="cm-sw-hoje"></i>hoje</span>
     </div>`;
@@ -2286,7 +2289,7 @@ function _svgHeatmap(hm){
         return;
       }
       const stroke=c.hoje?'stroke="#173E2C" stroke-width="1.6"':(c.marco?'stroke="#E8B23A" stroke-width="1.6"':"");
-      const tit=("0"+c.dia).slice(-2)+"/"+_MES_CURTO[c.mes]+(c.estado==="feito"?" · "+(c.estrelas||"?")+"★":c.estado==="livre"?" · descanso":" · sem registro");
+      const tit=("0"+c.dia).slice(-2)+"/"+_MES_CURTO[c.mes]+(c.estado==="feito"?" · "+(c.estrelas||"?")+"★":c.estado==="bonus"?" · descanso aproveitado":c.estado==="livre"?" · descanso":" · sem registro");
       s+=`<rect x="${L+ci*P}" y="${T+ri*P}" width="${C}" height="${C}" rx="3" fill="${_corHeat(c)}" ${stroke}><title>${esc(tit)}</title></rect>`;
     });
   });
@@ -3145,7 +3148,10 @@ function renderHoje(){
     tipoChip="☕ Descanso / consolidação";
     fraseDia="Hoje é dia de consolidar.";
     titulo="Dia de descanso";
-    sub="Seu cérebro consolida enquanto você repousa. Aproveite para recuperar energia e voltar forte amanhã.";
+    sub="Seu cérebro consolida enquanto você repousa. Aproveite para recuperar energia e voltar forte amanhã."
+      +(est&&est.bonusLivre
+        ?`<br><em style="color:#1C6B45">Você estudou hoje mesmo sendo dia livre. Isso entrou como bônus na sua ofensiva.</em>`
+        :`<br><em style="color:#8A8072">Se bater vontade de estudar, as opções abaixo não mexem no seu cronograma.</em>`);
   } else if(pos===5){
     tipoChip="⚡ Retorno Técnico";
     fraseDia="Hoje é dia de reforçar os pontos fracos.";
@@ -3198,7 +3204,14 @@ function renderHoje(){
     botoes=`<button class="hj-btn" data-action="navTo" data-page="edital">Abrir Análise do Edital →</button>
       <button class="hj-btn hj-btn-sec" data-action="irParaHojeCronograma">Ver cronograma</button>`;
   } else if(isDiaLivre(dow)){
-    botoes=`<button class="hj-btn" data-action="irParaHojeCronograma">Ver próximos dias →</button>`;
+    /* Dia de descanso com saída para quem quiser estudar. Nenhum destes
+       botões mexe no cronograma: o conteúdo lido aqui fica registrado no dia
+       futuro em que ele está, como já acontece ao ler adiantado. */
+    const pc=_proxConteudoDoPlano();
+    botoes=(pc?`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">Ler o próximo conteúdo →</button>`:"")
+      +`<button class="hj-btn${pc?" hj-btn-sec":""}" data-action="navTo" data-page="revisoes">Revisões pendentes</button>
+      <button class="hj-btn hj-btn-sec" data-action="navTo" data-page="exercicios">Treino de questões</button>
+      <button class="hj-btn hj-btn-sec" data-action="irParaHojeCronograma">Ver próximos dias</button>`;
   } else if(pos===6){
     botoes=`<button class="hj-btn" data-action="navTo" data-page="revisoes">Praticar questões →</button>`;
   } else if(pos===5){
@@ -3737,6 +3750,7 @@ function filtrarRevMat(mat){
 }
 
 function marcarRevisada(origKey, tipo){
+  if(typeof registrarEstudoEmDiaLivre==="function") registrarEstudoEmDiaLivre();
   if(!STATE.dias[origKey]) STATE.dias[origKey]={};
   const hoje=fmt(new Date());
   if(tipo==="7") STATE.dias[origKey].rev7feito=hoje;
@@ -5031,6 +5045,7 @@ function exResponder(id,opcao){
   /* Responder pode fechar a caixa "Exercícios Resolvidos" do dia daquele
      tópico, se todos os tópicos do dia já tiverem questão respondida. */
   if(typeof reavaliarDiasAutomaticos==="function") reavaliarDiasAutomaticos();
+  if(typeof registrarEstudoEmDiaLivre==="function") registrarEstudoEmDiaLivre();
   revSalvarResultado(_exSessao);
   _carimbarRegistro&&_carimbarRegistro(fmt(new Date()));
   save();
@@ -5220,7 +5235,9 @@ function abrirConteudo(mat,top){
   /* Abrir a aula marca "Conteúdo Lido" no dia em que o tópico está. Decisão
      do dono de 29/11: abrir conta, sem medir rolagem. Ver o bloco MARCAÇÃO
      AUTOMÁTICA em engine.js para o porquê de cada regra. */
-  if(typeof registrarLeituraTopico==="function"&&registrarLeituraTopico(mat,top)) save();
+  let _mudou=(typeof registrarLeituraTopico==="function")&&registrarLeituraTopico(mat,top);
+  if(typeof registrarEstudoEmDiaLivre==="function"&&registrarEstudoEmDiaLivre()) _mudou=true;
+  if(_mudou) save();
   _conteudoAtual={mat,top};
   _conteudoVoltarPara=STATE.pagina==="conteudo"?_conteudoVoltarPara:STATE.pagina;
   navTo("conteudo");
@@ -5287,6 +5304,28 @@ function _contProxTopico(mat,top){
   if(i<0) return null;
   for(let j=i+1;j<seq.length;j++)
     if(temConteudo(STATE.prefeitura,seq[j].mat,seq[j].top)) return seq[j];
+  return null;
+}
+/* Próximo tópico do cronograma, de hoje em diante, que já tenha texto
+   publicado. Alimenta o botão do dia de descanso. Devolve {mat,top} ou null. */
+function _proxConteudoDoPlano(){
+  if(typeof indexarAgendaTopicos!=="function"||!STATE.inicio) return null;
+  const idx=indexarAgendaTopicos();
+  const hoje=_hoje;
+  const itens=[];
+  Object.keys(idx).forEach(function(k){
+    const ag=idx[k];
+    if(ag.key<hoje||ag.percepcao) return;
+    itens.push(ag);
+  });
+  itens.sort(function(a,b){ return a.key<b.key?-1:a.key>b.key?1:0; });
+  for(let i=0;i<itens.length;i++){
+    const tops=getTopicosDoDia(itens[i].key);
+    for(let j=0;j<tops.length;j++){
+      if(temConteudo(STATE.prefeitura,tops[j].mat,tops[j].top))
+        return {mat:tops[j].mat,top:tops[j].top};
+    }
+  }
   return null;
 }
 /* Duas seções da aula mudam de nome quando o edital é uma formação:
