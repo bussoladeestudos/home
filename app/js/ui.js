@@ -5306,25 +5306,34 @@ function _contProxTopico(mat,top){
     if(temConteudo(STATE.prefeitura,seq[j].mat,seq[j].top)) return seq[j];
   return null;
 }
-/* Próximo tópico do cronograma, de hoje em diante, que já tenha texto
-   publicado. Alimenta o botão do dia de descanso. Devolve {mat,top} ou null. */
+/* Primeiro tópico do cronograma ainda não avaliado que já tenha texto
+   publicado. Alimenta o botão do dia de descanso e devolve {mat,top} ou null.
+
+   Não filtra por data de propósito: quem está atrasado precisa do tópico
+   que ficou para trás, e quem está em dia recebe o próximo. A ordem é a do
+   cronograma, então nos dois casos vem o primeiro que falta.
+
+   Atenção ao usar `_hoje` aqui: aquela é variável local da tela de setup, e
+   referenciá-la neste escopo derrubava a tela Hoje inteira no dia livre. */
 function _proxConteudoDoPlano(){
   if(typeof indexarAgendaTopicos!=="function"||!STATE.inicio) return null;
   const idx=indexarAgendaTopicos();
-  const hoje=_hoje;
   const itens=[];
   Object.keys(idx).forEach(function(k){
     const ag=idx[k];
-    if(ag.key<hoje||ag.percepcao) return;
-    itens.push(ag);
+    if(ag.percepcao) return;
+    /* O índice guarda o dia e a POSIÇÃO do tópico, não o nome. Pegar
+       tops[0] devolveria sempre o primeiro tópico do dia, mesmo quando o
+       que falta é o quarto. */
+    const tops=getTopicosDoDia(ag.key);
+    const t=(ag.ti==null)?tops[0]:tops[ag.ti];
+    if(!t) return;
+    itens.push({key:ag.key,ti:(ag.ti==null?0:ag.ti),mat:t.mat,top:t.top});
   });
-  itens.sort(function(a,b){ return a.key<b.key?-1:a.key>b.key?1:0; });
+  itens.sort(function(a,b){ return a.key<b.key?-1:a.key>b.key?1:(a.ti-b.ti); });
   for(let i=0;i<itens.length;i++){
-    const tops=getTopicosDoDia(itens[i].key);
-    for(let j=0;j<tops.length;j++){
-      if(temConteudo(STATE.prefeitura,tops[j].mat,tops[j].top))
-        return {mat:tops[j].mat,top:tops[j].top};
-    }
+    if(temConteudo(STATE.prefeitura,itens[i].mat,itens[i].top))
+      return {mat:itens[i].mat,top:itens[i].top};
   }
   return null;
 }
@@ -5803,7 +5812,21 @@ function renderDiaLivre(d,key,isHoje){
       <div style="font-size:1.5rem;line-height:1;opacity:.7">🌙</div>
       <div style="font-size:.76rem;font-weight:600;color:#6B6155">Dia de Descanso</div>
       <div style="font-size:.7rem;color:#9A9082;line-height:1.5">Aproveite para recarregar<br>as energias.</div>
+      ${isHoje?_acoesDiaLivre(!!(STATE.dias[key]||{}).bonusLivre):""}
     </div>
+  </div>`;
+}
+/* Saídas para quem decide estudar no dia de descanso. Aparecem só no cartão
+   de HOJE: em dia livre futuro elas não teriam o que abrir. Nenhuma delas
+   mexe no cronograma. */
+function _acoesDiaLivre(jaEstudou){
+  const pc=(typeof _proxConteudoDoPlano==="function")?_proxConteudoDoPlano():null;
+  const ler=pc?`<button type="button" class="dl-btn" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">📖 Ler o próximo conteúdo</button>`:"";
+  return `<div class="dia-livre-acoes">
+    <div class="dl-tit">${jaEstudou?"Você estudou hoje. Entrou como bônus.":"Quer estudar assim mesmo?"}</div>
+    ${ler}
+    <button type="button" class="dl-btn" data-action="navTo" data-page="revisoes">🔄 Revisões pendentes</button>
+    <button type="button" class="dl-btn" data-action="navTo" data-page="exercicios">✍️ Treino de questões</button>
   </div>`;
 }
 
