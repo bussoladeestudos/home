@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  96 questoes em 12 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  104 questoes em 13 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -1679,6 +1679,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Custo menor ajuda, porém não garante resultado melhor em toda classe.",
       "b": "Proteger nas quedas e capturar altas é promessa que poucos gestores sustentam de forma consistente.",
       "d": "Dividir ao meio evita a decisão em vez de tomá-la, e paga a taxa do ativo pela metade do valor."
+     }
+    }
+   ],
+   "Bonds": [
+    {
+     "id": "gp-int-02-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O cupom é a taxa fixa sobre o valor de face, definida na emissão. O preço é cotado em percentual dessa face. O yield to maturity junta as duas coisas: é o retorno anual de quem compra àquele preço e leva até o vencimento recebendo os cupons. É o único dos três comparável entre papéis.</p><p>A alternativa A compara pelo cupom e ignora o preço pago. A alternativa C usa só o preço.</p><p>A alternativa B constrói uma medida que não é de retorno.</p><p>Regra de bolso: compare pelo yield, nunca pelo cupom.</p>",
+     "enunciado": "<p>Ao comparar dois bonds com cupons diferentes e preços diferentes, o assessor precisa definir qual número usar na comparação de retorno. Qual é o indicado e por quê?</p>",
+     "alternativas": {
+      "a": "O cupom, porque ele é fixado na emissão e representa o rendimento anual efetivo que o investidor receberá no período.",
+      "b": "A diferença entre o cupom e a taxa básica americana, porque mede o prêmio que o emissor oferece ao investidor.",
+      "c": "O preço em percentual da face, porque indica diretamente quanto o investidor ganha em relação ao valor de resgate.",
+      "d": "O yield to maturity, porque considera o preço pago e os cupons até o vencimento, e é comparável entre papéis."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O cupom incide sobre a face e ignora o preço pago, então dois papéis com o mesmo cupom podem render diferente.",
+      "b": "Essa diferença não é a medida de retorno do papel para quem compra.",
+      "c": "O preço é um dos componentes do retorno, e sozinho não o mede."
+     }
+    },
+    {
+     "id": "gp-int-02-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. O cliente brasileiro carrega três riscos empilhados nesse papel: crédito do emissor, curva de juros americana e câmbio. O terceiro é o que explica a cena mais comum do extrato: o bond sobe em dólar e a posição cai em reais, porque o real se valorizou e a conversão comeu o ganho.</p><p>A alternativa A congela o câmbio na data da compra. A alternativa C condiciona a variação ao cupom.</p><p>A alternativa D inverte a relação entre taxa e preço.</p><p>Regra de bolso: resultado em reais é preço em dólar mais câmbio.</p>",
+     "enunciado": "<p>Um cliente consulta a posição e vê que o bond dele subiu de preço em dólar, mas o valor em reais na carteira caiu no mesmo período. O que explica esse resultado?</p>",
+     "alternativas": {
+      "a": "O cálculo em reais usa a cotação do dia da compra, de modo que apenas variações do preço em dólar afetam a posição exibida.",
+      "b": "O real se valorizou no período, e a conversão reduziu em reais o ganho que o papel teve na moeda de emissão.",
+      "c": "O cupom semestral ainda não foi pago, e o valor em reais só incorpora a valorização após o recebimento dos juros.",
+      "d": "O preço em dólar subiu por causa do aumento da taxa americana, movimento que reduz o valor do papel quando convertido."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "A conversão usa a cotação corrente, e não a da data de compra.",
+      "c": "O pagamento de cupom não condiciona o reconhecimento da variação de preço.",
+      "d": "Alta de taxa derruba o preço do papel, e não o eleva."
+     }
+    },
+    {
+     "id": "gp-int-02-q3",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. O bond em dólar de emissor brasileiro protege da desvalorização do real, porque é ativo em moeda forte, e não protege do risco Brasil, porque o pagamento depende de um devedor brasileiro. Na crise local as duas coisas acontecem juntas: o dólar sobe, o que ajuda, e o prêmio exigido daquele emissor também sobe, o que derruba o preço. Para reduzir dependência do país, quem cumpre a função é o emissor de fora.</p><p>A alternativa B confunde moeda com risco de crédito. A alternativa C supõe proteção dupla.</p><p>A alternativa D iguala emissores diferentes.</p><p>Regra de bolso: saiu da moeda, continuou no risco.</p>",
+     "enunciado": "<p>Para reduzir a dependência do Brasil, o cliente comprou bonds em dólar emitidos por uma grande empresa brasileira. Numa crise local, ele estranha o resultado. Qual é a avaliação correta?</p>",
+     "alternativas": {
+      "a": "A escolha protege da desvalorização do real, porém mantém o risco do emissor brasileiro, cujo prêmio sobe na crise local.",
+      "b": "A escolha cumpre o objetivo, porque o papel é emitido em dólar e por isso deixa de depender das condições do mercado local.",
+      "c": "A escolha protege de ambos os riscos, e o resultado observado decorre apenas da oscilação da curva de juros americana.",
+      "d": "A escolha é equivalente à compra de um título do Tesouro americano, já que ambos são denominados na mesma moeda forte."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "A moeda da emissão não transfere o risco de crédito para fora do país.",
+      "c": "O papel não protege do risco local, e a curva americana não explica o movimento sozinha.",
+      "d": "Emissores diferentes têm riscos de crédito diferentes, mesmo na mesma moeda."
+     }
+    },
+    {
+     "id": "gp-int-02-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Segurança de crédito e estabilidade de preço são coisas diferentes. Um Treasury longo pode perder dois dígitos num ano de alta de juros, pela mesma mecânica de duration vista em Renda fixa avançada. A distinção é a mesma que vale para o Tesouro brasileiro, e confundir as duas é o erro mais comum do cliente conservador.</p><p>A alternativa A elimina o risco de mercado. A alternativa C inverte o efeito do prazo.</p><p>A alternativa D condiciona a oscilação ao rating.</p><p>Regra de bolso: crédito bom não impede preço cair.</p>",
+     "enunciado": "<p>Um cliente afirma que títulos do Tesouro americano não apresentam risco de perda, por serem a referência de menor risco de crédito do mercado global. Que ponderação cabe?</p>",
+     "alternativas": {
+      "a": "A afirmação procede, porque a classificação de crédito desses títulos elimina a possibilidade de perda para o investidor.",
+      "b": "O risco de crédito é bastante baixo, e ainda assim o preço do papel cai quando a taxa americana sobe.",
+      "c": "A afirmação procede para papéis de prazo longo, e deixa de valer apenas nos vencimentos inferiores a dois anos.",
+      "d": "O risco de crédito é baixo, porém a oscilação de preço ocorre somente quando há mudança na classificação do emissor."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Baixo risco de crédito não elimina risco de mercado.",
+      "c": "O efeito do prazo é o oposto, pois papéis longos oscilam mais.",
+      "d": "A oscilação decorre da taxa de juros, e não depende de mudança de rating."
+     }
+    },
+    {
+     "id": "gp-int-02-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A curva de Treasuries é a régua do mercado global, e qualquer outro emissor paga aquilo mais um prêmio. Quando o prêmio é alto, isso não é generosidade, é preço de risco. A pergunta é se ele compensa, e responder exige olhar a qualidade do crédito, o prazo e a liquidez do papel.</p><p>A alternativa B explica o prêmio pelo porte. A alternativa C lê risco como ineficiência.</p><p>A alternativa D atribui a diferença a imposto.</p><p>Regra de bolso: prêmio alto é preço de risco, não presente.</p>",
+     "enunciado": "<p>Um bond corporativo oferece retorno bem acima do título do Tesouro americano de prazo equivalente. O cliente quer aproveitar a diferença. Qual leitura o assessor deve trazer?</p>",
+     "alternativas": {
+      "a": "A diferença é o preço que o mercado atribui ao risco daquele emissor, e avaliá-la exige olhar crédito, prazo e liquidez.",
+      "b": "A diferença decorre do porte do emissor, já que empresas menores remuneram mais para compensar o volume reduzido de emissão.",
+      "c": "A diferença indica ineficiência temporária de precificação, e cabe montar a posição antes que o mercado corrija o desvio.",
+      "d": "A diferença resulta da tributação aplicável a cada papel, que reduz o retorno líquido dos títulos emitidos pelo Tesouro."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Porte influencia, porém não é o que explica o prêmio, que é medida de risco de crédito.",
+      "c": "Tratar prêmio de risco como ineficiência é o caminho para o calote.",
+      "d": "A tributação não explica diferença dessa natureza entre os papéis."
+     }
+    },
+    {
+     "id": "gp-int-02-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Muitos bonds corporativos negociam em múltiplos de valores altos, o que torna a compra direta inviável para boa parte dos clientes e faz do fundo ou do ETF o caminho realista. Some a isso o spread do mercado secundário em papéis pouco negociados e os custos de remessa e custódia.</p><p>A alternativa B inventa uma carência. A alternativa C cria uma exigência de classificação.</p><p>A alternativa A duplica a estrutura de contas.</p><p>Regra de bolso: confira lote mínimo e liquidez antes de oferecer.</p>",
+     "enunciado": "<p>Um cliente com patrimônio moderado quer comprar diretamente um bond corporativo específico. Qual barreira prática o assessor deve verificar antes de encaminhar a operação?</p>",
+     "alternativas": {
+      "a": "A necessidade de abertura de conta em dois países distintos, exigida para a custódia de títulos emitidos no exterior.",
+      "b": "O prazo de carência do papel, que impede a venda antes de doze meses contados da data de liquidação da compra.",
+      "c": "A exigência de classificação do cliente como investidor profissional, condição obrigatória para qualquer compra de bond.",
+      "d": "O lote mínimo de negociação, elevado em muitos papéis corporativos, que inviabiliza a compra direta pelo cliente."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Uma conta no exterior basta, e não há exigência de dois países.",
+      "b": "Bonds não têm carência dessa natureza; o que existe é liquidez variável no secundário.",
+      "c": "Não há exigência geral de classificação como profissional para comprar bond."
+     }
+    },
+    {
+     "id": "gp-int-02-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A renda em dólar tem uso pleno para quem tem despesa em dólar, caso em que ela casa receita com despesa, como visto em Macroeconomia. Para quem gasta em reais, aquilo é exposição cambial com nome de renda: o valor convertido oscila a cada semestre, e o tamanho da posição passa a ser a pergunta central.</p><p>A alternativa A persegue cupom. A alternativa B recusa uma alocação que pode caber.</p><p>A alternativa D troca o produto sem atender ao objetivo.</p><p>Regra de bolso: renda em dólar para quem gasta em real é exposição cambial.</p>",
+     "enunciado": "<p>O cliente pede uma renda em dólar com os cupons semestrais de bonds. Ele mora no Brasil, gasta em reais e não tem despesas no exterior. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Montar a carteira de bonds com cupons elevados, de modo a ampliar ao máximo a renda semestral recebida em dólar.",
+      "b": "Recusar a operação e explicar que bonds são indicados apenas a clientes com despesas recorrentes em moeda estrangeira.",
+      "c": "Tratar a posição como exposição cambial, dimensioná-la por perfil e horizonte, e explicar que a renda oscila em reais.",
+      "d": "Converter o pedido em aplicação cambial de liquidez diária, que entrega o mesmo resultado sem o risco de crédito do emissor."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Perseguir cupom alto leva a crédito pior, e o cupom não é medida de retorno.",
+      "b": "Exposição cambial pode fazer sentido para quem gasta em reais, desde que dimensionada.",
+      "d": "Liquidez diária muda o produto e não atende ao objetivo declarado de renda."
+     }
+    },
+    {
+     "id": "gp-int-02-q8",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. O preço do bond é cotado em percentual do valor de face. Cem é o par, abaixo de cem é desconto e acima é ágio. Ler 97 como reais ou como valorização é um erro de leitura que compromete toda a conversa seguinte sobre retorno.</p><p>A alternativa B lê a cotação como rentabilidade. A alternativa A lê como valor de cupom.</p><p>A alternativa D lê como prazo.</p><p>Regra de bolso: a cotação do bond é percentual da face.</p>",
+     "enunciado": "<p>No relatório, um bond aparece cotado a 97. O cliente pergunta o que esse número significa. Qual explicação é correta?</p>",
+     "alternativas": {
+      "a": "Que o papel paga cupom de 97 dólares por ano para cada título detido pelo investidor até a data do vencimento.",
+      "b": "Que o papel acumula valorização de 97% desde a emissão, percentual medido sobre o preço pago pelo investidor original.",
+      "c": "Que o papel está sendo negociado a 97% do valor de face, abaixo do par, com desconto em relação ao valor de resgate.",
+      "d": "Que o papel tem 97 meses até o vencimento, prazo utilizado no cálculo da sensibilidade do preço às taxas de juros."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Cupom é expresso em percentual da face, e não em valor absoluto na cotação.",
+      "b": "A cotação não expressa valorização acumulada desde a emissão.",
+      "d": "A cotação não informa prazo."
      }
     }
    ]
