@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  80 questoes em 10 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  96 questoes em 12 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -1495,6 +1495,194 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
     }
    ]
   },
+  "Mercado internacional": {
+   "ETFs": [
+    {
+     "id": "gp-int-01-q1",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Instituições autorizadas podem entregar a cesta de ativos e receber cotas novas, ou o contrário. Se a cota fica cara em relação à carteira, compensa criar cotas e vendê-las; se fica barata, compensa comprá-las e resgatá-las. É essa arbitragem que mantém o preço colado ao valor patrimonial.</p><p>A alternativa A cria uma obrigação que o gestor não tem. A alternativa C inventa um limite de oscilação.</p><p>A alternativa D confunde transparência com mecanismo de preço.</p><p>Regra de bolso: o que cola o preço à carteira é a arbitragem, não a regra.</p>",
+     "enunciado": "<p>Um cliente pergunta por que o preço da cota de um ETF acompanha de perto o valor da carteira que o fundo possui, sem descolar dela ao longo do pregão. Qual mecanismo explica isso?</p>",
+     "alternativas": {
+      "a": "A obrigação de o gestor recomprar cotas no mercado caso o preço se afaste do valor patrimonial divulgado no dia.",
+      "b": "A criação e o resgate de cotas por instituições autorizadas, que torna vantajoso corrigir a distância entre preço e carteira.",
+      "c": "O limite diário de oscilação definido pela bolsa, que impede a cota de se afastar do valor da carteira além de um percentual.",
+      "d": "A divulgação diária da composição da carteira, que informa o investidor e por si mantém o preço alinhado ao valor justo."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "O gestor não tem obrigação de recomprar cotas no mercado secundário.",
+      "c": "Não existe limite de oscilação com essa finalidade para cotas de ETF.",
+      "d": "Transparência ajuda na análise, mas sozinha não corrige preço."
+     }
+    },
+    {
+     "id": "gp-int-01-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A isenção mensal de R$ 20 mil existe para vendas de ações e não alcança ETF. Qualquer lucro é tributado em 15%, ou 20% em day trade, e quem apura e recolhe por DARF é o próprio investidor, até o último dia útil do mês seguinte. É o esquecimento que mais vira multa, e avisar antes faz parte do trabalho.</p><p>A alternativa B estende uma isenção que não existe aqui. A alternativa C supõe retenção na venda.</p><p>A alternativa A inventa isenção e base de cálculo.</p><p>Regra de bolso: em ETF não há isenção de R$ 20 mil, e o DARF é do cliente.</p>",
+     "enunciado": "<p>O cliente vendeu R$ 5 mil em cotas de um ETF de ações listado na B3, com lucro, e afirma que não precisa recolher imposto porque ficou abaixo do limite mensal de isenção. Qual é a orientação correta?</p>",
+     "alternativas": {
+      "a": "A isenção se aplica apenas aos ETFs de renda fixa, e nos ETFs de ações o imposto incide sobre o valor total da venda.",
+      "b": "A isenção mensal de R$ 20 mil se aplica a ETF da mesma forma que às ações, de modo que não há imposto a recolher na operação.",
+      "c": "A isenção não se aplica, porém o imposto é retido na fonte pela corretora, o que dispensa qualquer recolhimento pelo investidor.",
+      "d": "A isenção mensal de R$ 20 mil vale para ações e não se aplica a ETF, então o lucro é tributado em 15% e recolhido por DARF."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Não existe isenção para ETF de renda fixa, e o imposto nunca incide sobre o valor total da venda.",
+      "b": "A isenção de vendas até R$ 20 mil por mês é regra das ações, e ETF ficou de fora dela.",
+      "c": "Na venda de ETF de ações não há retenção que substitua o DARF do investidor."
+     }
+    },
+    {
+     "id": "gp-int-01-q3",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Um ETF listado aqui que segue índice estrangeiro é negociado em reais e, salvo disposição em contrário no regulamento, não tem proteção cambial. O retorno dele é o do índice somado à variação do dólar. Com o real se valorizando, o ganho lá fora é comido na conversão. É a exposição cambial de Macroeconomia embutida num produto que parece apenas de renda variável.</p><p>A alternativa B atribui a um erro de gestão. A alternativa C congela o câmbio na data da compra.</p><p>A alternativa D usa um efeito pequeno para explicar um grande.</p><p>Regra de bolso: índice lá fora em produto de real são duas apostas.</p>",
+     "enunciado": "<p>Um cliente comprou, em reais e na B3, um ETF que segue um índice de ações americano. No período, o índice subiu lá fora e a posição dele caiu aqui. Qual é a explicação?</p>",
+     "alternativas": {
+      "a": "O produto não tem proteção cambial, então o resultado soma o índice à variação do dólar, e o real se valorizou no período.",
+      "b": "O ETF deixou de replicar o índice no período, o que caracteriza falha de gestão e justifica a troca imediata do produto.",
+      "c": "O resultado em reais considera a cotação do dólar do dia da compra, de modo que variações posteriores não afetam a posição.",
+      "d": "A diferença decorre do imposto retido sobre os dividendos distribuídos pelas empresas que compõem o índice estrangeiro."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Desvio de réplica existe, mas é pequeno e não explica inversão de sinal no resultado.",
+      "c": "A conversão acompanha a cotação corrente, e não a do dia da compra.",
+      "d": "Imposto sobre dividendos afeta o retorno na margem, e não inverte o sinal."
+     }
+    },
+    {
+     "id": "gp-int-01-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O custo total soma taxa de administração, spread de compra e venda, corretagem e o desvio em relação ao índice. Em produto pouco negociado, o spread pago na entrada e na saída pode consumir mais do que a economia da taxa. É o custo que não aparece na lâmina e aparece no extrato.</p><p>A alternativa A reduz o custo à taxa. A alternativa C inventa uma obrigação por tamanho.</p><p>A alternativa B traz um critério de outro tipo de ETF.</p><p>Regra de bolso: taxa é um dos quatro custos, e nem sempre o maior.</p>",
+     "enunciado": "<p>Ao comparar dois ETFs que seguem o mesmo índice, o assessor observa que um deles tem taxa de administração menor, porém volume negociado baixo. O que precisa entrar na comparação?</p>",
+     "alternativas": {
+      "a": "Apenas a taxa de administração, que é o custo recorrente e o único comparável entre produtos que seguem o mesmo índice.",
+      "b": "O prazo médio da carteira, que define a alíquota de imposto aplicável na venda das cotas pelo investidor.",
+      "c": "O patrimônio líquido do fundo, porque fundos menores são obrigados a cobrar taxa de performance sobre o índice.",
+      "d": "O spread de compra e venda, que em produto pouco negociado pode superar a economia obtida na taxa anual."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "A taxa é um custo entre quatro, e ignorar os demais leva à escolha errada.",
+      "b": "Prazo médio define alíquota em ETF de renda fixa, e não é o ponto desta comparação.",
+      "c": "Não há obrigação de taxa de performance ligada ao tamanho do fundo."
+     }
+    },
+    {
+     "id": "gp-int-01-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Em ETF de renda fixa, a alíquota depende do prazo médio dos títulos na carteira do fundo, e não do tempo em que o cliente ficou com a cota: 25% até 180 dias, 20% de 181 a 720 dias e 15% acima disso. O imposto é retido na fonte. Um ETF de títulos longos paga 15% mesmo que as cotas sejam vendidas no dia seguinte.</p><p>A alternativa A aplica a tabela regressiva do investidor. A alternativa C supõe alíquota única.</p><p>A alternativa D mistura dois critérios.</p><p>Regra de bolso: quem define a alíquota é a carteira do fundo, não o cliente.</p>",
+     "enunciado": "<p>Um ETF de renda fixa listado na B3 replica índice de títulos longos. O cliente vendeu as cotas duas semanas depois de comprar. Como se define a alíquota de imposto nesse caso?</p>",
+     "alternativas": {
+      "a": "Pelo tempo em que o investidor permaneceu com as cotas, aplicando-se a alíquota de 22,5% por se tratar de prazo inferior a 180 dias.",
+      "b": "Pelo prazo médio da carteira do fundo, de forma que um índice de títulos longos resulta na alíquota de 15%.",
+      "c": "Pelo tipo de índice replicado, com alíquota única de 15% para qualquer ETF de renda fixa listado na bolsa brasileira.",
+      "d": "Pela combinação entre o prazo do investidor e o do fundo, com a aplicação da maior das duas alíquotas resultantes."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "O tempo de permanência do investidor não entra no cálculo nesse produto.",
+      "c": "A alíquota não é única, e varia conforme o prazo médio da carteira.",
+      "d": "Não existe combinação de prazos, e sim um critério único, que é o do fundo."
+     }
+    },
+    {
+     "id": "gp-int-01-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Comprar um ETF não garante diversificação, porque o índice tem a concentração que tem e o cliente a herda inteira. Índices locais costumam concentrar setores, e índices globais passaram a ter parcela relevante em poucas empresas de tecnologia. A pergunta é a mesma de Gestão de carteiras: quantas dependências diferentes existem aqui dentro.</p><p>A alternativa B confunde diluição de risco específico com diversificação. A alternativa C isenta os índices locais.</p><p>A alternativa D ignora que a cota representa a cesta.</p><p>Regra de bolso: o cliente herda a concentração do índice.</p>",
+     "enunciado": "<p>O cliente afirma que, ao comprar um ETF amplo de ações, passou a estar diversificado e não precisa de mais nada na parcela de renda variável. Que ponderação cabe?</p>",
+     "alternativas": {
+      "a": "O ETF dilui o risco de empresa, e a concentração do índice em poucos setores ou nomes continua sendo herdada pelo cliente.",
+      "b": "A afirmação procede, porque o ETF amplo contém dezenas de empresas e elimina o risco específico de cada uma delas.",
+      "c": "A afirmação procede apenas em índices estrangeiros, já que os índices locais são distribuídos de forma equilibrada entre setores.",
+      "d": "O ETF não oferece diversificação alguma, porque o investidor detém uma única cota e, portanto, um único ativo em carteira."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Diluir risco de empresa é real, mas não é o mesmo que eliminar a concentração do índice.",
+      "c": "Índices locais costumam ter peso alto em poucos setores, e o problema não é exclusivo deles.",
+      "d": "A cota representa a cesta inteira, então há diluição de risco específico."
+     }
+    },
+    {
+     "id": "gp-int-01-q7",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Na réplica física o fundo compra os ativos do índice. Na sintética, ele obtém o retorno por meio de contratos, em geral swaps, o que costuma reduzir o desvio e é usado quando comprar os ativos é caro ou difícil. Em troca, entra o risco de contraparte: se a instituição do outro lado falhar, o fundo tem um problema que o índice não tem. É ponto a verificar no regulamento, e não defeito automático.</p><p>A alternativa B promete ausência de risco. A alternativa A inverte o efeito sobre o desvio.</p><p>A alternativa D nega qualquer efeito para o investidor.</p><p>Regra de bolso: sintético acompanha melhor e traz contraparte junto.</p>",
+     "enunciado": "<p>Dois ETFs seguem o mesmo índice. Um compra os ativos que o compõem e o outro obtém o retorno por meio de contratos com uma instituição financeira. O que muda para o investidor?</p>",
+     "alternativas": {
+      "a": "A réplica por contratos aumenta o desvio em relação ao índice e é adotada apenas quando não há alternativa de compra direta.",
+      "b": "A réplica por contratos elimina o desvio em relação ao índice e não acrescenta risco algum, por ser garantida em bolsa.",
+      "c": "A réplica por contratos tende a reduzir o desvio em relação ao índice e acrescenta risco de contraparte à operação.",
+      "d": "A réplica por contratos não altera o desvio nem o risco, afetando somente o custo operacional suportado pelo gestor."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "A réplica sintética costuma reduzir o desvio, e não aumentá-lo.",
+      "b": "Nenhuma réplica elimina o desvio, e a estrutura por contratos não é garantida em bolsa.",
+      "d": "Há efeito sobre o risco, que é o de contraparte, e ele chega ao investidor."
+     }
+    },
+    {
+     "id": "gp-int-01-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. O ETF entrega o índice com custo baixo e transparência, e o fundo ativo cobra mais para tentar superá-lo. A pergunta correta é se existe gestor com histórico consistente naquela classe e se a taxa cobrada se justifica. Em mercados muito acompanhados, superar o índice de forma consistente é raro; em nichos, o gestor tem mais espaço.</p><p>A alternativa A generaliza a superioridade do ETF. A alternativa B promete proteção e captura.</p><p>A alternativa D adia a decisão.</p><p>Regra de bolso: a pergunta não é qual produto, é se a taxa se justifica.</p>",
+     "enunciado": "<p>O cliente pergunta se ETF é melhor que fundo ativo. Ele investe numa classe muito acompanhada por analistas e tem horizonte longo. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Afirmar que o ETF é superior em qualquer classe, porque o custo menor garante resultado melhor no horizonte longo de investimento.",
+      "b": "Afirmar que o fundo ativo é superior no horizonte longo, já que o gestor pode se proteger nas quedas e capturar as altas.",
+      "c": "Explicar que nenhum é superior por natureza, e ver se há gestor com histórico consistente na classe e se a taxa se justifica.",
+      "d": "Sugerir dividir o valor em partes iguais entre ETF e fundo ativo, de modo que a escolha entre os dois deixe de ser necessária."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Custo menor ajuda, porém não garante resultado melhor em toda classe.",
+      "b": "Proteger nas quedas e capturar altas é promessa que poucos gestores sustentam de forma consistente.",
+      "d": "Dividir ao meio evita a decisão em vez de tomá-la, e paga a taxa do ativo pela metade do valor."
+     }
+    }
+   ]
+  },
   "Renda fixa avançada": {
    "Duration": [
     {
@@ -1865,6 +2053,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "b": "A medida é calculada em qualquer prazo, e a questão não é o horizonte da carteira.",
       "c": "A contrapartida existe e aparece na taxa, que é menor no papel mais convexo.",
       "d": "São medidas distintas, e dois papéis de mesma duration podem ter convexidades diferentes."
+     }
+    }
+   ],
+   "Marcação a mercado": [
+    {
+     "id": "gp-rf-03-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Marcação na curva acompanha o título pela taxa contratada, então a linha sobe todo dia e nunca cai, e responde quanto o cliente terá no vencimento. Marcação a mercado precifica pelo que o papel vale hoje, na taxa que o mercado pratica agora, e responde quanto ele teria se vendesse. As duas estão corretas, para perguntas diferentes.</p><p>A alternativa B atribui a diferença à inflação. A alternativa C atribui ao imposto.</p><p>A alternativa D atribui ao período considerado.</p><p>Regra de bolso: uma régua é o combinado do fim, a outra é o preço de hoje.</p>",
+     "enunciado": "<p>Um cliente compara dois extratos do mesmo título em instituições diferentes. Num deles o valor sobe todos os dias e no outro ele oscila. Qual explicação descreve corretamente a diferença?</p>",
+     "alternativas": {
+      "a": "Uma instituição usa marcação na curva, pela taxa contratada, e a outra usa marcação a mercado, pelo preço do dia.",
+      "b": "Uma instituição aplica a correção da inflação mensalmente e a outra distribui o mesmo efeito ao longo dos dias úteis.",
+      "c": "Uma instituição informa o valor bruto do título e a outra já desconta o imposto de renda devido no resgate futuro.",
+      "d": "Uma instituição considera o rendimento acumulado desde a compra e a outra apenas o rendimento do mês corrente."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Correção de inflação não produz uma linha que apenas sobe em um caso e oscila no outro.",
+      "c": "Desconto de imposto reduz o valor exibido, mas não faz o número oscilar para cima e para baixo.",
+      "d": "Recorte de período muda o valor exibido, e não o comportamento da linha."
+     }
+    },
+    {
+     "id": "gp-rf-03-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. A obrigação é de <strong>exibição</strong>: o preço de mercado passou a constar dos demonstrativos, no lugar de apenas a taxa. A atualização deve ocorrer no mínimo uma vez por mês, e o preço vem acompanhado da data em que foi apurado, o que significa que ele pode ser de semanas atrás.</p><p>A alternativa B transforma exibição em obrigação de recompra. A alternativa C confunde a regra com liquidez do produto.</p><p>A alternativa D exagera a periodicidade exigida.</p><p>Regra de bolso: a regra obriga a mostrar o preço, não a pagar por ele.</p>",
+     "enunciado": "<p>Desde 2 de janeiro de 2023, por regra da ANBIMA, as instituições distribuidoras passaram a ter uma obrigação nova em relação aos títulos de renda fixa dos clientes. Qual é essa obrigação?</p>",
+     "alternativas": {
+      "a": "Exibir o preço de mercado dos títulos nos demonstrativos, e não apenas a taxa contratada na aplicação.",
+      "b": "Garantir a recompra dos títulos pelo preço de mercado exibido, caso o cliente solicite a venda antecipada.",
+      "c": "Oferecer liquidez diária aos títulos de renda fixa distribuídos a clientes classificados como pessoa física.",
+      "d": "Atualizar o preço dos títulos a cada pregão, de modo que o demonstrativo acompanhe a negociação em tempo real."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "A regra trata de exibição de preço, e em nenhum momento obriga a instituição a comprar o papel.",
+      "c": "Liquidez é característica do produto, e não objeto dessa regra.",
+      "d": "A exigência de atualização é no mínimo mensal, e não a cada pregão."
+     }
+    },
+    {
+     "id": "gp-rf-03-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. CDB, LCI, LCA e letras financeiras ficaram fora da regra de exibição, então continuam aparecendo pela curva. O efeito colateral é exatamente esse: o cliente passa a achar que eles não oscilam, quando a verdade é que oscilam e isso não aparece. Quem pede resgate antecipado de um papel sem liquidez diária descobre o preço na hora.</p><p>A alternativa A confunde risco de crédito com risco de preço. A alternativa C cria um corte por prazo.</p><p>A alternativa D atribui o efeito a atraso de atualização.</p><p>Regra de bolso: o que não aparece no extrato continua existindo.</p>",
+     "enunciado": "<p>Um cliente percebe que as debêntures dele oscilam no extrato, enquanto o CDB sobe todos os dias, e conclui que o CDB não tem oscilação de preço. Qual é a avaliação correta?</p>",
+     "alternativas": {
+      "a": "A conclusão procede, porque o CDB tem rentabilidade garantida pelo emissor e por isso não está sujeito a oscilação de preço.",
+      "b": "O CDB oscila, e o que ocorre é que ele ficou fora da regra de exibição, então o extrato mostra a marcação na curva.",
+      "c": "A conclusão procede para CDB de liquidez diária e deixa de valer apenas nos papéis com prazo superior a cinco anos.",
+      "d": "O CDB oscila mais que a debênture, e a ausência de oscilação no extrato decorre de atraso na atualização do preço."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Garantia do emissor é risco de crédito, e não ausência de oscilação de preço no mercado.",
+      "c": "O prazo do papel não define se ele oscila, e sim quanto ele oscila.",
+      "d": "Não há motivo para supor que o CDB oscile mais, e a diferença não vem de atraso."
+     }
+    },
+    {
+     "id": "gp-rf-03-q4",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. O número do extrato é um preço de referência, calculado por uma metodologia de precificação. O preço que o cliente de fato receberia depende de haver comprador, do tamanho do lote e do spread de quem compra. Em emissões pequenas a distância pode ser grande, e em alguns papéis não há comprador no dia. Diga \"é uma referência do que ele vale\", nunca \"é o que o senhor receberia\".</p><p>A alternativa A reduz a diferença ao imposto. A alternativa B inventa uma janela de execução.</p><p>A alternativa C cria uma garantia que não existe.</p><p>Regra de bolso: referência de preço não é cotação firme.</p>",
+     "enunciado": "<p>O cliente quer vender uma debênture de emissão pequena e pergunta se receberá o valor que aparece no extrato dele. O que o assessor deve responder?</p>",
+     "alternativas": {
+      "a": "Que receberá aquele valor, descontado apenas o imposto de renda, já que o preço do extrato segue metodologia aprovada.",
+      "b": "Que receberá aquele valor somente se a venda ocorrer no mesmo dia da atualização do preço exibido no demonstrativo.",
+      "c": "Que o valor do extrato é o piso da negociação, porque a instituição responde pela diferença em caso de preço inferior.",
+      "d": "Que o valor do extrato é uma referência, e o preço real depende de haver comprador, do tamanho do lote e do spread."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O imposto não é a única diferença, e o preço de referência não garante execução.",
+      "b": "Coincidir a data não cria comprador nem elimina o spread da negociação.",
+      "c": "Não existe garantia de piso, e a instituição não responde por essa diferença."
+     }
+    },
+    {
+     "id": "gp-rf-03-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Em crédito privado há dois motores. O primeiro é a curva de juros, visto nos tópicos anteriores. O segundo é o spread de crédito, o prêmio que o mercado exige para emprestar àquele emissor, e ele muda com resultado ruim, notícia do setor ou piora do apetite por risco. Explicar a queda só pelo Copom não basta, e a conversa é diferente em cada caso.</p><p>A alternativa A inverte o efeito da aproximação do vencimento. A alternativa C confunde atualização com queda.</p><p>A alternativa D usa a periodicidade como causa.</p><p>Regra de bolso: em crédito, olhe a curva e o prêmio do emissor.</p>",
+     "enunciado": "<p>Uma debênture caiu de preço numa semana em que a curva de juros ficou praticamente parada. O cliente pergunta o motivo, já que o Copom não se reuniu. Qual é a explicação provável?</p>",
+     "alternativas": {
+      "a": "O prazo até o vencimento diminuiu, e a aproximação do vencimento reduz o preço dos títulos de crédito privado.",
+      "b": "O mercado passou a exigir prêmio maior daquele emissor, e o spread de crédito é um segundo motor de preço.",
+      "c": "A atualização do preço exibido foi feita naquela semana, e a queda apenas reflete a mudança da data de apuração.",
+      "d": "A marcação a mercado é aplicada apenas uma vez por mês, e a queda observada decorre do acerto desse intervalo."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "A aproximação do vencimento empurra o preço na direção do valor de face, e não para baixo por si.",
+      "c": "Mudar a data de apuração não cria queda, apenas atualiza o número para o preço praticado.",
+      "d": "A periodicidade explica o atraso da informação, e não a direção do movimento."
+     }
+    },
+    {
+     "id": "gp-rf-03-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. Levado ao vencimento, o título paga o contratado e a oscilação do meio não se realiza. Ela vira dinheiro na venda antecipada, na portabilidade entre instituições, na partilha de inventário ou divórcio, no uso do papel como garantia e no cálculo de rentabilidade do período. Todas essas situações aparecem na vida do cliente de patrimônio.</p><p>A alternativa B reduz tudo à venda. A alternativa A coloca o efeito no vencimento.</p><p>A alternativa D confunde finalidade da regra com uso do preço.</p><p>Regra de bolso: o preço do dia vale sempre que alguém precisa de um valor hoje.</p>",
+     "enunciado": "<p>Em quais situações a oscilação de preço registrada no extrato deixa de ser apenas informação e passa a ter efeito financeiro concreto para o cliente?</p>",
+     "alternativas": {
+      "a": "Apenas no vencimento do título, momento em que o preço de mercado e o valor contratado finalmente se encontram.",
+      "b": "Apenas na venda antecipada do título, porque nas demais situações o valor considerado é o de face do papel na emissão.",
+      "c": "Venda antecipada, portabilidade, partilha em inventário, uso como garantia e cálculo de rentabilidade.",
+      "d": "Em nenhuma situação, porque a marcação a mercado tem finalidade exclusivamente informativa segundo a regra vigente."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "No vencimento a oscilação já não existe, e é antes dele que ela produz efeito.",
+      "b": "Partilha, garantia e portabilidade também usam o valor do dia, e não o de face.",
+      "d": "A finalidade da exibição é informativa, porém o preço do dia é usado em várias situações reais."
+     }
+    },
+    {
+     "id": "gp-rf-03-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. É o pior momento para decidir, e vale dizer isso com calma. A pergunta que organiza a conversa é se aquele dinheiro tem data para ser usado. Sem data, vender agora transforma oscilação em perda. Se houvesse data próxima, o problema não seria a marcação e sim o prazo do papel, o que indicaria erro na recomendação original.</p><p>A alternativa A executa no susto. A alternativa C manda ignorar a informação.</p><p>A alternativa B troca o papel por outro que apenas esconde a oscilação.</p><p>Regra de bolso: a pergunta é a data do dinheiro, não o número do dia.</p>",
+     "enunciado": "<p>O cliente liga assustado porque o extrato mostra queda no título dele e quer resgatar tudo agora. Esse dinheiro não tem destino definido e o papel vence em seis anos. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Executar o resgate solicitado e, em seguida, apresentar alternativas de reaplicação em produtos que não exibem oscilação.",
+      "b": "Propor a troca por um título de prazo equivalente que esteja fora da regra de exibição de preço de mercado.",
+      "c": "Orientar que ele deixe de acompanhar o extrato por alguns meses, até que o preço do papel retorne ao patamar de compra.",
+      "d": "Perguntar se aquele dinheiro tem data para ser usado e mostrar que, sem data, vender agora transforma oscilação em perda."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Executar no susto e depois sugerir produto sem exibição troca uma perda realizada por menos informação.",
+      "b": "Trocar por papel que não exibe oscilação esconde o problema em vez de resolvê-lo.",
+      "c": "Mandar não olhar o extrato é o conselho que a regra de 2023 veio justamente combater."
+     }
+    },
+    {
+     "id": "gp-rf-03-q8",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A convergência para o valor de face conforme o vencimento se aproxima é matemática, não é torcida. O que não dá para fazer é prometer quando isso acontece, porque depende do prazo restante e do caminho das taxas. Se o cliente precisar do dinheiro antes, a conversa passa a ser sobre qual parte vender e qual manter.</p><p>A alternativa B promete uma janela. A alternativa A nega a convergência.</p><p>A alternativa D reduz o preço à inflação.</p><p>Regra de bolso: a convergência é certa, a data dela não.</p>",
+     "enunciado": "<p>O cliente pergunta se pode esperar o preço do título voltar ao valor que ele pagou antes de vender. O papel vence em quatro anos. Qual resposta é tecnicamente correta?</p>",
+     "alternativas": {
+      "a": "O preço não retorna ao valor pago antes do vencimento, de modo que a venda antecipada ocorre com prejuízo.",
+      "b": "O preço retorna ao valor pago em até doze meses na maioria dos casos, de acordo com o comportamento histórico do mercado.",
+      "c": "O preço converge para o valor de face conforme o vencimento se aproxima, mas o prazo dessa recuperação não se promete.",
+      "d": "O preço depende apenas da inflação do período, então basta acompanhar o índice para estimar a data da recuperação."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "O preço pode voltar antes do vencimento, por exemplo se a taxa de mercado recuar.",
+      "b": "Prometer janela de recuperação é previsão, e ela não se sustenta.",
+      "d": "A inflação é um fator entre outros, e nos prefixados ela nem entra no preço diretamente."
      }
     }
    ]
