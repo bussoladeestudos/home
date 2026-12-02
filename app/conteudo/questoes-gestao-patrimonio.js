@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  104 questoes em 13 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  112 questoes em 14 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -1865,6 +1865,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "a": "Cupom é expresso em percentual da face, e não em valor absoluto na cotação.",
       "b": "A cotação não expressa valorização acumulada desde a emissão.",
       "d": "A cotação não informa prazo."
+     }
+    }
+   ],
+   "Exposição cambial": [
+    {
+     "id": "gp-int-03-q1",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. São quatro critérios: em qual moeda estarão as despesas dos próximos anos, qual o horizonte, quanto do patrimônio total já depende do Brasil, somando empresa, imóveis e renda, e quanto o cliente aguenta ver essa parcela cair. O número que sai de critérios se sustenta no dia em que o real valoriza; o que sai de palpite, não.</p><p>A alternativa A decide por expectativa de preço. A alternativa C copia a carteira de outro cliente.</p><p>A alternativa D usa o custo do hedge como régua de tamanho.</p><p>Regra de bolso: a parcela sai de critérios, nunca da cotação.</p>",
+     "enunciado": "<p>Um assessor precisa definir que percentual do patrimônio de um cliente ficará em moeda estrangeira. Que conjunto de critérios sustenta essa definição?</p>",
+     "alternativas": {
+      "a": "A cotação atual do dólar, a projeção da casa de análise e o histórico de retorno da moeda nos últimos anos.",
+      "b": "A moeda dos gastos futuros, o horizonte, a dependência do Brasil no patrimônio total e a tolerância do cliente.",
+      "c": "O percentual adotado por clientes de perfil semelhante na instituição, ajustado pelo porte do patrimônio em questão.",
+      "d": "O diferencial entre o juro brasileiro e o americano, que define quanto da carteira compensa manter fora do país."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Cotação e projeção são expectativa de preço, e a decisão aqui é de estrutura da carteira.",
+      "c": "Comparar com outros clientes ignora objetivo, prazo e concentração de cada um.",
+      "d": "O diferencial de juros define o custo da proteção cambial, e não o tamanho da parcela."
+     }
+    },
+    {
+     "id": "gp-int-03-q2",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. Antes de somar dólar, meça o que já existe. Mineradoras, petroleiras, papel e celulose e boa parte do agronegócio têm resultado atrelado à moeda, então o cliente já tem exposição cambial relevante sem um único ativo fora do país. Somar 20% a essa carteira produz uma concentração que ninguém decidiu ter.</p><p>A alternativa A nega a exposição indireta. A alternativa C supõe neutralização pela listagem.</p><p>A alternativa D amplia a concentração.</p><p>Regra de bolso: meça a exposição que já existe antes de acrescentar.</p>",
+     "enunciado": "<p>A carteira de ações de um cliente é formada quase toda por mineradoras, petroleiras e empresas de papel e celulose. Ele pede para acrescentar 20% em dólar. O que o assessor deve considerar antes?</p>",
+     "alternativas": {
+      "a": "Que ações brasileiras não produzem exposição cambial, de modo que a parcela pedida pode ser acrescentada por inteiro.",
+      "b": "Que essas empresas têm resultado atrelado ao dólar, então a carteira já carrega exposição cambial relevante.",
+      "c": "Que a exposição dessas empresas é compensada pela listagem em bolsa local, o que neutraliza o efeito da moeda.",
+      "d": "Que a concentração setorial da carteira recomenda elevar a parcela pedida acima dos 20% sugeridos pelo cliente."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Receita em moeda forte chega ao resultado da empresa e ao preço da ação.",
+      "c": "O local de listagem não neutraliza a origem da receita.",
+      "d": "Elevar a parcela aprofundaria a concentração que já existe."
+     }
+    },
+    {
+     "id": "gp-int-03-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. Comprar um fundo de ações lá fora envolve duas decisões: querer o ativo e querer a moeda. A versão sem proteção entrega as duas, e a versão com proteção entrega apenas o ativo. O custo dessa proteção é a diferença entre o juro em reais e o juro em dólar, visto em Macroeconomia, e com juro brasileiro alto ele é relevante.</p><p>A alternativa B inventa um ganho fixo. A alternativa C troca a carteira de ativos.</p><p>A alternativa A inverte o que é protegido.</p><p>Regra de bolso: ativo e moeda são duas decisões separáveis.</p>",
+     "enunciado": "<p>Um fundo de ações internacionais é oferecido em duas versões, uma com proteção cambial e outra sem. O que distingue as duas para o cliente?</p>",
+     "alternativas": {
+      "a": "A versão com proteção elimina o risco do ativo, restando ao investidor apenas a exposição à variação da moeda estrangeira.",
+      "b": "A versão com proteção entrega o retorno do ativo acrescido de um ganho fixo, definido na contratação e independente do câmbio.",
+      "c": "A versão com proteção investe em ativos diferentes, de menor risco, enquanto a sem proteção mantém a carteira original do fundo.",
+      "d": "A versão com proteção entrega apenas o retorno do ativo, e a sem proteção entrega o retorno do ativo somado à variação da moeda."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "A proteção atua sobre a moeda, e não sobre o risco do ativo.",
+      "b": "Não há ganho fixo, e o custo da proteção varia com a diferença de juros.",
+      "c": "A carteira de ativos é a mesma nas duas versões; o que muda é o tratamento da moeda."
+     }
+    },
+    {
+     "id": "gp-int-03-q4",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A parcela cambial tem uma particularidade: quando o dólar dispara, a fatia cresce sozinha e rompe o limite justamente quando o cliente quer comprar mais. A regra escrita resolve nos dois sentidos. Com o dólar alto, ela manda vender parte, o que é desconfortável e correto. Com o real forte e a parcela abaixo da faixa, manda comprar, que é quando ninguém quer.</p><p>A alternativa A persegue o movimento recente. A alternativa C suspende a regra na hora em que ela serve.</p><p>A alternativa B muda a régua.</p><p>Regra de bolso: a faixa existe para o dia desconfortável.</p>",
+     "enunciado": "<p>Após uma disparada do dólar, a parcela cambial de uma carteira ultrapassou o limite superior da faixa definida na política. O cliente quer aumentar ainda mais a posição. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Ampliar a posição conforme o pedido, porque a alta recente confirma a tese que motivou a exposição cambial da carteira.",
+      "b": "Elevar o limite superior da faixa até acomodar a posição atual, mantendo a carteira formalmente dentro da política.",
+      "c": "Suspender o rebalanceamento até o dólar estabilizar, evitando realizar a venda em um momento de forte volatilidade.",
+      "d": "Aplicar a regra escrita, que nesse caso manda vender parte da posição, e explicar que ela age nos dois sentidos."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Comprar mais depois da alta é o padrão que mais destrói valor nesse ativo.",
+      "b": "Alargar a faixa para caber o desvio transforma a regra em justificativa.",
+      "c": "Suspender a regra no momento desconfortável é abandoná-la."
+     }
+    },
+    {
+     "id": "gp-int-03-q5",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A escolha do instrumento segue valor, prazo e objetivo, e não sofisticação. Para parcelas pequenas com aporte mensal, o veículo local resolve com menos atrito e menos custo. Para patrimônio relevante e horizonte longo, a conta no exterior dilui os custos fixos e amplia as opções.</p><p>A alternativa A ignora o peso dos custos fixos. A alternativa B adia a decisão certa pelo veículo errado.</p><p>A alternativa D concentra a conversão em um único dia.</p><p>Regra de bolso: o veículo se escolhe por escala, não por status.</p>",
+     "enunciado": "<p>Um cliente quer iniciar a exposição internacional com aportes mensais de valor modesto. Ele pergunta se deve abrir conta no exterior. Qual orientação cabe?</p>",
+     "alternativas": {
+      "a": "Abrir a conta desde já, porque o acesso direto aos ativos reduz custos em qualquer valor e amplia as opções disponíveis.",
+      "b": "Evitar a exposição internacional até que o patrimônio alcance o porte necessário para a abertura de conta no exterior.",
+      "c": "Para valor modesto com aporte mensal, o veículo local resolve com menos custo, e a conta compensa com escala.",
+      "d": "Abrir a conta e manter os aportes mensais em reais no Brasil, transferindo o acumulado uma vez a cada cinco anos."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Custos fixos e spread de conversão pesam demais em valores pequenos.",
+      "b": "Adiar a exposição por causa do veículo inverte a ordem da decisão.",
+      "d": "Acumular cinco anos para remeter concentra a conversão num único momento."
+     }
+    },
+    {
+     "id": "gp-int-03-q6",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. O spread da conversão é o custo mais invisível e costuma ser o maior em valores pequenos. Somam-se o imposto sobre a remessa, a taxa do veículo e, na conta no exterior, a custódia. Há ainda o atrito de tempo: em momento de estresse, quando o cliente mais quer agir, a remessa demora. Isso precisa ser dito antes, e não durante.</p><p>A alternativa B supõe custos absorvidos pela instituição. A alternativa C trata o spread como regulado.</p><p>A alternativa D adia a informação para depois da decisão.</p><p>Regra de bolso: diga o custo antes, inclusive o que não aparece na lâmina.</p>",
+     "enunciado": "<p>Ao apresentar a exposição internacional, quais atritos práticos o assessor deve informar ao cliente antes da contratação?</p>",
+     "alternativas": {
+      "a": "O spread cobrado na conversão, o imposto sobre a remessa, a taxa do veículo e o prazo para montar e desmontar a posição.",
+      "b": "Apenas a taxa de administração do veículo escolhido, já que os demais custos são absorvidos pela instituição financeira.",
+      "c": "Apenas o imposto sobre a remessa, porque o spread de conversão é regulado e idêntico no mercado inteiro.",
+      "d": "Nenhum, porque os custos de operações internacionais são informados no extrato mensal enviado depois da contratação."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "A instituição não absorve spread nem imposto de remessa.",
+      "c": "O spread varia entre instituições e costuma ser o maior custo em valores pequenos.",
+      "d": "Informar depois da contratação é tarde para a decisão do cliente."
+     }
+    },
+    {
+     "id": "gp-int-03-q7",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A decisão aqui não é de momento, é de percentual. Se a parcela combinada ainda não foi atingida, o caminho é entrar em etapas com datas definidas antes, o que reduz a chance de concentrar tudo no pior dia sem transformar a entrada numa aposta. Vale lembrar que quem esperou o dólar cair nos últimos anos seguiu esperando, com o patrimônio inteiro no Brasil nesse tempo.</p><p>A alternativa A transfere a decisão para uma previsão. A alternativa B concentra tudo num dia.</p><p>A alternativa D corta a estrutura por desconforto.</p><p>Regra de bolso: percentual se cumpre em etapas, não em palpites.</p>",
+     "enunciado": "<p>O cliente concorda com o percentual proposto em moeda estrangeira, mas diz que o dólar está caro e prefere esperar uma queda para entrar. Qual encaminhamento é o adequado?</p>",
+     "alternativas": {
+      "a": "Aguardar a queda indicada pelo cliente e registrar que a decisão de momento partiu dele, preservando o percentual acordado.",
+      "b": "Entrar com a posição inteira de imediato, porque qualquer espera representa risco de o movimento favorável não se repetir.",
+      "c": "Entrar aos poucos, em datas definidas antes, lembrando que a decisão é de percentual e não de momento de mercado.",
+      "d": "Reduzir o percentual acordado pela metade, de modo que o preço de entrada deixe de ser relevante para a carteira."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Esperar a queda é prever, e o registro não melhora a decisão.",
+      "b": "Entrada integral num único dia concentra o risco de preço sem necessidade.",
+      "d": "Cortar o percentual muda a estrutura da carteira para resolver um desconforto de momento."
+     }
+    },
+    {
+     "id": "gp-int-03-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Despesa com moeda e data conhecidas pede casamento de fluxo, e não diversificação, como visto em Macroeconomia. Esses recursos saem da parcela de diversificação, ganham instrumento compatível com o prazo de dois anos e não entram na faixa que seria rebalanceada, porque vender essa posição numa alta do dólar desmontaria justamente o que foi montado para pagar a faculdade.</p><p>A alternativa B mistura compromisso datado com carteira. A alternativa C transforma uma despesa em aposta.</p><p>A alternativa D confunde despesa prevista com imprevisto.</p><p>Regra de bolso: moeda e data conhecidas tiram o dinheiro da carteira comum.</p>",
+     "enunciado": "<p>Um cliente com filho que iniciará faculdade nos Estados Unidos em dois anos pede exposição cambial. Como tratar essa demanda em relação à parcela de diversificação da carteira?</p>",
+     "alternativas": {
+      "a": "Como casamento de fluxo, separando esses recursos da diversificação e ajustando prazo e instrumento à data da despesa.",
+      "b": "Como diversificação comum, somando o valor à parcela internacional já existente e aplicando a mesma faixa de rebalanceamento.",
+      "c": "Como aposta direcional em câmbio, com ponto de saída definido antes da entrada e acompanhamento de preço ao longo dos dois anos.",
+      "d": "Como reserva de emergência em moeda estrangeira, mantida em liquidez diária e fora do percentual acordado para a carteira."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Tratar como diversificação sujeita um compromisso com data à faixa de rebalanceamento, que pode mandar vender na hora errada.",
+      "c": "Não há aposta aqui, e sim uma despesa conhecida em moeda e data.",
+      "d": "Reserva de emergência atende imprevistos, e esta despesa é prevista e datada."
      }
     }
    ]
