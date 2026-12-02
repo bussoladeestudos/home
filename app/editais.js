@@ -470,7 +470,8 @@ window.EDITAIS_DATA = {
       "Mercado internacional": [
         "ETFs",
         "Bonds",
-        "Exposição cambial"
+        "Exposição cambial",
+        "Offshore"
       ],
       "Gestão de riscos": [
         "Índice de Sharpe",
