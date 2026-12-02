@@ -111,7 +111,7 @@ const ORDEM_RECOMENDADA={
     { m:"Macroeconomia",            de:1, ate:4  },
     { m:"Gestão de carteiras",      de:1, ate:4  },
     { m:"Renda fixa avançada",      de:1, ate:3  },
-    { m:"Mercado internacional",    de:1, ate:3  },
+    { m:"Mercado internacional",    de:1, ate:4  },
     { m:"Gestão de riscos",         de:1, ate:4  },
     { m:"Planejamento sucessório",  de:1, ate:4  },
     { m:"Tributação patrimonial",   de:1, ate:2  },
