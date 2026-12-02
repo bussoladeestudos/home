@@ -1,5 +1,5 @@
 /* GERADO por outputs/questoes_para_js.py. NAO editar a mao.
-   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  112 questoes em 14 topicos
+   Fonte: _conteudo/gestao-patrimonio/questoes/**.yaml  ·  120 questoes em 15 topicos
    Para mudar uma questao, edite o YAML e rode o script de novo. */
 window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
  "gestaoPatrimonio": {
@@ -2051,6 +2051,192 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "b": "Tratar como diversificação sujeita um compromisso com data à faixa de rebalanceamento, que pode mandar vender na hora errada.",
       "c": "Não há aposta aqui, e sim uma despesa conhecida em moeda e data.",
       "d": "Reserva de emergência atende imprevistos, e esta despesa é prevista e datada."
+     }
+    }
+   ],
+   "Offshore": [
+    {
+     "id": "gp-int-04-q1",
+     "tipo": "multipla",
+     "nivel": 1,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A palavra cobre três estruturas diferentes: a conta de investimento no exterior em nome da pessoa física, que é a mais comum e a que as metas comerciais costumam medir; a empresa constituída em outra jurisdição, que aparece em patrimônios maiores e por razões sucessórias; e o fundo constituído fora do país. Confundi-las na frente do cliente é caro, porque custo, complexidade e finalidade mudam em cada uma.</p><p>A alternativa B restringe o termo à empresa. A alternativa C inclui um produto local.</p><p>A alternativa A fica só no fundo.</p><p>Regra de bolso: pergunte de qual das três ele está falando.</p>",
+     "enunciado": "<p>Um cliente diz que quer \"montar uma offshore\". Antes de seguir, o assessor precisa esclarecer de qual estrutura ele está falando. Quais são as possibilidades?</p>",
+     "alternativas": {
+      "a": "Apenas fundo constituído fora do país, com acesso por veículo alimentador registrado na Comissão de Valores Mobiliários.",
+      "b": "Apenas empresa constituída em outra jurisdição, já que conta de investimento no exterior recebe denominação distinta no mercado.",
+      "c": "Conta de investimento no exterior ou fundo cambial local, que são as duas formas de acesso a ativos internacionais disponíveis.",
+      "d": "Conta de investimento no exterior em nome da pessoa física, empresa em outra jurisdição ou fundo constituído fora do país."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "O fundo é uma das três possibilidades, e não a única.",
+      "b": "A palavra é usada também para a conta de pessoa física, e é esse o uso mais frequente.",
+      "c": "Fundo cambial local não é estrutura no exterior, e sim produto brasileiro indexado à moeda."
+     }
+    },
+    {
+     "id": "gp-int-04-q2",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A conta é aberta com identificação completa, sujeita às regras de prevenção à lavagem de dinheiro e declarada. O Brasil participa de acordos de troca automática de informações financeiras, então existência e saldos chegam à Receita por caminho próprio. Quando a pergunta vem com tom de busca por sigilo, essa é a hora de encerrar o assunto com clareza, e não de contemporizar.</p><p>A alternativa B condiciona a informação a um limite de remessa. A alternativa A deixa a insinuação sem resposta.</p><p>A alternativa D afirma uma confidencialidade que não existe.</p><p>Regra de bolso: diga que é declarada, com todas as letras.</p>",
+     "enunciado": "<p>Ao apresentar a conta de investimento no exterior, o cliente comenta, em tom de quem busca discrição, que assim os recursos ficam fora do alcance da Receita. Qual é a conduta correta?</p>",
+     "alternativas": {
+      "a": "Evitar o tema e concentrar a apresentação nos produtos disponíveis, deixando a questão fiscal para o contador do cliente resolver depois.",
+      "b": "Explicar que a informação chega à Receita apenas quando o cliente remete valores acima do limite anual estabelecido para pessoas físicas.",
+      "c": "Esclarecer que a conta é declarada e que existe troca automática de informações entre países, de modo que sigilo não é promessa possível.",
+      "d": "Confirmar que a conta oferece confidencialidade em relação ao fisco brasileiro, desde que os rendimentos sejam declarados no ano seguinte."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "Deixar a insinuação no ar transfere ao assessor um risco que não é dele.",
+      "b": "A troca de informações não depende de valor remetido pelo cliente.",
+      "d": "Não há confidencialidade perante o fisco, e afirmar isso é incorreto."
+     }
+    },
+    {
+     "id": "gp-int-04-q3",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa C está correta. A obrigação alcança quem tinha, em 31 de dezembro, ativos no exterior somando um milhão de dólares ou mais. Em 2026 a janela de entrega foi de 15 de fevereiro a 5 de abril, com limite às 18h do último dia, e acima de cem milhões de dólares a declaração passa a ser também trimestral. O erro mais comum é achar que o limite se refere ao valor remetido no ano.</p><p>A alternativa A troca estoque por fluxo. A alternativa B cria obrigação pela abertura.</p><p>A alternativa D usa o rendimento como critério.</p><p>Regra de bolso: o critério é o que o cliente tem lá fora em 31 de dezembro.</p>",
+     "enunciado": "<p>A partir de qual situação a pessoa física residente no Brasil fica obrigada a entregar a declaração anual de capitais brasileiros no exterior ao Banco Central?</p>",
+     "alternativas": {
+      "a": "Quando remeter ao exterior, ao longo do ano, valor igual ou superior a um milhão de dólares, somadas as operações de câmbio.",
+      "b": "Quando abrir conta de investimento no exterior, independentemente do valor aplicado, já no primeiro ano-calendário da abertura.",
+      "c": "Quando possuir, em 31 de dezembro, ativos no exterior somando valor igual ou superior a um milhão de dólares ou equivalente.",
+      "d": "Quando auferir, no ano-calendário, rendimentos de aplicações financeiras no exterior superiores a um milhão de dólares."
+     },
+     "gabarito": "c",
+     "feedback": {
+      "a": "O critério olha o estoque de ativos na data-base, e não o fluxo remetido no ano.",
+      "b": "A abertura da conta por si não cria a obrigação; o que a cria é o valor dos ativos na data-base.",
+      "d": "O critério não é o rendimento auferido, e sim o total de ativos detidos."
+     }
+    },
+    {
+     "id": "gp-int-04-q4",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa D está correta. A declaração ao Banco Central é estatística e independe da declaração à Receita: entregar uma não dispensa a outra, e as duas são devidas quando cabíveis. As penalidades por falha na declaração ao Banco Central vão de dois mil e quinhentos a duzentos e cinquenta mil reais, o que torna o esquecimento caro.</p><p>A alternativa A funde as duas obrigações. A alternativa B cria uma dispensa por jurisdição.</p><p>A alternativa C inverte a substituição.</p><p>Regra de bolso: são duas declarações, para dois órgãos, com finalidades diferentes.</p>",
+     "enunciado": "<p>O cliente entregou a declaração de ajuste anual à Receita Federal informando os ativos no exterior e pergunta se, com isso, está dispensado da declaração ao Banco Central. O que responder?</p>",
+     "alternativas": {
+      "a": "Está dispensado, porque as duas declarações têm a mesma finalidade e os dados são compartilhados entre os dois órgãos.",
+      "b": "Está dispensado apenas se os ativos estiverem em jurisdição com acordo de troca automática de informações com o Brasil.",
+      "c": "Não está dispensado, e a declaração ao Banco Central substitui a informação dos ativos na declaração de ajuste anual.",
+      "d": "Não está dispensado, porque a declaração ao Banco Central tem finalidade estatística e independe da Receita."
+     },
+     "gabarito": "d",
+     "feedback": {
+      "a": "Finalidades distintas, órgãos distintos e obrigações independentes.",
+      "b": "O acordo de troca de informações não dispensa a declaração ao Banco Central.",
+      "c": "Uma não substitui a outra; as duas são devidas quando cabíveis."
+     }
+    },
+    {
+     "id": "gp-int-04-q5",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. Existem mecanismos de proteção ao investidor para o caso de falência da instituição, com limites, mas eles não cobrem perda de mercado e não equivalem ao Fundo Garantidor de Créditos, que no Brasil protege depósitos. A frase correta para o cliente é simples: se a corretora quebrar, há proteção dentro de limites; se o investimento cair, não há proteção nenhuma, lá como aqui.</p><p>A alternativa B estende a cobertura à desvalorização. A alternativa C nega a existência do mecanismo.</p><p>A alternativa D iguala escopos diferentes.</p><p>Regra de bolso: protege contra quebra, não contra queda.</p>",
+     "enunciado": "<p>Um cliente pergunta se os recursos na corretora internacional têm proteção equivalente à do Fundo Garantidor de Créditos brasileiro. Qual explicação é correta?</p>",
+     "alternativas": {
+      "a": "A proteção existente no exterior atua em caso de quebra da instituição, dentro de limites, e não cobre perda de valor dos investimentos.",
+      "b": "A proteção existente no exterior cobre tanto a quebra da instituição quanto a desvalorização dos ativos, por até um limite anual definido.",
+      "c": "Não existe mecanismo de proteção no exterior, de modo que o cliente assume por inteiro o risco da instituição e o do mercado.",
+      "d": "A proteção equivale à do Fundo Garantidor de Créditos, inclusive quanto aos tipos de aplicação abrangidos e ao limite por titular."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Nenhum mecanismo dessa natureza cobre desvalorização de ativos.",
+      "c": "Mecanismos de proteção existem, embora com escopo diferente do brasileiro.",
+      "d": "Os escopos não se equivalem, e tratar assim induz o cliente a erro."
+     }
+    },
+    {
+     "id": "gp-int-04-q6",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. A decisão é de escala. Com aporte mensal modesto, os custos fixos e o spread de conversão consomem o benefício, e o veículo local entrega exposição internacional com menos atrito. A conta passa a compensar com valor que dilui custos, horizonte longo ou vida parcialmente fora do país. Meta comercial não é critério de adequação.</p><p>A alternativa A deixa a meta decidir. A alternativa C maquia o custo.</p><p>A alternativa D inventa uma exigência de classificação.</p><p>Regra de bolso: é escala, não sofisticação, e nunca a meta.</p>",
+     "enunciado": "<p>Cliente com aportes mensais modestos e sem gastos no exterior pede abertura de conta internacional, atraído pela meta comercial que o assessor precisa cumprir. Qual conduta é a correta?</p>",
+     "alternativas": {
+      "a": "Abrir a conta, porque a exposição internacional é adequada a qualquer perfil e o cumprimento da meta não prejudica o cliente.",
+      "b": "Avaliar valor, prazo e uso, e indicar o veículo local quando os custos fixos e o spread consumirem o benefício pretendido.",
+      "c": "Abrir a conta com aporte inicial elevado, reduzindo os aportes mensais seguintes até que o custo relativo se torne aceitável.",
+      "d": "Indicar a conta no exterior apenas após o cliente atingir patrimônio que o classifique como investidor qualificado."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Deixar a meta decidir a recomendação inverte a ordem do dever.",
+      "c": "Concentrar o aporte inicial não resolve o custo e desorganiza o planejamento do cliente.",
+      "d": "Não há exigência de classificação para abrir conta no exterior."
+     }
+    },
+    {
+     "id": "gp-int-04-q7",
+     "tipo": "multipla",
+     "nivel": 2,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa A está correta. O spread da conversão é o custo mais invisível, porque não aparece como tarifa: ele está embutido na cotação aplicada. Em valores pequenos costuma ser o maior item, e a diferença entre instituições é relevante. Pedir a cotação fechada antes da operação é um serviço concreto que o cliente não consegue prestar a si mesmo.</p><p>A alternativa B aponta um custo visível. A alternativa C supõe corretagem alta lá fora.</p><p>A alternativa D trata o imposto como impeditivo.</p><p>Regra de bolso: o custo que não aparece como tarifa está na cotação.</p>",
+     "enunciado": "<p>Ao apresentar o custo total de manter recursos numa conta de investimento no exterior, qual item costuma pesar mais em valores pequenos sem que o cliente perceba?</p>",
+     "alternativas": {
+      "a": "O spread cobrado na conversão de reais em moeda estrangeira, que não aparece como tarifa e varia bastante entre instituições.",
+      "b": "A taxa de custódia cobrada pela instituição estrangeira, que incide mensalmente sobre o valor total dos ativos mantidos na conta.",
+      "c": "A corretagem das ordens de compra e venda, que no exterior costuma superar o patamar praticado no mercado brasileiro.",
+      "d": "O imposto sobre operações de câmbio, cuja alíquota torna a remessa inviável para valores abaixo de cem mil reais."
+     },
+     "gabarito": "a",
+     "feedback": {
+      "b": "Custódia existe e varia, porém é visível e nem sempre cobrada.",
+      "c": "Corretagem no exterior costuma ser baixa, e em vários casos inexistente.",
+      "d": "O imposto é relevante, mas é visível e não inviabiliza valores menores por si."
+     }
+    },
+    {
+     "id": "gp-int-04-q8",
+     "tipo": "multipla",
+     "nivel": 3,
+     "usar_em": [
+      "simulado",
+      "revisao"
+     ],
+     "comentario": "<p>A alternativa B está correta. O assessor explica as obrigações em linhas gerais, diz que existem duas, a declaração anual à Receita e, acima de um milhão de dólares em 31 de dezembro, a declaração ao Banco Central, e encaminha ao contador do cliente, colocando-se à disposição para fornecer posições e informes. Detalhar preenchimento é consultoria tributária, e calar sobre o tema deixa o cliente exposto.</p><p>A alternativa A assume o papel do contador. A alternativa C cala por excesso de zelo.</p><p>A alternativa D condiciona a declaração ao resgate.</p><p>Regra de bolso: explique em linhas gerais e encaminhe ao contador.</p>",
+     "enunciado": "<p>O cliente pede ao assessor que oriente como declarar os ativos e os rendimentos da conta no exterior na próxima declaração de ajuste. Qual é a conduta adequada?</p>",
+     "alternativas": {
+      "a": "Elaborar a orientação detalhada de preenchimento, uma vez que o assessor acompanha as posições e conhece os valores envolvidos.",
+      "b": "Explicar as obrigações em linhas gerais, encaminhar ao contador do cliente e fornecer a ele as informações de posição.",
+      "c": "Encaminhar ao contador sem comentar as obrigações, porque qualquer explicação sobre o tema configura consultoria tributária.",
+      "d": "Orientar que a declaração dos ativos no exterior só é exigida no ano em que houver resgate e retorno dos recursos ao Brasil."
+     },
+     "gabarito": "b",
+     "feedback": {
+      "a": "Detalhar preenchimento é consultoria tributária, e não cabe ao assessor.",
+      "c": "Explicar em linhas gerais faz parte do serviço, e calar deixa o cliente sem direção.",
+      "d": "Os ativos são informados anualmente, independentemente de resgate."
      }
     }
    ]
