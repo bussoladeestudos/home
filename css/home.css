@@ -446,3 +446,33 @@
    HTML continua no lugar, entao devolver os tres e apagar estas tres linhas
    e escolher outra posicao na trilha. */
 .marco-1,.marco-2,.marco-3{display:none}
+
+/* ══════════════════════════════════════════════════════════════════
+   SELO DE POSICIONAMENTO NO HERO (05/12/2026)
+   A linha acima do titulo deixou de ser microtexto e virou selo: fundo
+   verde claro, borda fina e corpo maior. O escopo e `.hero-copy` de
+   proposito, porque `.eyebrow` e usada em mais nove lugares da pagina e
+   nenhum deles deve virar selo.
+   A entrada e por mascara: a faixa abre da esquerda para a direita e o
+   conteudo aparece dentro dela. Tudo em CSS, sem script novo.
+   REPOUSO: a pagina nasce montada. Nada fica em opacidade zero esperando
+   animacao, entao falha de CSS ou JS desligado nao esconde conteudo.
+   ══════════════════════════════════════════════════════════════════ */
+.hero-copy .eyebrow{
+  display:inline-flex; align-items:center; gap:9px;
+  font-size:12.5px; font-weight:800; letter-spacing:.11em; line-height:1.35;
+  color:#15573A; background:#E2F1E7; border:1px solid #C6E3D2;
+  border-radius:999px; padding:8px 16px; margin-bottom:22px;
+  align-self:flex-start;
+  animation:seloAbre .7s cubic-bezier(.65,0,.35,1) .35s backwards;
+}
+.hero-copy .eyebrow .status-dot{ margin:0 }
+.hero-copy .eyebrow > *{ animation:seloEntra .4s ease-out .75s backwards }
+@keyframes seloAbre{
+  from{ clip-path:inset(0 100% 0 0) }
+  to{ clip-path:inset(0 0 0 0) }
+}
+@keyframes seloEntra{ from{ opacity:0 } to{ opacity:1 } }
+@media (prefers-reduced-motion: reduce){
+  .hero-copy .eyebrow, .hero-copy .eyebrow > *{ animation:none }
+}
