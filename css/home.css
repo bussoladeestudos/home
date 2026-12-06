@@ -503,3 +503,32 @@
   .metodo-cta .button{width:100%;max-width:340px;min-height:52px;font-size:15px}
   .metodo-cta p{font-size:12.5px;max-width:none}
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   CORAL VIVO #FF5E3A COMO COR DE ACAO (06/12/2026)
+   O dono trouxe uma referencia 60/30/10: verde salvia de base, verde
+   floresta de apoio e coral de destaque. Nenhum verde da casa muda aqui;
+   o coral so ocupa lugares que antes eram verdes de acao ou cinzas.
+   A regra que o desenho seguiu: o coral vivo nao carrega letra pequena.
+   Sobre os fundos claros ele da entre 2,74 e 3,04 para 1, abaixo dos 4,5
+   que a WCAG pede. Entao ele entra como FORMA (botao cheio, traco, numero
+   grande, regua, ponto) e, quando precisa ser letra, usa o #C2360F, o mesmo
+   coral um degrau mais fundo, que da 5,1 para 1.
+   Os botoes da demonstracao ficam de fora: eles nao levam para a compra, e
+   dois coral lado a lado no hero tiravam a forca do que importa.
+   ══════════════════════════════════════════════════════════════════ */
+.primary:not(.demo-action){background:#FF5E3A;color:#2B1409;box-shadow:0 4px 12px rgba(255,94,58,.22)}
+.primary:not(.demo-action):hover{background:#F04E28}
+.closing .button.light{background:#FF5E3A;color:#2B1409}
+.status-dot{background:#FF5E3A}
+.step-num{color:#FF5E3A}
+.replan{border-left-color:#FF5E3A}
+.value-list article>span{color:#C2360F;font-weight:700}
+.demo-tabs button[aria-pressed=true]{border-color:#FF5E3A}
+/* So no computador: no celular o visto e um circulo cheio, e pintar o
+   simbolo de coral dentro do verde ficava sujo. */
+@media(min-width:761px){.hero-points span:before{color:#C2360F}}
+/* O traco coral embaixo da frase, no lugar de pintar a letra. */
+h1 em{position:relative;display:inline-block}
+h1 em::after{content:"";position:absolute;left:.03em;right:.03em;bottom:.04em;
+  height:.085em;background:#FF5E3A;border-radius:99px}
