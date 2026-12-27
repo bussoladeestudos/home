@@ -165,10 +165,10 @@ body { font-family:'Hanken Grotesk',sans-serif; background:var(--gray-50); color
 
 /* DIA CARDS */
 @keyframes pulseCard {
-  0%   { outline:2px solid rgba(59,130,246,0); outline-offset:0px; transform:scale(1); }
-  30%  { outline:3px solid rgba(59,130,246,.7); outline-offset:3px; transform:scale(1.022); }
-  65%  { outline:3px solid rgba(59,130,246,.3); outline-offset:5px; transform:scale(1.01); }
-  100% { outline:2px solid rgba(59,130,246,0); outline-offset:8px; transform:scale(1); }
+  0%   { outline:2px solid rgba(28,122,75,0); outline-offset:0px; transform:scale(1); }
+  30%  { outline:3px solid rgba(28,122,75,.7); outline-offset:3px; transform:scale(1.022); }
+  65%  { outline:3px solid rgba(28,122,75,.3); outline-offset:5px; transform:scale(1.01); }
+  100% { outline:2px solid rgba(28,122,75,0); outline-offset:8px; transform:scale(1); }
 }
 .card-pulse { animation:pulseCard 1.4s cubic-bezier(.4,0,.2,1) forwards; }
 .dfc-toggle-icon { font-size:.85rem; color:var(--blue); cursor:pointer; padding:2px 5px; user-select:none; }
@@ -2254,7 +2254,7 @@ button.cr-cel{ cursor:pointer }
   .cr :is(.cr-link,.cr-metodo-btn):hover{ text-decoration:underline; text-underline-offset:3px }
   .cr-periodo button:hover{ background:var(--gray-100) } button.cr-cel:hover{ border-color:#1C7A4B } .cr .view-btn:not(.active):hover{ background:var(--white) }
 }
-@media (max-width:1100px){ .cr-semana{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:1180px){ .cr-semana{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
 @media (max-width:768px){
   .cr-tit{ font-size:1.35rem } .cr-topo{ margin-bottom:8px }
   .cr-hoje{ padding:0 12px } .cr .view-btn{ flex:none; padding:0 12px; min-height:36px; font-size:.84rem }
@@ -2304,3 +2304,116 @@ button.cr-cel{ cursor:pointer }
   .cr-conta{ width:100%; text-align:center; margin-top:-2px } .cr-conta.completa span{ justify-content:center }
   .cr-notas textarea{ font-size:1rem; min-height:calc(var(--pauta)*6) }
 }
+
+/* === PESO VISUAL DO DASHBOARD E DO CRONOGRAMA (27/12/2026) ===
+   O dono achou as duas telas "branco demais, muito basico". Faltava hierarquia,
+   nao cor: todo cartao pesava igual. Esta camada vem depois das regras .ds-* e
+   .cr-* de proposito e muda so fundo, tamanho e espaco. */
+/* Uma peca forte por tela, em verde fundo. O resto fica claro, mas cada area
+   tem o seu fundo: branco para o que se le, menta para o que resume. */
+.ds-head h2{ font-size:1.3rem; letter-spacing:-.01em }
+.ds-card{ border-radius:18px; padding:22px 26px; margin-bottom:16px }
+.ds-barra{ height:10px; background:var(--g-100) }
+
+/* Bussola: a peca forte do Dashboard */
+.ds-card.ds-rumo{ background:#173E2C; border-color:#173E2C; border-radius:22px; padding:28px 32px; gap:22px 34px; grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr); overflow:hidden }
+.ds-rumo .bz-svg{ width:156px; height:156px }
+.ds-rumo .bz-aro{ stroke:var(--g-600); stroke-width:5 } .ds-rumo .bz-card{ fill:#6B6155 } .ds-rumo .bz-card.bz-n{ fill:#173E2C }
+.ds-rumo-tit{ font-size:2rem; color:#fff } .ds-rumo-frase{ font-size:1rem; color:var(--g-100); margin:6px 0 18px }
+.ds-rumo .ds-btn{ background:#E5F4B5; border-color:#E5F4B5; color:#173E2C; min-height:44px; padding:8px 20px }
+.ds-rumo .ds-link{ color:#E5F4B5 }
+.ds-nums{ border-left:0; gap:0 18px; grid-template-columns:1.15fr 1.1fr .85fr; align-items:stretch }
+.ds-num{ align-self:stretch !important }
+.ds-num,.ds-num:first-child{ padding:6px 0 6px 20px; border-left:1px solid var(--g-600); align-self:center }
+.ds-num dt{ color:var(--g-200); white-space:nowrap } .ds-num .v{ font-size:1.7rem; color:#E5F4B5; white-space:nowrap } .ds-num .v small,.ds-num .s{ color:var(--g-100) } .ds-num .v.txt{ font-size:1.2rem; line-height:1.85 }
+.ds-rumo .ds-barra{ height:6px; background:var(--g-600) } .ds-rumo .ds-barra > i{ background:#E5F4B5 }
+.ds-aviso{ margin:0 -32px -28px; padding:12px 32px; background:var(--g-900); border-top:0; color:var(--g-100) } .ds-aviso b{ color:#fff }
+
+/* Vazio que convida, em vez de cartao em branco */
+.ds-card > .ds-vazio,.ds-card.ds-vazio{ background:var(--menta); border-radius:14px; padding:16px 20px } .ds-card.ds-vazio{ border-color:var(--menta-borda); border-radius:18px }
+.ds-vazio p{ color:#173E2C }
+.ds-chips{ background:var(--menta); border-radius:99px; padding:3px }
+.ds-dias{ border-left:0; background:var(--menta-fundo); border-radius:14px; padding:16px 20px }
+
+/* Materias: o peso na prova abre a linha, porque e ele que ordena a lista */
+.ds-mat{ grid-template-columns:64px minmax(0,1fr) minmax(0,1.25fr) 92px; gap:4px 20px; padding:14px 0 }
+.ds-mat.novo{ grid-template-columns:64px minmax(0,1fr) auto }
+.ds-peso{ display:flex; flex-direction:column; align-items:center; justify-content:center; height:52px; border-radius:12px; background:var(--menta); color:#173E2C; line-height:1.15 }
+.ds-peso b{ font-family:'Bricolage Grotesque',sans-serif; font-size:1.15rem; font-weight:700 } .ds-peso span{ font-size:.75rem; color:#43534B }
+.ds-mat h3{ font-size:1rem } .ds-mat:has(.ds-peso.pri){ grid-template-columns:80px minmax(0,1fr) minmax(0,1.25fr) 92px } .ds-mat.novo:has(.ds-peso.pri){ grid-template-columns:80px minmax(0,1fr) auto }
+
+/* Constancia: os dias ganham casa, a sequencia ganha painel */
+.ds-cal > [data-key]{ background:var(--gray-50); color:#43534B } .ds-cal > [data-key]:is(.feito,.bonus){ background:#1C7A4B; color:#fff } .ds-cal > .falha{ background:#fff }
+.ds-cal > .futuro{ background:var(--menta) }
+.ds-lado{ border-left:0; background:var(--menta); border-radius:14px; padding:20px 24px }
+.ds-dado + .ds-dado{ border-top:1px solid var(--g-200); padding-top:16px } .ds-dado p,.ds-dado p + p{ color:#43534B }
+.ds-dado:first-child .v{ font-size:2rem; color:#1C7A4B }
+.ds-conq.tem .ds-ic,.md-pop .ds-ic.tem{ background:#173E2C; color:#E5F4B5 } .ds-degraus i.on{ background:#1C7A4B }
+.ds-ic{ width:42px; height:42px; background:var(--gray-50); box-shadow:none } .ds-ic svg{ width:20px; height:20px } .ds-conq{ grid-template-columns:42px minmax(0,1fr) }
+
+/* Cronograma: a barra da semana e a peca forte */
+.cr-nav{ flex-wrap:nowrap; background:#173E2C; border-radius:18px; padding:12px; margin-bottom:16px }
+.cr-periodo{ flex:1; justify-content:space-between; gap:12px }
+.cr-centro{ min-width:0; text-align:center } .cr-periodo h2{ font-size:1.3rem; font-weight:700; color:#fff; line-height:1.2 }
+.cr-periodo button{ min-height:46px; padding:0 18px 0 12px; background:#E5F4B5; border:0; border-radius:12px; color:#173E2C; font-size:.92rem }
+.cr-periodo button:last-child{ padding:0 12px 0 18px } .cr-periodo button svg{ color:#173E2C; width:20px; height:20px }
+.cr-periodo button:active{ transform:scale(.97) }
+.cr-conta{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:.86rem; color:var(--g-100); margin-top:5px } .cr-conta:empty{ display:none } .cr-conta.completa span:last-child{ color:#E5F4B5 }
+.cr-conta .cr-segs{ display:flex; gap:4px } .cr-segs i{ width:22px; height:6px; border-radius:99px; background:var(--g-500) } .cr-segs i.feito{ background:#E5F4B5 }
+.cr-hoje{ background:var(--g-100); border:0; min-height:42px; padding:0 18px } .cr-vista{ background:var(--g-100); border-radius:12px } .cr .view-btn{ min-height:36px; border-radius:9px } .cr .view-btn:not(.active){ color:#173E2C }
+
+/* O dia tem cabeca e corpo. A cor da cabeca diz o que e o dia. */
+.cr-semana{ gap:14px }
+.cr-dia{ border-radius:16px; overflow:hidden; border-color:var(--menta-borda) }
+.cr-dia-cab{ padding:8px 14px; background:var(--menta); min-height:46px } .cr-dia-nome{ font-size:1rem; font-weight:500 } .cr-dia-nome b{ font-size:1.15rem; margin-left:2px }
+.cr-dia-corpo{ padding:14px }
+.cr-dia.rev .cr-dia-cab,.cr-dia.marco .cr-dia-cab{ background:var(--g-200) }
+.cr-dia.feito .cr-dia-cab{ background:#1C7A4B } .cr-dia.feito :is(.cr-dia-nome,.cr-est){ color:#fff }
+.cr-dia.e-hoje{ border-color:#173E2C; box-shadow:0 0 0 1px #173E2C,0 10px 24px -10px rgba(16,46,32,.45) }
+.cr-dia.e-hoje .cr-dia-cab{ background:#173E2C } .cr-dia.e-hoje .cr-dia-nome,.cr-dia.e-hoje .cr-est{ color:#fff } .cr-dia.hoje .cr-est{ background:#E5F4B5; color:#173E2C } 
+.cr-dia.livre{ background:var(--gray-100); border-color:var(--gray-300) } .cr-dia.livre:not(.e-hoje) .cr-dia-cab,.cr-dia.fora .cr-dia-cab{ background:var(--gray-300) } .cr-dia.livre.e-hoje .cr-dia-nome{ color:#fff }
+.cr-dia.fora{ background:var(--gray-100); border-color:var(--gray-300) } .cr-dia.fora :is(.cr-dia-nome,.cr-est,p){ color:#43534B }
+.cr-dia.prova .cr-dia-cab{ background:var(--g-900) }
+.cr-tops h3{ color:#1C7A4B; font-size:.86rem; font-weight:700; margin-bottom:7px }
+.cr-num{ color:#43534B }
+.cr-tipo{ display:flex; align-items:center; gap:7px } .cr-tipo svg{ flex:none; width:17px; height:17px; fill:none; stroke:#1C7A4B; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.cr-btn{ border:0; background:var(--g-100); min-height:42px } .cr .cont-btn{ border:0; background:var(--g-100) }
+.cr-btn.forte{ background:#1C7A4B }
+.cr-prog div{ background:var(--g-100) }
+.cr-notas .cr-dia-cab{ background:none; height:46px }
+@media (hover:hover) and (pointer:fine){
+  .cr-periodo button:hover{ background:#fff; border:0 } .cr :is(.cr-btn,.cr-hoje,.cont-btn):not(.forte):hover{ background:var(--g-200) } .cr-btn.forte:hover{ background:#173E2C }
+  .ds-rumo .ds-btn:hover{ background:#fff; border-color:#fff }
+}
+@media (min-width:1181px){
+  .cr-semana:has(.aberto){ align-items:stretch }
+  .cr-dia.aberto:nth-child(-n+4){ grid-row:span 2 }
+  .cr-notas[style]{ grid-column:span var(--vao) }
+}
+/* mes */
+.cr-leg .hoje{ background:#173E2C; box-shadow:none }
+.cr-mes{ gap:7px } .cr-cel{ border-color:var(--menta-borda) } .cr-cel:is(.livre){ background:var(--gray-100); border-color:transparent } .cr-cel.feito{ background:var(--menta); border-color:var(--menta-borda) }
+.cr-cel.e-hoje{ border-color:#173E2C; box-shadow:0 0 0 1px #173E2C } .cr-cel.e-hoje b{ outline:0; background:#173E2C; color:#fff }
+
+@media (max-width:1239px){
+  .ds-nums{ grid-column:1 / -1 }
+  .ds-card.ds-rumo{ grid-template-columns:auto minmax(0,1fr) } .ds-nums{ border-top:0; padding-top:0 } .ds-num:first-child{ border-left:0; padding-left:0 } .ds-nums{ border-top:1px solid var(--g-600); padding-top:16px }
+}
+@media (max-width:768px){
+  .ds-card{ padding:18px 16px } .ds-head h2{ font-size:1.2rem }
+  .ds-card.ds-rumo{ padding:20px 16px 16px; gap:16px } .ds-rumo .bz-svg{ width:104px; height:104px }
+  .ds-rumo-tit{ font-size:1.6rem } .ds-rumo-frase{ font-size:.95rem; margin-bottom:0 }
+  .ds-nums{ gap:0 12px; grid-template-columns:1.25fr 1.15fr .9fr } .ds-num{ padding:0 0 0 12px } .ds-num:first-child{ padding:0 } .ds-num .v{ font-size:1.35rem } .ds-num .v.txt{ font-size:1rem; line-height:1.75 }
+  .ds-aviso{ margin:0 -16px -16px; padding:10px 16px }
+  .ds-dias,.ds-lado{ border-top:0; padding:16px }
+  .ds-mat:has(.ds-peso.pri),.ds-mat.novo:has(.ds-peso.pri){ grid-template-columns:76px minmax(0,1fr) auto }
+  .ds-mat,.ds-mat.novo{ grid-template-columns:56px minmax(0,1fr) auto; gap:10px 12px } .ds-mat-l{ grid-column:1 / -1; grid-row:2 }
+  .cr-nav{ border-radius:16px 16px 0 0; margin:0; padding:12px 12px 8px } .cr-centro{ flex:1 } .cr-periodo h2{ font-size:1.12rem }
+  .cr-periodo button{ width:48px; min-height:46px; padding:0 } .cr-periodo button:last-child{ padding:0 }
+  .cr-conta{ margin-top:4px; font-size:.84rem } .cr-segs i{ width:12px }
+  .cr-faixa{ background:#173E2C; border-radius:0 0 16px 16px; padding:2px 8px 12px; margin-bottom:14px } .cr-faixa-dia{ color:var(--g-100) }
+  .cr-faixa-dia b{ color:#fff; background:var(--g-700); width:36px; height:34px } .cr-faixa-dia.feito b{ background:#E5F4B5; color:#173E2C } .cr-faixa-dia.e-hoje b{ outline:2px solid #fff; outline-offset:1px }
+  #viewMes .cr-nav{ border-radius:16px; margin-bottom:14px }
+  .cr-cel,.cr-cel:is(.feito,.livre,.e-hoje){ background:none; border-color:transparent } .cr-cel.e-hoje{ box-shadow:none }
+}
+@media (max-width:359px){ .ds-nums{ gap:0 8px } .ds-num{ padding-left:8px } .ds-num .v{ font-size:1.1rem } .ds-num .v.txt{ font-size:.86rem } .ds-num dt{ font-size:.75rem; white-space:normal } .cr-centro h2{ font-size:1rem } .cr-segs{ display:none !important } }
