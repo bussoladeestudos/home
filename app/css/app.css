@@ -2684,3 +2684,57 @@ body.dash-pc.rail-aberto .nav-mais-seta { opacity:.45; }
 .qst-aba.on .qst-badge { box-shadow:0 0 0 2px rgba(255,255,255,.35); }
 @media (max-width:560px) { .qst-abas { gap:4px } .qst-aba { padding:9px 12px; font-size:.86rem } }
 @media (prefers-reduced-motion: reduce) { .qst-aba { transition:none } }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   TELA HOJE: APOIO PRIMEIRO, LISTA EQUILIBRADA (27/12/2026)
+   O dono abriu o app depois da mudanca de abertura e apontou dois
+   problemas: o Coach estava escondido abaixo da dobra e a tela listava
+   sem hierarquia nenhuma. A primeira tentativa de correcao errou para o
+   outro lado, inflando um topico num cartao com botao de 50px.
+   O que ficou:
+   1. o Coach abre a tela, como faixa, com o traco coral da marca;
+   2. os topicos do dia sao uma lista equilibrada, uma linha cada, com
+      materia, tempo, titulo, botao no tamanho padrao e estrelas a vista;
+   3. a contagem vive num lugar so, no numero antes da materia;
+   4. a barra de progresso espera existir progresso.
+   ══════════════════════════════════════════════════════════════════ */
+.hj-coachtopo { display:flex; gap:13px; align-items:flex-start; background:var(--white);
+  border:1px solid var(--gray-200); border-left:4px solid #FF5E3A; border-radius:14px;
+  padding:15px 18px; margin:18px 0 20px; }
+.hj-coachtopo .tag { font-size:.64rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+  color:#C2360F; white-space:nowrap; padding-top:3px; }
+.hj-coachtopo .txt { margin:0; font-size:.95rem; line-height:1.55; color:var(--gray-700); }
+.hj-coachtopo .txt strong { color:var(--navy); }
+
+.hj-lista { display:flex; flex-direction:column; }
+.hj-item { padding:16px 0; border-top:1px solid var(--gray-100); }
+.hj-item:first-child { border-top:0; padding-top:4px; }
+.hj-item-topo { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:5px; }
+.hj-item-mat { font-size:.78rem; color:var(--gray-600); }
+.hj-item-tempo { font-size:.74rem; color:var(--gray-400); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.hj-item-tit { font-family:'Bricolage Grotesque',sans-serif; font-size:1.02rem; font-weight:700;
+  line-height:1.3; letter-spacing:-.01em; color:var(--navy); margin:0 0 10px; }
+/* Botao e estrelas na mesma linha: e o que equilibra a altura de cada item. */
+.hj-item-pe { display:flex; align-items:center; gap:14px 18px; flex-wrap:wrap; }
+.hj-item-pe .cont-acao { margin-top:0; }
+.hj-item-conf { display:flex; align-items:center; gap:8px; }
+.hj-item-conf-lbl { font-size:.76rem; color:var(--gray-500); }
+.hj-item-estrelas { display:inline-flex; gap:2px; }
+.hj-item-estrelas button { background:none; border:0; font-size:1.15rem; line-height:1;
+  color:var(--gray-300); cursor:pointer; padding:1px 2px; transition:color .15s; }
+.hj-item-estrelas button.on { color:#E8943A; }
+/* Hierarquia discreta: o proximo ganha um fio coral, os ja avaliados
+   recuam um pouco. Nada que mude o tamanho de ninguem. */
+.hj-item.prox { border-left:3px solid #FF5E3A; padding-left:13px; margin-left:-16px; }
+.hj-item.feito .hj-item-tit { color:var(--gray-700); }
+
+.hj-prep-vazio { font-size:.82rem; color:var(--gray-600); line-height:1.5; margin-top:8px; }
+
+@media (max-width:760px) {
+  .hj-coachtopo { padding:13px 15px; gap:10px; flex-direction:column; margin:14px 0 16px; }
+  .hj-coachtopo .tag { padding-top:0; }
+  .hj-item-pe { gap:10px 14px; }
+  .hj-item-tit { font-size:.98rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hj-item-estrelas button { transition:none; } }
