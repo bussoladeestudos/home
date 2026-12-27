@@ -12,7 +12,7 @@ test('a sessão traz uma questão de cada tópico planejado do bloco',()=>{const
 test('não gera revisão futura nem revisão sem banco',()=>{for(const modo of ['futura','vazia']){const h=setup();if(modo==='futura')h.bloco.isFutura=true;if(modo==='vazia')h.c.listarQuestoes=()=>[];h.run('revIniciarQuestoes(1)');assert.equal(h.run('_exSessao'),null);}});
 test('nota só existe após todas as respostas e não é gravada duas vezes',()=>{const h=setup();h.run('revIniciarQuestoes(1);_exSessao.respostas[_exSessao.itens[0].q.id]="a"');assert.equal(h.run('revSalvarResultado(_exSessao)'),false);h.run('_exSessao.respostas[_exSessao.itens[1].q.id]="z"');assert.equal(h.run('revSalvarResultado(_exSessao)'),true);const r=Object.values(h.c.STATE.revisoesResultados)[0];assert.equal(r.nota,'5.0');assert.equal(r.acertos,1);assert.equal(r.materias.length,2);assert.equal(h.run('revSalvarResultado(_exSessao)'),false);});
 test('resultado fica no estado da conta e separa certificação e cronograma',()=>{const h=setup();h.run('revIniciarQuestoes(1);_exSessao.itens.forEach(it=>_exSessao.respostas[it.q.id]="a");revSalvarResultado(_exSessao)');const key=Object.keys(h.c.STATE.revisoesResultados)[0];h.c.STATE.prefeitura='outra';assert.notEqual(h.run('revResultadoId(buildBlocosRevisao()[0])'),key);h.c.STATE={prefeitura:'demo',inicio:'2026-09-01',dias:{}};assert.equal(h.run('revConfiguracaoHtml(buildBlocosRevisao()[0]).includes("Último resultado")'),false);});
-test('matéria sem banco desabilita o botão e explica o motivo',()=>{const h=setup();h.c.listarQuestoes=()=>[];const html=h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])');assert.ok(html.includes('Ainda não há questões'));assert.ok(html.includes(' disabled'));});
+test('matéria sem banco não mostra botão e explica o motivo',()=>{const h=setup();h.c.listarQuestoes=()=>[];const html=h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])');assert.ok(html.includes('Ainda não há questões'));assert.ok(!html.includes('data-action="revIniciarQuestoes"'));});
 
 test('apagar histórico do período remove a nota correspondente e preserva anteriores',()=>{
  const c=vm.createContext({STATE:{questoes:{},exDias:{},revisoesResultados:{hoje:{dia:'2026-09-09'},antes:{dia:'2026-08-01'}},dias:{conteudo:true}}});
@@ -65,14 +65,15 @@ test('banco do tópico esgotado repete a questão mais antiga em vez de deixar o
  assert.equal(h.run('_exSessao.itens.map(x=>x.q.id).sort().join(",")'),'A0,B1');
 });
 
-test('a tela diz o tamanho da sessão, a regra de uma por tópico e o que fazer ao errar',()=>{
+test('a tela diz o tamanho da sessão e a regra de uma por tópico, e explica o resto no rodapé',()=>{
  const html=setup().run('revConfiguracaoHtml(buildBlocosRevisao()[0])');
+ const como=ui.match(/function renderExerciciosSection\([^]*?^}/m)[0];
  assert.ok(html.includes('<strong>2 questões</strong>'));
- assert.ok(html.includes('um dos 2 tópicos do ciclo'));
- assert.ok(html.includes('nas 2 matérias que você estudou'));
- assert.ok(html.includes('uma questão por tópico'));
- assert.ok(html.includes('volte ao conteúdo'));
- assert.ok(html.includes('Ao refazer'));
+ assert.ok(html.includes('uma de cada tópico do ciclo'));
+ assert.ok(como.includes('uma questão por tópico'));
+ assert.ok(como.includes('vale reler a aula'));
+ assert.ok(como.includes('Refazer traz questões diferentes'));
+ assert.ok(como.includes('substitui a anterior'));
  assert.ok(!html.includes('Quantas questões por tópico'));
 });
 
@@ -94,11 +95,11 @@ test('tópico repetido no bloco não vira duas entradas na sessão',()=>{
  h.run('revIniciarQuestoes(1)');assert.equal(h.run('_exSessao.itens.length'),2);
  assert.equal(h.run('_exSessao.itens.filter(x=>x.top==="Órgãos normativos").length'),1);
  assert.equal(h.run('_exSessao.itens.filter(x=>x.top==="Supervisão").length'),1);
- const html=h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])');assert.ok(html.includes('Órgãos normativos'));
+ const html=h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])');assert.ok(html.includes('<strong>2 questões</strong>'));
 });
 test('tópico sem banco é informado e não recebe questões de outro assunto',()=>{
  const h=setup();h.c.listarQuestoes=(ed,f)=>f.topicos[0].top==='a'?[{mat:'A',top:'a',q:{id:'a1',gabarito:'a'}}]:[];
- h.run('revIniciarQuestoes(1)');assert.equal(h.run('_exSessao.itens.length'),1);assert.ok(h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])').includes('(não entra na sessão)'));
+ h.run('revIniciarQuestoes(1)');assert.equal(h.run('_exSessao.itens.length'),1);assert.ok(h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])').includes('Fica de fora, por ainda não ter questão: b.'));
 });
 
 test('mini simulado é montado pelo sistema, sem escolha de quantidade',()=>{
@@ -136,7 +137,7 @@ test('simulado sem banco nenhum não inicia e explica o registro manual',()=>{
  const h=setup();h.c.STATE.prova='2026-10-01';h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.c.listarQuestoes=()=>[];
  const html=h.run('miniConfiguracaoHtml("2026-09-09")');
- assert.ok(html.includes('Ainda não há questões publicadas'));assert.ok(html.includes(' disabled'));
+ assert.ok(html.includes('Ainda não há questões publicadas'));assert.ok(html.includes('registre a nota'));assert.ok(!html.includes('data-action="miniIniciarQuestoes"'));
  h.run('miniIniciarQuestoes("2026-09-09")');
  assert.equal(h.run('_exSessao'),null);
 });
@@ -271,7 +272,7 @@ test('com resultado salvo, o botão vira Refazer e a nota fica disponível para 
  const r=Object.values(h.c.STATE.revisoesResultados)[0];
  assert.equal(r.nota,'10.0');
  const html=h.run('revConfiguracaoHtml(buildBlocosRevisao()[0])');
- assert.ok(html.includes('Refazer a revisão'));
- assert.ok(!html.includes('>Gerar revisão<'));
- assert.ok(html.includes('Último resultado'));
+ assert.ok(html.includes('Refazer com outras questões'));
+ assert.ok(!html.includes('>Começar a revisão<'));
+ assert.ok(html.includes('100% de acerto'));
 });

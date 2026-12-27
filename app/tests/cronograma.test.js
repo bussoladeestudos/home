@@ -23,7 +23,7 @@ function app(hoje,extra){
   app.ed=c.EDITAIS;
   c.STATE=Object.assign({prefeitura:"cpaAnbima",inicio:"2026-11-02",prova:"2027-03-01",horasDia:2,diasLivres:[0],dias:{},extrasPorDia:{},questoes:{},exDias:{},ordemPlano:"recomendada",semanaOffset:0,mesOffset:0},extra||{});
   vm.runInContext(motor,c);
-  vm.runInContext(ui.match(/^const _CR_NOMES=.*\n/m)[0]+ui.match(/^const _CR_VISTO=.*\n/m)[0]+'const TXT_ALERTA_CONF="";'+TELAS.map(fonte).join("")+fonte("semanaStart")+fonte("getSemanaInicio")+fonte("getTopicoDiaByDateObj"),c);
+  vm.runInContext(ui.match(/^const _CR_NOMES=.*\n/m)[0]+ui.match(/^const _CR_VISTO=.*\n/m)[0]+ui.match(/^const _CR_ICO=[\s\S]*?\};\n/m)[0]+'const TXT_ALERTA_CONF="";'+TELAS.map(fonte).join("")+fonte("semanaStart")+fonte("getSemanaInicio")+fonte("getTopicoDiaByDateObj"),c);
   const run=s=>vm.runInContext(s,c);
   return {c,el,run,semana(){ run("renderSemana()"); return el.semanaGrid.innerHTML; },
     cartao(k){ const h=this.semana(),i=h.indexOf(`id="card-${k}"`); assert.ok(i>0,"sem cartão de "+k); return h.slice(h.lastIndexOf("<section",i),h.indexOf("</section>",i)); }};
@@ -105,4 +105,31 @@ test("trocar de semana e de mês é botão com nome escrito",()=>{
 test("as anotações têm pauta na mesma altura da linha de texto",()=>{
   /* Alturas diferentes riscam a letra: foi o defeito do caderno antigo. */
   assert.match(css,/\.cr-notas textarea\{[^}]*line-height:var\(--pauta\)[^}]*var\(--pauta\) repeat-y local/);
+});
+
+/* Peso visual (27/12/2026): o dono achou a tela "branco demais" e os botoes de
+   semana sem cara de botao. O que segue foi aprovado em imagem. */
+test("os botões de semana e de mês são cheios, e o período fica entre eles",()=>{
+  const p=pagina();
+  for(const [a,meio,b] of [["Semana anterior","semanaRange","Próxima semana"],["Mês anterior","mesNome","Próximo mês"]]){
+    const i=p.indexOf(`<span>${a}</span>`),m=p.indexOf(`id="${meio}"`),f=p.indexOf(`<span>${b}</span>`);
+    assert.ok(i>0&&i<m&&m<f,a);
+  }
+  const regra=[...css.matchAll(/^\.cr-periodo button\{([^}]*)\}/gm)].pop()[1];
+  assert.match(regra,/background:#E5F4B5/); assert.doesNotMatch(regra,/background:var\(--white\)/);
+});
+test("a barra da semana mostra um traço por dia de plano, e só os feitos acesos",()=>{
+  const a=app("2026-11-05",{dias:{"2026-11-02":{percepcao:"alta",estrelas:5}}}); a.semana();
+  const t=a.el.spbSegs.innerHTML, n=a.el.spbStat.innerHTML.match(/(\d+) de (\d+)/);
+  assert.equal((t.match(/<i /g)||[]).length,+n[2]); assert.equal((t.match(/class="feito"/g)||[]).length,+n[1]); assert.equal(+n[1],1);
+});
+test("dia aberto na primeira fileira não deixa buraco: o caderno pega a sobra",()=>{
+  const vao=dias=>{ const h=app("2026-11-10",{dias}).semana().match(/cr-notas"(?: style="--vao:(\d)")?/); assert.ok(h); return h[1]?+h[1]:0; };
+  assert.equal(vao({}),0);
+  assert.equal(vao({"2026-11-10":{aberto:true}}),4);
+  assert.equal(vao({"2026-11-10":{aberto:true},"2026-11-11":{aberto:true}}),3);
+  assert.equal(vao({"2026-11-13":{aberto:true}}),0,"sexta fica na segunda fileira e só estica a fileira dela");
+});
+test("a peça forte da tela é uma só: a barra do período, em verde fundo",()=>{
+  assert.match(css,/^\.cr-nav\{[^}]*background:#173E2C/m);
 });

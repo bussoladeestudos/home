@@ -124,15 +124,8 @@ test("o bônus não entra na conta de dias previstos",()=>{
   assert.equal(depois,antes,"dia livre nunca foi previsto, e continua não sendo");
 });
 
-test("a tela do dia de descanso oferece os três caminhos",()=>{
-  const m=ui.match(/const pc=_proxConteudoDoPlano\(\);([\s\S]*?)\n  \} else if\(outro\)/);
-  assert.ok(m,"o bloco de botões do dia livre precisa existir em renderHoje");
-  const bloco=m[1];
-  assert.match(bloco,/data-page="revisoes"/,"revisões pendentes");
-  assert.match(bloco,/data-page="exercicios"|data-action="treinoDiaLivre"/,"treino de questões");
-  assert.match(bloco,/abrirProximoConteudo|abrirConteudo/,"ler o próximo conteúdo");
-});
-
+/* O que a tela Hoje mostra no dia de descanso roda de verdade em
+   hoje-plano.test.js (27/12/2026). */
 test("_proxConteudoDoPlano roda de verdade e devolve o próximo tópico publicado",()=>{
   const E=engine();
   STATE.prefeitura="gestaoPatrimonio";
@@ -166,27 +159,3 @@ test("_proxConteudoDoPlano pula o que já foi avaliado",()=>{
     "o tópico já avaliado não pode ser oferecido de novo");
 });
 
-/* A tela Hoje foi enxugada em 30/11/2026 a partir de um mockup do dono.
-   Estes testes seguram as decisões que foram tomadas ali, para ninguém
-   reintroduzir o que saiu sem saber que saiu. */
-test("a tela Hoje enxuta não traz chips, emojis nos números nem frase motivacional",()=>{
-  const m=ui.match(/function renderHoje\(\)\{[\s\S]*?\n\}\r?\n/);
-  assert.ok(m,"renderHoje não encontrada");
-  const corpo=m[0];
-  assert.doesNotMatch(corpo,/hj-chip/,"os selos do topo do cartão saíram");
-  assert.doesNotMatch(corpo,/hj-frase/,"a frase motivacional saiu");
-  assert.doesNotMatch(corpo,/sticky-note/,"o bilhete amarelo inclinado saiu");
-  assert.doesNotMatch(corpo,/hj-card-ico/,"os indicadores não têm mais ícone");
-  assert.match(corpo,/hj-emdia/,"existe o estado 'Você está em dia'");
-  assert.match(corpo,/hj-prep-num/,"existe o cartão de preparação para a prova");
-  assert.match(corpo,/hj-rodape/,"o rodapé neutro substituiu a frase");
-});
-
-test("o dia de descanso tem uma ação principal e os demais caminhos como links",()=>{
-  const m=ui.match(/const pc=_proxConteudoDoPlano\(\);([\s\S]*?)\n  \} else if\(outro\)/);
-  assert.ok(m,"bloco do dia livre não encontrado");
-  const bloco=m[1];
-  assert.equal((bloco.match(/class="hj-btn"/g)||[]).length,1,"um botão principal, e só um");
-  assert.equal((bloco.match(/class="hj-link"/g)||[]).length,3,"os outros três caminhos são links");
-  assert.match(bloco,/Continuar estudando/,"o rótulo do mockup");
-});

@@ -81,3 +81,12 @@ test("na véspera, o cartão do rumo não cobra revisão nem ritmo",()=>{
   assert.match(rumo(12),/FRASE DO RITMO/); assert.match(rumo(12),/4 revisões pendentes/);
   assert.doesNotMatch(rumo(1),/FRASE DO RITMO|revisões pendentes/);
 });
+
+test("a bússola é a peça forte da tela, e o peso da prova abre a linha da matéria",()=>{
+  assert.match(css,/^\.ds-card\.ds-rumo\{[^}]*background:#173E2C/m);
+  const f=fonte("renderMapaCalorPage"),peso=f.indexOf('class="ds-peso'),nome=f.indexOf("<h3>${esc(m.nome)}");
+  assert.ok(peso>0&&peso<nome);
+});
+test("a sequência no menu respeita o singular",()=>{
+  assert.match(ui,/streak===1\?"dia de estudo":"dias consecutivos"/);
+});

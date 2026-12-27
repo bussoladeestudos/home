@@ -100,3 +100,59 @@ test("cada aba aponta para o seu modo",()=>{
     assert.ok(new RegExp('class="qst-aba"[^>]*data-page="'+m+'"').test(bloco),
       "a aba de "+m+" nao esta ligada ao modo");
 });
+
+/* Reforma visual (27/12/2026), aprovada em imagem pelo dono. */
+const css=fs.readFileSync(path.join(raiz,"css","app.css"),"utf8").replace(/\r\n/g,"\n");
+const blocoQ=()=>html.slice(html.indexOf('id="page-questoes"'),html.indexOf("<!-- FIM: QUESTOES -->"));
+const pega=n=>{ const m=ui.replace(/\r\n/g,"\n").match(new RegExp("^function "+n+"\\((?:[^\\n]*\\}\\n|[\\s\\S]*?^\\}\\n)","m")); assert.ok(m,n); return m[0]; };
+
+test("cada aba diz o que ha dentro, e nenhuma usa emoji",()=>{
+  const b=blocoQ();
+  for(const id of ["qstSubEx","qstSubRev","qstSubSim"]) assert.ok(b.includes('id="'+id+'"'),id);
+  assert.doesNotMatch(b,/\p{Extended_Pictographic}|&#\d{4,};/u);
+});
+
+test("responder questao tira titulo e abas da tela, e sair devolve",()=>{
+  const cl=new Set(), el={classList:{toggle:(c,on)=>on?cl.add(c):cl.delete(c)}};
+  const ctx={document:{getElementById:()=>el},STATE:{pagina:"exercicios"},_exSessao:{itens:[]},_mixAberto:null};
+  const f=fnDoUi("_qstSessao",ctx);
+  f(); assert.ok(cl.has("em-sessao"));
+  ctx._exSessao=null; f(); assert.ok(!cl.has("em-sessao"));
+  ctx.STATE.pagina="simulado"; ctx._mixAberto="geral"; f(); assert.ok(cl.has("em-sessao"),"a prova da C-Pro R tambem");
+  ctx.STATE.pagina="revisoes"; ctx._exSessao={}; f(); assert.ok(!cl.has("em-sessao"),"outra aba nunca perde a navegacao");
+  assert.match(css,/\.em-sessao > \.qst-cab\{ display:none \}/);
+});
+
+test("o comentario vem junto com a correcao, e nunca antes da resposta",()=>{
+  const el={}, q={id:"q1",nivel:1,gabarito:"a",enunciado:"E",alternativas:{a:"A",b:"B"},comentario:"PORQUE SIM"};
+  const c=vm.createContext({document:{getElementById:()=>el},esc:String,_qIco:()=>"",_qstSessao(){},_exNivelLabel:()=>"Fácil",_atividadeNome:()=>"",
+    _exSessao:{itens:[{mat:"M",top:"T",q}],i:0,respostas:{}}});
+  vm.runInContext(pega("renderExercicioRun"),c);
+  vm.runInContext("renderExercicioRun()",c); assert.ok(!el.innerHTML.includes("PORQUE SIM"));
+  c._exSessao.respostas.q1="b"; vm.runInContext("renderExercicioRun()",c);
+  assert.ok(el.innerHTML.includes("PORQUE SIM")); assert.ok(el.innerHTML.includes("A resposta certa é a A"));
+});
+
+test("a atividade tem nome de gente, e nao a data do dia",()=>{
+  const c=vm.createContext({minisDoPlano:()=>[{num:2,key:"2027-02-23",rid:"c2"}]}); vm.runInContext(pega("_atividadeNome"),c);
+  assert.equal(vm.runInContext('_atividadeNome({tipo:"mini",key:"2027-02-23",num:"2027-02-23"})',c),"Mini Simulado 2");
+  assert.equal(vm.runInContext('_atividadeNome({tipo:"geral",num:"2027-05-08"})',c),"Revisão Geral");
+  assert.equal(vm.runInContext('_atividadeNome({tipo:"revisao",num:6})',c),"Revisão 6");
+});
+
+test("a linha de simulado tem um atributo style so por elemento",()=>{
+  /* O defeito antigo: dois style na mesma tag, o navegador ficava com um e o
+     texto colava na borda. */
+  const c=vm.createContext({esc:String,_qIco:()=>""}); vm.runInContext(pega("_qLinha")+pega("buildStatusCard"),c);
+  const h=vm.runInContext('buildStatusCard({id:"k",titulo:"T",sub:"S",estado:"today",bodyHtml:"B",btnLabel:"X",btnAction:"a",btnKey:"k"})',c);
+  for(const t of h.match(/<[a-z][^>]*>/g)) assert.ok((t.match(/ style=/g)||[]).length<2,t);
+  assert.ok(h.includes('id="sc-body-k"')&&h.includes('id="statuscard-k"'),"o cronograma acha o cartao por esses ids");
+});
+
+test("o laranja entra no texto das abas com contraste para ler",()=>{
+  const L=h=>{ const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+  const C=(a,b)=>{ const x=L(a),y=L(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+  const cor=n=>css.match(new RegExp("--"+n+":(#[0-9A-Fa-f]{6})"))[1];
+  assert.match(css,/\.qst-aba\{[^}]*color:#C2360F/); assert.match(css,/\.qst-aba\.on\{ background:var\(--g-900\); color:#FF5E3A \}/);
+  assert.ok(C("#C2360F",cor("menta"))>=4.5); assert.ok(C("#FF5E3A",cor("g-900"))>=4.5);
+});

@@ -55,11 +55,6 @@ test('quem pede menos movimento não recebe a animação da conclusão',()=>{
 });
 test('tópico único preserva ação existente e escapa texto',()=>{const h=setup();const html=h.run('renderTopicosHoje("dia",[{mat:"A",top:"<script>"}])');assert.ok(html.includes('&lt;script>'));assert.ok(html.includes('data-action="setStarHoje"'));});
 test('avaliação usa índice do cronograma e redesenha Hoje',()=>{const h=setup();h.run('setStarHojeTopico("dia",1,5)');assert.deepEqual(h.calls,[['dia',1,5],'render']);h.run('setStarHojeTopico("dia",9,5)');assert.equal(h.calls.length,2);});
-test('dia fechado mostra a conclusão e manda praticar, sem voltar para a primeira aula',()=>{
-  assert.match(ui,/<div class="hj-fecho-tit">Dia concluído<\/div>/);
-  assert.match(ui,/fechado\?`<button class="hj-btn" data-action="hojePraticar">Responder questões de hoje/);
-  assert.ok(!ui.includes('>Começar rotina'),'abria sempre o primeiro tópico, mesmo concluído');
-});
 test('o app inteiro chama a fonte pelo nome que existe',()=>{
   assert.doesNotMatch(css,/font-family:[^;}]*Hanken Grotesque/);
   assert.doesNotMatch(index,/Hanken[ +]Grotesque/);

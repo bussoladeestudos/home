@@ -73,6 +73,8 @@ test('reabertura no dia seguinte registra o resultado na data do prazo',()=>{
 });
 test('menu libera Revisão Geral sem cronograma e também em cronograma sem minis',()=>{
   const h=setup();
+  for(const n of ['_simLista','_qHero','_qGrupo','_dataCurta','_qIco']) vm.runInContext(ui.match(new RegExp('^function '+n+'\\((?:[^\\n]*\\}\\r?\\n|[^]*?^\\}\\r?\\n)','m'))[0],h.c);
+  vm.runInContext(ui.match(/^const _Q_ICO=[^]*?^\};/m)[0]+'const SIM_LIMITE={mini:30,geral:50};',h.c);
   vm.runInContext(ui.slice(ui.indexOf('function renderSimuladoPage(){'),ui.indexOf('function renderRevisoesPage(){')),h.c);
   h.c._diaRG=()=>'2026-09-17';h.c.minisDoPlano=()=>[];h.c._faltaParaProva=()=>7;
   h.run('renderSimuladoPage()');assert.ok(h.el.innerHTML.includes('Iniciar simulado'));

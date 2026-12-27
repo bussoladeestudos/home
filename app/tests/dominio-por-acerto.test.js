@@ -273,15 +273,14 @@ test("o aviso vira atalho: abre Exercícios nas erradas daquele tópico",()=>{
   assert.ok(/\.sab-refazer\{/.test(css),"o botão do dia 6 precisa de estilo");
 });
 
-test("quem chega por atalho vê só o tópico e cai no passo do Nível",()=>{
+test("quem chega por atalho vê só o tópico e o treino já montado",()=>{
   // antes, o atalho marcava o tópico certo e ainda assim listava os 25 da
-  // matéria, e parava no topo da tela: o aluno rolava duas telas para achar
-  // o que ainda faltava decidir
+  // matéria. Desde 27/12/2026 o treino chega pronto para começar, com o
+  // resumo no alto, então a tela fica no topo em vez de rolar até o Nível
   const c=corpo("_exChegadaPorAtalho");
   assert.ok(/_exBuscaTop=top\|\|"";/.test(c),
     "a busca nasce preenchida: é o mesmo efeito de digitar o nome na caixa");
-  assert.ok(/getElementById\("exLinhaNivel"\)/.test(c),"e a tela rola até o Nível");
-  assert.ok(/id="exLinhaNivel"/.test(ui),"a âncora precisa existir no HTML gerado");
+  assert.ok(/window\.scrollTo\(0,0\)/.test(c),"e a tela abre no topo, onde está o botão Começar");
   assert.ok(/_exChegadaPorAtalho\(temQ\?top:""\)/.test(corpo("contPraticar")),
     "tópico sem questão abre a matéria inteira e NÃO pode filtrar a busca, "+
     "senão a lista fica vazia e parece defeito");
