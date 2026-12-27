@@ -2580,20 +2580,26 @@ function _hojeProximos(max){
 /* Dias do plano que não são conteúdo, revisão nem descanso. Antes eles caíam no
    ramo de conteúdo e a tela dizia "Nenhum conteúdo novo previsto". */
 const _HJ_TIPOS={
-  mini:{heroi:"Hoje é dia de simulado",titulo:"Mini simulado",
-    sub:"São questões das três últimas revisões. Responda sem consultar o material.",botao:"Abrir o simulado",ir:"simulado"},
-  rg:{heroi:"Hoje é o ensaio da prova",titulo:"Revisão Geral",
-    sub:"Simule a prova inteira, com o tempo real e sem consultar.",botao:"Abrir a Revisão Geral",ir:"simulado"},
-  treino:{heroi:"Agora é treino até a prova",titulo:"Treino de questões",
-    sub:"Não há conteúdo novo daqui até a prova. Refaça as questões que você errou.",botao:"Responder questões",ir:"exercicios"},
-  reforco:{heroi:"Você estudou o edital inteiro",titulo:"Reforço com questões",
-    sub:"Daqui até a prova, o que mais rende é responder questões e rever os tópicos de nota baixa.",botao:"Responder questões",ir:"exercicios"},
-  prova:{heroi:"Chegou o dia",titulo:"Dia da prova",
-    sub:"Leve o documento e chegue com antecedência. Boa prova.",botao:"",ir:""}
+  mini:{titulo:"Mini simulado",frase:"Hoje é dia de simulado.",passos:[
+    {tit:"Separe cerca de uma hora",sub:"Num lugar em que ninguém interrompa."},
+    {tit:"Responda sem consultar",sub:"São questões das três últimas revisões.",botao:"Abrir o simulado",ir:"simulado",forte:true},
+    {tit:"Releia a aula do que errar",sub:"O resultado mostra cada questão comentada."}]},
+  rg:{titulo:"Revisão Geral",frase:"Hoje é o ensaio da prova.",passos:[
+    {tit:"Separe o tempo da prova inteira",sub:"Sem celular e sem material por perto."},
+    {tit:"Faça a Revisão Geral",sub:"São questões de todo o edital que você estudou.",botao:"Abrir a Revisão Geral",ir:"simulado",forte:true},
+    {tit:"Anote os tópicos em que mais errou",sub:"São eles que você treina até a prova."}]},
+  treino:{titulo:"Treino de questões",frase:"Hoje é treino.",passos:[
+    {tit:"Refaça as questões que você errou",botao:"Responder questões",ir:"exercicios"},
+    {tit:"Registre o treino de hoje",sub:"Assim o dia conta na sua sequência.",treino:true}]},
+  reforco:{titulo:"Reforço com questões",frase:"Edital concluído.",passos:[
+    {tit:"Responda questões",sub:"Comece pelas que você errou ou ainda não respondeu.",botao:"Responder questões",ir:"exercicios"},
+    {tit:"Releia a aula do que errar",sub:"Dê preferência aos tópicos de nota baixa."}]},
+  prova:{titulo:"Dia da prova",frase:"Chegou o dia.",passos:[
+    {tit:"Confira o documento e o endereço"},{tit:"Saia com folga"},{tit:"Leia cada questão até o fim"}]}
 };
 /* ── O PLANO SE AJUSTOU ──
    Quando o plano absorveu uma falta ou um adiantamento, o Coach conta em uma
-   frase (_avisoPlanoTexto). Só vira pergunta, com as saídas já calculadas,
+   frase (em renderHoje). Só vira pergunta, com as saídas já calculadas,
    quando a conta não fecha (_avisoPlanoHtml). */
 function _planoPergunta(r){ return !!r&&!!r.faltam&&!(STATE.prazoAceito>=r.faltam)&&STATE.avisoAdiado!==fmt(new Date()); }
 function _semAjuste(){ return !_vivo()||["treino","rg","prova","reforco","fora"].includes(tipoDoDia(fmt(new Date()))); }
@@ -2615,18 +2621,6 @@ function _avisoPlanoHtml(){
       <button type="button" class="hj-link" data-action="planoSaida" data-tipo="depois">Decidir depois</button>
     </section>`;
 }
-function _avisoPlanoTexto(){
-  if(_semAjuste()) return "";
-  const r=resumoDoPlano(), a=STATE.avisoPlano&&STATE.avisoPlano.k===fmt(new Date())?STATE.avisoPlano:null;
-  /* Com topico sem caber, "voce segue no caminho" seria mentira. */
-  if(!r||!a||r.faltam) return "";
-  const fim=!r.fim?"":r.auto||r.antes==null?`O conteúdo termina em <strong>${_dm(r.fim)}</strong>.`
-    :`termina o conteúdo <strong>${r.antes} ${r.antes===1?"dia":"dias"} antes da prova</strong>.`;
-  const soData=r.auto||r.antes==null;
-  return a.tipo==="novo"?`Seu cronograma agora se ajusta sozinho. O que ficou para trás voltou para a fila, e suas notas continuam aqui. ${fim?(soData?fim:"Você "+fim):""}`
-    :a.tipo==="adiantou"?`Você adiantou ${a.n===1?"1 tópico":a.n+" tópicos"}. ${fim?(soData?fim:"Agora "+fim):""}`
-    :`Plano ajustado. ${fim?(soData?fim:"Você segue no caminho: "+fim):""}`;
-}
 function planoSaida(tipo){
   const s=simularPlano({prova:STATE.prova}); if(!s) return;
   if(tipo==="depois") STATE.avisoAdiado=fmt(new Date());
@@ -2642,26 +2636,35 @@ function planoSaida(tipo){
    Antes a tela continuava pedindo estudo de um plano que já tinha acabado. */
 function _hojeCicloEncerradoHtml(dataExt,saud,primeiro,cob){
   const c=STATE.cicloEncerrado;
-  const passo=!c?`<h2>Ciclo encerrado. Como foi a prova?</h2>
-      <p>Seu plano ia até ${_dm(STATE.prova)}, com ${cob.cobertos} de ${cob.total} tópicos estudados.</p>
-      <div class="qh-acoes">
-        <button type="button" class="q-btn" data-action="cicloResultado" data-r="passei">Passei</button>
-        <button type="button" class="q-btn2" data-action="cicloResultado" data-r="nao">Ainda não foi desta vez</button>
-        <button type="button" class="q-btn2" data-action="cicloResultado" data-r="adiada">Não fiz a prova</button>
-      </div>`
-    :`<h2>${c==="passei"?"Parabéns pela aprovação!":c==="nao"?"Tudo bem. Vamos montar o próximo ciclo?":"Vamos marcar uma nova data?"}</h2>
-      <p>${c==="passei"?"Se quiser seguir para outra certificação, é só montar um plano novo.":`Os ${cob.cobertos} tópicos que você já estudou continuam contando. O plano novo parte daí.`}</p>
-      <div class="qh-acoes">
-        <button type="button" class="q-btn" data-action="abrirConfiguracao">Montar o próximo ciclo</button>
-        <button type="button" class="q-btn2" data-action="navTo" data-page="exercicios">Só treinar questões por enquanto</button>
-      </div>`;
-  return `<div class="hj-wrap"><section class="qh hj-heroi"><div class="qh-txt"><p class="hj-data">${dataExt}. ${saud}, ${esc(primeiro)}.</p>${passo}</div>
-    <div class="qh-lado"><p class="qh-num passou"><b>${cob.pct}%</b> do edital</p><p>${cob.cobertos} de ${cob.total} tópicos estudados</p></div></section></div>`;
+  const B=(t,at,sec)=>`<button type="button" class="${sec?"hj-btn3":"ex-btn"}" ${at}>${t}</button>`, res=(r,t)=>B(t,`data-action="cicloResultado" data-r="${r}"`,r!=="passei");
+  const tit=!c?"Como foi a prova?":c==="passei"?"Parabéns pela aprovação!":c==="nao"?"Vamos montar o próximo ciclo?":"Vamos marcar uma nova data?";
+  const fala=!c?`Seu plano ia até ${_dm(STATE.prova)}, e você estudou ${cob.cobertos} de ${cob.total} tópicos. Conte como foi para eu saber o próximo passo.`
+    :c==="passei"?"Seu esforço deu resultado. Se quiser seguir para outra certificação, é só montar um plano novo.":`Os ${cob.cobertos} tópicos que você já estudou continuam contando. O plano novo parte daí.`;
+  const nome=(STATE.nome||"").trim()?", "+esc(primeiro):"";
+  return `<div class="hj-wrap"><header class="hj-topo"><p class="hj-data">${dataExt}</p><h1><span>${saud}${nome}. <span>${tit}</span></span></h1></header>
+    <div class="hj-cols uma"><div class="hj-main">${_hjCoach(fala)}<section class="qc hj-dia"><h2>${c?"Próximo passo":"Conte o resultado"}</h2>
+      <div class="hj-acoes">${c?B("Montar o próximo ciclo",'data-action="abrirConfiguracao"')+B("Só treinar questões por enquanto",'data-action="navTo" data-page="exercicios"',1)
+        :res("passei","Passei")+res("nao","Ainda não foi desta vez")+res("adiada","Não fiz a prova")}</div></section></div></div></div>`;
 }
 function cicloResultado(r){
   STATE.cicloEncerrado=r;
   (STATE.ciclos=STATE.ciclos||[]).push({prefeitura:STATE.prefeitura,prova:STATE.prova,resultado:r,em:fmt(new Date())});
   save(); renderHoje();
+}
+/* O simbolo do app, o mesmo do menu: diz que quem fala e o sistema. */
+const _HJ_BUSSOLA='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 5.5-5.5 2.3 2.3-5.5z"/></svg>';
+function _hjCoach(txt,analise){
+  return `<section class="hj-coach" aria-label="Recado do Coach"><span class="hj-coach-ico" aria-hidden="true">${_HJ_BUSSOLA}</span>
+        <div><h2>Coach <small>assistente da Bússola</small></h2><p>${txt}</p>${analise?`<button type="button" class="q-link" data-action="abrirDe" data-page="coach">Ver minha análise completa</button>`:""}</div></section>`;
+}
+/* Passos do dia na forma da trilha de topicos. O passo da vez e o primeiro por
+   fazer; o botao verde pode morar adiante quando ele e so preparo. */
+function _hjPassos(l,semVez){
+  const vez=l.findIndex(s=>!s.feito);
+  return `<div class="hj-lista">${l.map((s,i)=>`<article class="hj-item${i===vez&&!semVez?" prox":""}${s.feito?" feito":""}${s.forte?" forte":""}">
+      <span class="hj-marca" aria-hidden="true">${s.feito?_HJ_VISTO:i+1}</span><div>
+        <div class="hj-item-topo"><h3 class="hj-item-tit">${s.tit}</h3>${s.meta?`<span class="hj-item-tempo">${s.meta}</span>`:""}</div>
+        ${s.sub?`<p class="hj-item-sub">${s.sub}</p>`:""}${s.pe?`<div class="hj-item-pe">${s.pe}</div>`:""}</div></article>`).join("")}</div>`;
 }
 function renderHoje(){
   const hojeKey=fmt(new Date());
@@ -2709,95 +2712,100 @@ function renderHoje(){
   /* Dia de conteudo fechado: o Coach nao pode seguir pedindo para fechar. */
   const fechado=nTopicos>0&&concl;
 
-  const ritmo=calcRitmo();
-  /* O Coach fala uma vez, dentro da peca forte. Em dia de atividade ele diz o
-     que fazer: "feche o dia" no dia da prova era conselho fora de hora. */
-  const multiplo=nTopicos>1, ns=nTopicos>1?Object.values(est.estrelasList||{}).filter(Boolean):[estrelas].filter(Boolean);
+  const plano=resumoDoPlano(), px=_hojeProximos(4), amanha=px[0]&&px[0].nome==="Amanhã"?px[0]:null;
+  const multiplo=nTopicos>1, ns=multiplo?Object.values(est.estrelasList||{}).filter(Boolean):[estrelas].filter(Boolean);
   const med=ns.length?(ns.reduce((a,x)=>a+x,0)/ns.length).toFixed(1).replace(".",",").replace(",0",""):"";
+  const nTop=n=>n===1?"1 tópico":n+" tópicos", nDias=n=>n===1?"1 dia":n+" dias";
+  const nome=(STATE.nome||"").trim()?", "+esc(primeiro):"";
+  const seg=(fechado||livre||isDia1)?_proxConteudoDoPlano():null;
+  const comecou=cob.cobertos>0, folga=plano&&!plano.auto&&!plano.faltam&&plano.antes>0?plano.antes:0;
+  const pergunta=isDia1?"":_avisoPlanoHtml(), aviso=STATE.avisoPlano&&STATE.avisoPlano.k===hojeKey&&!_semAjuste()?STATE.avisoPlano:null;
+
+  /* ── O COACH ── fala como quem acompanha o plano: diz onde o aluno está e o
+     que fazer agora. Cada situacao tem um texto; nenhum contradiz o caminho. */
+  const depois=amanha?(amanha.livre?" Amanhã é seu descanso.":` Amanhã: ${esc(amanha.tit)}${amanha.sub?", "+amanha.sub:""}.`):"";
   let coach;
-  if(isDia1) coach=`Leia o edital e a análise da banca, e defina a sua rotina de <strong>${fmtHoras(STATE.horasDia)} por dia</strong>. Depois me diga se o plano ficou claro.${hojeKey<STATE.inicio?` O conteúdo começa em ${_dm(STATE.inicio)}.`:""}`;
-  else if(livre) coach=est.bonusLivre?"Você estudou mesmo no dia de descanso. Contou como bônus e adiantou o plano.":"Nada obrigatório por aqui. Se quiser estudar, o que você fizer adianta o plano.";
-  else if(concl&&!fechado) coach="Você concluiu o que estava previsto para hoje. Por hoje é só.";
-  else if(pos===5) coach="No Retorno Técnico você relê os tópicos em que teve menos confiança e atualiza a nota de cada um.";
-  else if(pos===6) coach="Uma questão de cada tópico que você estudou no ciclo. Tente lembrar antes de reler.";
-  else if(outro) coach=outro.sub;
-  else if(fechado) coach=`${nTopicos===1?"1 tópico estudado":nTopicos+" tópicos estudados"}${med?`, confiança ${multiplo?"média ":""}${med} de 5`:""}. Questões agora ajudam a fixar.`;
-  else if(!nTopicos) coach="Nenhum tópico no plano para hoje. Os próximos dias estão logo abaixo.";
-  else if(confMedia===null) coach="Leia a aula, responda as questões e diga com as estrelas o quanto você confia no que aprendeu.";
-  else if(ritmo.emoji==="🟢") coach=`Você está <strong>em dia</strong>, com ${confMedia}% de confiança média. Aproveite o embalo e feche o dia.`;
-  else if(ritmo.emoji==="🟡") coach="Seu ritmo está moderado. Feche o dia de hoje e marque a sua confiança.";
-  else coach="O prazo está curto para o edital inteiro. Feche o dia de hoje e, com calma, escolha como seguir.";
-  /* "Plano ajustado" e recado do Coach, e nao mais uma tarja entre ele e a trilha. */
-  const pergunta=isDia1?"":_avisoPlanoHtml(), ajuste=isDia1||fechado?"":_avisoPlanoTexto();
-  if(ajuste&&(nTopicos||livre)) coach=ajuste;
-  const titHeroi=fechado?"Dia concluído":isDia1?"Seu plano está pronto":livre?"Hoje é dia de descanso"
-    :pos===5?"Hoje é dia de rever":pos===6?"Hoje é dia de questões":outro?outro.heroi:`${saud}, ${esc(primeiro)}.`;
-  const comNome=titHeroi.startsWith(saud);
+  if(isDia1&&!concl) coach=`Oi${nome}. Eu acompanho o seu ritmo e digo o que fazer a cada dia. Seu plano está montado: ${nTop(cob.total)}, ${fmtHoras(STATE.horasDia)} por dia. Antes da primeira aula, veja o que a banca mais cobra.${hojeKey<STATE.inicio?` O início está marcado para ${_dm(STATE.inicio)}, mas dá para começar hoje.`:""}`;
+  else if(isDia1&&estrelas<=2) coach="Você marcou que o plano ainda não ficou claro. Releia a análise do edital com calma. Se preferir, comece pela primeira aula: o caminho fica mais claro andando.";
+  else if(isDia1) coach=comecou?`Primeiro tópico concluído. Ele já saiu da fila e adiantou o seu plano.${depois}`
+    :`Tudo certo com o plano. ${amanha&&amanha.livre?"Amanhã é seu descanso, então aproveite hoje":"Aproveite"} para começar pela primeira aula. O que você fizer agora já adianta os próximos dias.`;
+  else if(livre) coach=est.bonusLivre?`Você estudou no dia de descanso, e isso adiantou o plano.${depois}`:`Hoje não tem tarefa. Descansar também faz parte do plano.${depois}`;
+  else if(tipo==="prova") coach=`${cob.pct>=50?`Você estudou ${cob.cobertos} dos ${cob.total} tópicos para chegar até aqui. `:""}Agora é ler cada questão até o fim e confiar no que treinou. Boa prova.`;
+  else if(concl&&!fechado) coach=`Tudo o que estava previsto para hoje está feito.${depois}`;
+  else if(pos===5) coach="Hoje não tem matéria nova. Separei os tópicos em que você marcou menos confiança: releia a aula e dê uma nota nova a cada um. É assim que eu sei o que já firmou.";
+  else if(pos===6) coach="Hoje você testa o que estudou no ciclo. Tente responder de memória. Errar aqui mostra o que rever antes da prova.";
+  else if(tipo==="mini") coach="O simulado junta as três últimas revisões. Serve para ver o que ficou na memória, então responda sem consultar o material.";
+  else if(tipo==="rg") coach=`Falta pouco: ${nDias(dias)} para a prova. Faça o ensaio nas mesmas condições do dia, com o tempo contado e sem consulta.`;
+  else if(tipo==="treino") coach="Não há mais conteúdo novo. Até a prova, o que mais rende é refazer as questões que você errou.";
+  else if(tipo==="reforco") coach="Você estudou o edital inteiro. Até a prova, responda questões e volte aos tópicos de nota mais baixa.";
+  else if(fechado) coach=`${nTopicos===1?"O tópico de hoje está feito":`Os ${nTopicos} tópicos de hoje estão feitos`}${med?`, com confiança ${multiplo?"média ":""}${med} de 5`:""}.${depois}`;
+  else if(!nTopicos) coach="Não há tópico previsto para hoje. Os próximos dias estão nesta página.";
+  else if(plano&&plano.faltam) coach=pergunta?`No ritmo atual, ${nTop(plano.faltam)} ${plano.faltam===1?"fica":"ficam"} de fora até a prova. Escolha abaixo como resolver. O estudo de hoje vale em qualquer opção.`
+    :`O prazo está curto, e ${nTop(plano.faltam)} ${plano.faltam===1?"ficou":"ficaram"} para o fim da fila. Comece pelo primeiro de hoje.`;
+  else if(aviso&&aviso.tipo==="adiantou") coach=`Você adiantou ${nTop(aviso.n)}${folga?` e agora termina o conteúdo ${nDias(folga)} antes da prova`:""}. Siga no mesmo passo.`;
+  else if(aviso&&aviso.tipo==="novo") coach="Seu cronograma agora se ajusta sozinho. O que ficou para trás voltou para a fila, e suas notas continuam aqui.";
+  else if(aviso) coach=`O que ficou para trás já voltou para o plano. Nada se perdeu${folga?`: você ainda termina o conteúdo ${nDias(folga)} antes da prova`:""}. Recomece pelo primeiro tópico.`;
+  else if(!comecou||confMedia===null) coach="Hoje começa o conteúdo. A nota de confiança que você der no fim de cada tópico me diz o que trazer de volta para revisão.";
+  else if(folga) coach=`Você está em dia. Neste ritmo, termina o conteúdo ${nDias(folga)} antes da prova. Se hoje só der para um tópico, faça o primeiro: o plano se ajusta.`;
+  else coach="Você está em dia. Se hoje só der para um tópico, faça o primeiro: o plano se ajusta.";
 
-  /* Um botao forte por tela. Em dia de conteudo ele mora na trilha, no topico
-     da vez; nos outros dias, aqui. */
-  const B=(txt,at,sec)=>`<button type="button" class="${sec?"q-btn2":"q-btn"}" ${at}>${txt}</button>`;
+  const titulo=fechado||concl&&!isDia1&&!livre?`Dia concluído${nome}.`:`${saud}${nome}. `+(isDia1?(concl?"Vamos à primeira aula?":"Seu plano está pronto."):livre?"Hoje é descanso."
+    :nTopicos?`Hoje ${nTopicos===1?"é 1 tópico":"são "+nTopicos+" tópicos"}.`:pos===5?"Hoje é dia de rever.":pos===6?"Hoje é dia de revisão.":outro?outro.frase:"");
+  const tituloFinal=isDia1&&concl&&comecou?`${saud}${nome}. Você já começou.`:titulo;
+
+  /* ── O CAMINHO ── todo dia tem passos na mesma forma. A ordem e a do estudo,
+     e o botao forte mora no passo da vez. */
   const nav=pg=>`data-action="navTo" data-page="${pg}"`, aula=t=>`data-action="abrirConteudo" data-mat="${esc(t.mat)}" data-top="${esc(t.top)}"`;
-  const seg=(fechado||livre||isDia1&&concl)?_proxConteudoDoPlano():null;
-  let acoes="";
-  if(isDia1) acoes=concl&&seg?B("Começar o primeiro tópico",aula(seg))+B("Rever a análise do edital",nav("edital"),1):B("Abrir a análise do edital",nav("edital"));
-  else if(fechado) acoes=B("Responder questões de hoje",'data-action="hojePraticar"')+(seg?B("Adiantar o próximo tópico",aula(seg),1):"");
-  else if(livre) acoes="";
-  else if(pos===5) acoes=B("Abrir o Retorno Técnico",'data-action="irParaHojeCronograma"');
-  else if(pos===6) acoes=B(concl?"Ver as revisões":"Fazer a revisão",nav("revisoes"));
-  else if(outro&&outro.botao) acoes=B(outro.botao,outro.ir==="simulado"?`data-action="irParaSimulados" data-key="${hojeKey}"`:nav(outro.ir))
-    +(tipo==="treino"&&!concl?B("Registrar treino",`data-action="marcarTreinoFeito" data-key="${hojeKey}"`,1):"");
-
-  /* A direita da peca forte: o dia em numero quando ha topicos, a prova nos
-     outros. No dia da prova nao ha numero que ajude. */
-  const linhaProva=dias===null||dias<=0?"":`<p>${dias} ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p>`;
-  const linhaSeq=streak>1?`<p>${streak} dias seguidos</p>`:"";
-  const lado=nTopicos?`<p class="qh-num${fechado?" passou":""}"><b>${nFeitos}</b> de ${nTopicos} ${nTopicos===1?"tópico":"tópicos"} hoje</p>
-      <div class="cr-segs">${Array.from({length:nTopicos},(_,i)=>`<i class="${(multiplo?(est.estrelasList||{})[i]:est.percepcao)?"feito":""}"></i>`).join("")}</div><div class="hj-linhas">${linhaProva}${linhaSeq}</div>`
-    :dias>0?`<p class="qh-num"><b>${dias}</b> ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p>
-      ${cob.pct?`<div class="qf-regua" role="img" aria-label="${cob.pct}% do edital estudado"><i style="width:${cob.pct}%"></i></div>`:""}<div class="hj-linhas">${cob.pct?`<p>${cob.pct}% do edital estudado</p>`:""}${linhaSeq}</div>`:"";
-
-  const starsRow=isDia1?`<section class="qc hj-clareza"><h2>${concl?"Sua clareza sobre o plano":"O plano ficou claro?"}</h2>
-      <div class="hj-stars-row">${[1,2,3,4,5].map(n=>`<button type="button" data-action="setStarHoje" data-n="${n}" data-key="${starKey}" class="${n<=estrelas?"on":""}" aria-label="${n} de 5 estrelas" aria-pressed="${n===estrelas}">★</button>`).join("")}</div>
-      <ol class="hj-passos">${["Leia o edital e a análise da banca","Marque nas estrelas o quanto o plano ficou claro","Depois disso, o conteúdo já pode começar"].map((t,i)=>`<li><b>${i+1}</b><span>${t}</span></li>`).join("")}</ol></section>`:"";
-
-  /* Coluna principal */
+  const bt=(txt,at)=>`<div class="cont-acao"><button type="button" class="cont-btn" ${at}>${txt}</button></div>`;
+  const cartao=(tit,lado,corpo)=>`<section class="qc hj-dia"><div class="qc-cab"><h2>${tit}</h2><span>${lado||""}</span></div>${corpo}</section>`;
+  const comAula=t=>temConteudo(STATE.prefeitura,t.mat,t.top);
   let principal="";
-  if(isDia1) principal=starsRow;
-  else if(nTopicos){
-    const comAula=(getTopicosDiaBase(hojeKey)||[]).some(t=>temConteudo(STATE.prefeitura,t.mat,t.top));
-    principal=`<section class="qc hj-dia"><div class="qc-cab"><h2>Sua jornada de hoje</h2><span>${fechado?"":fmtHoras(nTopicos*MIN_POR_TOPICO_H)+" de estudo"}</span></div>
-      ${matDia?`<p class="hj-mat-dia">${esc(matDia)}</p>`:""}${trilha}${comAula?"":`<button type="button" class="ex-btn" data-action="irParaHojeCronograma">Abrir no cronograma</button>`}</section>`;
-  } else if(livre&&seg) principal=`<section class="qc hj-dia"><h2>Se quiser adiantar</h2><p class="hj-mat-dia">${esc(seg.mat)}</p><p class="hj-adianta">${esc(seg.top)}</p>
-      <div class="hj-acoes"><button type="button" class="ex-btn" ${aula(seg)}>Ler o conteúdo</button><button type="button" class="q-link" data-action="navTo" data-page="exercicios">Treinar questões</button>${revisoesPendentes()?`<button type="button" class="q-link" data-action="navTo" data-page="revisoes">Fazer a revisão pendente</button>`:""}</div></section>`;
-  else if(pos===5){
+  if(isDia1){
+    const estr=`<div class="hj-item-conf"><span class="hj-item-estrelas" role="group" aria-label="O quanto o plano ficou claro">${[1,2,3,4,5].map(n=>`<button type="button" data-action="setStarHoje" data-n="${n}" data-key="${starKey}" class="${n<=estrelas?"on":""}" aria-label="${n} de 5 estrelas" aria-pressed="${n===estrelas}">★</button>`).join("")}</span></div>`;
+    principal=cartao("Seus primeiros passos","",_hjPassos([
+      {tit:"Leia a análise do edital",sub:"O que a banca cobra e quanto pesa cada matéria.",feito:concl,pe:bt(concl?"Rever a análise":"Abrir a análise",nav("edital"))},
+      {tit:"Diga se o plano ficou claro",sub:concl?"":"De 1, nada claro, a 5, muito claro.",feito:concl,pe:estr},
+      {tit:comecou?"Siga para o próximo tópico":"Estude o primeiro tópico",sub:seg?`${esc(seg.mat)}: ${esc(seg.top)}`:"",meta:seg?Math.round(MIN_POR_TOPICO_H*60)+" min":"",pe:concl&&seg&&comAula(seg)?bt("Começar a aula",aula(seg)):""}
+    ]));
+  } else if(nTopicos){
+    const temAula=(getTopicosDiaBase(hojeKey)||[]).some(comAula);
+    principal=cartao("Seu caminho de hoje",fechado?"":nFeitos?`${nFeitos} de ${nTopicos} ${nFeitos===1?"feito":"feitos"}`:fmtHoras(nTopicos*MIN_POR_TOPICO_H)+" de estudo",
+      `${matDia?`<p class="hj-mat-dia">${esc(matDia)}</p>`:""}${fechado?"":`<p class="hj-como">Em cada tópico: leia a aula, responda às questões e marque sua confiança.</p>`}${trilha}${temAula?"":bt("Abrir no cronograma",'data-action="irParaHojeCronograma"')}
+      ${fechado?`<div class="hj-alem"><h3>Ainda tem fôlego?</h3><div class="hj-acoes"><button type="button" class="ex-btn" data-action="hojePraticar">Responder questões de hoje</button>${seg&&comAula(seg)?`<button type="button" class="q-link" ${aula(seg)}>Adiantar o próximo tópico</button>`:""}</div></div>`:""}`);
+  } else if(livre){
+    if(seg) principal=cartao("Se quiser adiantar","opcional",`<p class="hj-mat-dia">${esc(seg.mat)}</p><p class="hj-adianta">${esc(seg.top)}</p>
+      <div class="hj-acoes">${comAula(seg)?`<button type="button" class="hj-btn3" ${aula(seg)}>Ler o conteúdo</button>`:""}<button type="button" class="q-link" ${nav("exercicios")}>Treinar questões</button>${revisoesPendentes()?`<button type="button" class="q-link" ${nav("revisoes")}>Fazer a revisão pendente</button>`:""}</div>`);
+  } else if(pos===5){
     const dSeg=new Date(); dSeg.setDate(dSeg.getDate()-(dSeg.getDay()+6)%7);
     const nt=f=>{ const e=STATE.dias[f.key]||{}; return f.topIdx!=null?((e.estrelasList||{})[f.topIdx]||nivelToStars((e.percepcoes||{})[f.topIdx]||"")):(e.estrelas||nivelToStars(e.percepcao||"")); };
     const fr=(getTopicosFracos(dSeg,hojeKey)||[]).map(f=>({...f,n:nt(f)})).filter(f=>f.n&&f.n<5).sort((a,b)=>a.n-b.n), ver=fr.slice(0,5);
-    if(ver.length) principal=`<section class="qc hj-dia"><div class="qc-cab"><h2>Comece por estes</h2><span>${fr.length>5?`5 de ${fr.length} tópicos`:""}</span></div><ul class="hj-rever">${ver.map(f=>`<li><span><b>${esc(f.top)}</b><small>${esc(f.mat)}</small></span>
-      <span class="cr-conf" role="img" aria-label="Confiança ${f.n} de 5">${"★".repeat(f.n)}<i>${"★".repeat(5-f.n)}</i></span>${temConteudo(STATE.prefeitura,f.mat,f.top)?`<button type="button" class="q-link" ${aula(f)}>Rever a aula</button>`:""}</li>`).join("")}</ul></section>`;
-  }
-  const px=_hojeProximos(4);
+    principal=cartao("Seu caminho de hoje",fr.length>5?`5 de ${fr.length} tópicos`:"",_hjPassos([
+      {tit:"Releia os tópicos de menor confiança",feito:concl,pe:ver.length?`<ul class="hj-rever">${ver.map(f=>`<li><span><b>${esc(f.top)}</b><small>${esc(f.mat)}</small></span>
+        <span class="cr-conf" role="img" aria-label="Confiança ${f.n} de 5">${"★".repeat(f.n)}<i>${"★".repeat(5-f.n)}</i></span>${comAula(f)?`<button type="button" class="q-link" ${aula(f)}>Rever a aula</button>`:""}</li>`).join("")}</ul>`:""},
+      {tit:"Dê uma nota nova a cada um",sub:"As notas ficam no Retorno Técnico, dentro do Cronograma.",feito:concl,forte:true,pe:bt("Abrir o Retorno Técnico",'data-action="irParaHojeCronograma"')}
+    ]));
+  } else if(pos===6) principal=cartao("Seu caminho de hoje","",_hjPassos([
+      {tit:"Responda a revisão do ciclo",sub:"Uma questão de cada tópico que você estudou.",feito:concl,pe:bt(concl?"Ver as revisões":"Fazer a revisão",nav("revisoes"))},
+      {tit:"Releia a aula do que errar",sub:"O comentário aparece logo depois de cada resposta.",feito:concl}]));
+  else if(outro) principal=cartao(tipo==="prova"?"Para hoje":"Seu caminho de hoje","",_hjPassos(outro.passos.map(s=>({...s,feito:concl,
+      pe:s.ir?bt(s.botao,s.ir==="simulado"?`data-action="irParaSimulados" data-key="${hojeKey}"`:nav(s.ir)):s.treino&&!concl?bt("Registrar treino",`data-action="marcarTreinoFeito" data-key="${hojeKey}"`):""})),tipo==="prova"));
+
+  /* A unica peca escura da tela, pequena, e diz uma coisa so: a prova. */
+  const dataProva=STATE.prova?parseDate(STATE.prova).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}):"";
+  const prova=dias>0?`<section class="hj-prova" aria-label="Sua prova"><p class="hj-prova-n"><b>${dias}</b> ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p><p>${dataProva}</p>
+      <div class="qf-regua" role="img" aria-label="${cob.pct}% do edital estudado"><i style="width:${cob.pct}%"></i></div><p>${cob.cobertos} de ${cob.total} tópicos estudados</p>${streak>1?`<p>${streak} dias seguidos de estudo</p>`:""}</section>`:"";
   const agenda=px.length?`<section class="hj-agenda"><h2>Próximos dias</h2><ol>${px.map(p=>`<li class="${p.livre?"livre":""}"><span class="hj-ag-dia">${p.dia}</span><span><b>${p.nome}</b>${esc(p.tit)}${p.sub?`<small>${p.sub}</small>`:""}</span></li>`).join("")}</ol>
       <button type="button" class="q-link" data-action="irParaHojeCronograma">Ver o cronograma</button></section>`:"";
 
   el.innerHTML=`<div class="hj-wrap">
-    <section class="qh hj-heroi${lado?"":" so"}${fechado?" hj-fecho"+(recem.length?" recem":""):""}"${fechado?' role="status"':""}>
-      <div class="qh-txt"><p class="hj-data">${dataExt}${comNome?"":`. ${saud}, ${esc(primeiro)}.`}</p>
-        <h1>${fechado?`<span class="hj-fecho-ico">${_HJ_VISTO}</span>`:""}${titHeroi}</h1>
-        <p class="hj-coach"><b>Coach</b> ${coach} <button type="button" data-action="abrirDe" data-page="coach">Ver análise completa</button></p>
-        ${acoes?`<div class="qh-acoes">${acoes}</div>`:""}</div>
-      ${lado?`<div class="qh-lado">${lado}</div>`:""}
-    </section>
-    ${pergunta}
-    <div class="hj-cols${principal&&agenda?"":" uma"}">${principal}${agenda}</div>
+    <header class="hj-topo${fechado?" hj-fecho"+(recem.length?" recem":""):""}"${fechado?' role="status"':""}>
+      <p class="hj-data">${dataExt}</p><h1>${fechado?`<span class="hj-fecho-ico">${_HJ_VISTO}</span>`:""}<span>${tituloFinal.replace(/\. (.+)$/,". <span>$1</span>")}</span></h1></header>
+    <div class="hj-cols${prova||agenda?"":" uma"}"><div class="hj-main">
+      ${_hjCoach(coach,!isDia1)}
+      ${pergunta}${principal}</div>
+      ${prova||agenda?`<aside class="hj-ao-lado">${prova}${agenda}</aside>`:""}</div>
   </div>`;
 }
-
-
-
-
-
 
 function setStarHoje(n,key){
   const k=key===STATE.inicio?comecarHoje():key||fmt(new Date());
