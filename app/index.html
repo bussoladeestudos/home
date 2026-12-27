@@ -17,7 +17,7 @@
 <!-- ?v= força o navegador a buscar a versão nova a cada publicação.
      Sem isso o GitHub Pages entrega o arquivo do cache por até 10 minutos,
      e o aluno vê o HTML novo com o CSS velho, que é tela quebrada. -->
-<link rel="stylesheet" href="css/app.css?v=20261227-vivo">
+<link rel="stylesheet" href="css/app.css?v=20261227-peso">
 <!-- Firebase Auth SDK (compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -471,10 +471,9 @@ function fazerLogout() {
       <div class="cr-nav">
         <div class="cr-periodo">
           <button type="button" data-action="navegarSemana" data-dir="-1" aria-label="Semana anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Semana anterior</span></button>
-          <h2 id="semanaRange"></h2>
+          <div class="cr-centro"><h2 id="semanaRange"></h2><div class="cr-conta" id="semanaProgressBar"><span class="cr-segs" id="spbSegs" aria-hidden="true"></span><span id="spbStat"></span></div></div>
           <button type="button" data-action="navegarSemana" data-dir="1" aria-label="Próxima semana"><span>Próxima semana</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
-        <div class="cr-conta" id="semanaProgressBar"><span id="spbStat"></span></div>
       </div>
       <div class="cr-faixa" id="spbDays"></div>
       <div class="cr-semana" id="semanaGrid"></div>
@@ -484,10 +483,9 @@ function fazerLogout() {
       <div class="cr-nav">
         <div class="cr-periodo">
           <button type="button" data-action="navegarMes" data-dir="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Mês anterior</span></button>
-          <h2 id="mesNome"></h2>
+          <div class="cr-centro"><h2 id="mesNome"></h2><div class="cr-conta" id="mesStat"></div></div>
           <button type="button" data-action="navegarMes" data-dir="1" aria-label="Próximo mês"><span>Próximo mês</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
-        <div class="cr-conta" id="mesStat"></div>
       </div>
       <div class="cr-mes" id="calGrid"></div>
       <div class="cr-leg"><span><i class="feito"></i>concluído</span><span><i class="falta"></i>sem registro</span><span><i class="hoje"></i>hoje</span><span class="so-pc">nota: a menor do dia</span></div>
@@ -716,7 +714,7 @@ function fazerLogout() {
 <script src="js/engine.js?v=20261227-rumo"></script>
 <script src="conteudo/atendimentos-cpror.js?v=20260924-caso5"></script>
 
-<script src="js/ui.js?v=20261227-rumo"></script>
+<script src="js/ui.js?v=20261227-peso"></script>
 <script src="js/simulados-cpror.js?v=20261227-vivo"></script>
 <script src="js/pomodoro.js?v=20260911"></script>
 
