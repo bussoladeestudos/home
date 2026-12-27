@@ -49,6 +49,8 @@ const ACTIONS={
   provaVoltar:()=>{_provaAberta=false;renderSimuladoPage();},
   // navegação e layout
   navTo:d=>navTo(d.page),
+  abrirDe:d=>abrirDe(d.page),
+  voltarDaPagina:()=>voltarDaPagina(),
   irParaHojeCronograma:()=>irParaHojeCronograma(),
   irParaExercicios:d=>{navTo("revisoes");scrollToExercicio(+d.num);},
   irParaSimulados:d=>irParaSimulados(d.key),
@@ -692,21 +694,16 @@ window.addEventListener("DOMContentLoaded",async ()=>{
     }
     document.getElementById("setupModal").classList.remove("open");
     renderTudo();
-    navTo("dashboard"); // sempre abre no Dashboard
+    /* Abre na sessao do dia, nao no painel de metricas (27/12/2026). O
+       Dashboard era a tela de abertura e, para compensar, o botao Hoje
+       piscava 1,2s depois. Com a abertura certa a piscada saiu junto. */
+    navTo("hoje");
     selecionarPref(STATE.prefeitura, false);
     setTimeout(checkRecovery, 800);
-    // Piscada dupla no botão Hoje, com tooltip do foco do dia
-    setTimeout(()=>{
-      const nh=document.getElementById("nav-hoje");
-      if(!nh) return;
-      nh.title="Hoje: "+getFocoHojeLabel();
-      nh.classList.add("blink-hoje");
-      setTimeout(()=>nh.classList.remove("blink-hoje"),3500);
-    },1200);
     // Usuário já configurado, mas que ainda não viu o tour (ex.: novidade): roda uma vez
     if(!onboardDone()) setTimeout(()=>startTour(), 1600);
   } else {
-    navTo("dashboard");
+    navTo("hoje");
     selecionarPref(Object.keys(EDITAIS)[0], false);
     // Primeiro acesso: mostra boas-vindas; depois disso, o setup.
     /* Abrir pelo openSetupModal, e não pela classe: o modal precisa ser
@@ -1586,7 +1583,6 @@ const TOUR_STEPS=[
   {id:"nav-simulado",   t:"Simulados",              d:"Registre seus simulados e acompanhe a evolução do seu desempenho."},
   {id:"nav-exercicios", t:"Exercícios",             d:"Questões por matéria e por tópico, com comentário liberado depois que você responde."},
   {id:"nav-materias",   t:"Conteúdo programático",  d:"Todo o conteúdo do edital organizado, com seu progresso em cada tópico."},
-  {id:"nav-edital",     t:"Análise do Edital",      d:"A análise estratégica: o que mais cai e como priorizar seus estudos."}
 ];
 let _tourI=0, _tourMobile=false;
 function startTour(){
@@ -1930,14 +1926,48 @@ function toggleDashView(){
   window.scrollTo(0,0);
 }
 
+
+/* Coach e Analise do Edital sairam da barra lateral (27/12/2026). Os dois
+   continuam sendo paginas inteiras, mas agora entram pelo lugar onde a
+   informacao serve: o Coach a partir de Hoje e do painel, o Edital a partir
+   do conteudo programatico. Como nao ha mais linha de menu para eles, cada um
+   guarda de onde o aluno veio e devolve ele para la. */
+let _voltarPara=null;
+function abrirDe(pg){ _voltarPara=STATE.pagina; navTo(pg); }
+function voltarDaPagina(){ const p=_voltarPara||"hoje"; _voltarPara=null; navTo(p); }
+/* UMA PORTA PARA AS QUESTOES (27/12/2026)
+   Exercicios, Revisoes e Simulados viraram abas de page-questoes. Havia 15
+   lugares no app que levam o aluno direto para uma dessas telas: o chip do
+   painel, os botoes da tela Hoje, o calendario, o fim de um simulado, o dia
+   livre. Reescrever os 15 seria onde o defeito entraria. Entao eles continuam
+   dizendo navTo("revisoes"), e quem traduz modo em tela e esta funcao.
+   Ela e pura de proposito: o teste questoes-uma-porta.test.js roda ela de
+   verdade, num contexto sem DOM. */
+function alvoNavegacao(pg){
+  const modo=!!({exercicios:1,revisoes:1,simulado:1})[pg];
+  return { painel:"page-"+pg,
+           pagina: modo?"page-questoes":"page-"+pg,
+           nav:    "nav-"+(modo?"questoes":pg),
+           aba:    modo?pg:null };
+}
 function navTo(pg){
   STATE.pagina=pg; save();
+  const alvo=alvoNavegacao(pg);
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
-  const pageEl=document.getElementById("page-"+pg);
-  const navEl=document.getElementById("nav-"+pg);
-  if(pageEl) pageEl.classList.add("active");
-  if(navEl)  navEl.classList.add("active");
+  /* Em Questoes sao duas camadas: a pagina que contem as abas e o painel do
+     modo. Fora dela as duas apontam para o mesmo elemento. */
+  const pageEl=document.getElementById(alvo.pagina);
+  const painelEl=document.getElementById(alvo.painel);
+  const navEl=document.getElementById(alvo.nav);
+  if(pageEl)   pageEl.classList.add("active");
+  if(painelEl) painelEl.classList.add("active");
+  if(navEl)    navEl.classList.add("active");
+  document.querySelectorAll(".qst-aba").forEach(b=>{
+    const on=b.dataset.page===alvo.aba;
+    b.classList.toggle("on",on);
+    b.setAttribute("aria-selected",String(on));
+  });
   if(pg==="cronograma"){
     setCronView(STATE.cronView||"semana");
     const b511=document.getElementById("info511");
