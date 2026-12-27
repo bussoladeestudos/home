@@ -80,8 +80,8 @@ function mixCartaoHtml(){
   const andamento=!!s&&!s.resultado,concluida=!!s&&!!s.resultado;
   const corpo=`<div class="prova-card-conteudo"><p class="prova-destaque">45 questões <span>·</span> 2h30 de prova</p><p>O sorteio combina 36 questões tradicionais com três blocos interativos. Cada bloco conta como três questões: uma árvore de seis decisões e duas questões de múltipla escolha.</p><ul class="prova-distribuicao">${PROVA_CPROR_MATERIAS.map(m=>`<li><span>${esc(m.mat)}</span><strong>${esc(m.qtd)} questões</strong></li>`).join('')}</ul><p>Na árvore, o ponto exige a melhor resposta nas seis decisões. Cada questão objetiva do bloco vale um ponto. O relógio continua contando se você sair ou fechar a página.</p>${andamento?`<p class="prova-aviso">Você tem uma prova em andamento. Tempo restante: ${esc(mixTempo(s))}.</p>`:''}${concluida?revResultadoHtml(s.resultado)+`<button class="ex-btn-sec" type="button" data-action="mixRetomar" data-modo="geral">Ver correção</button>`:''}${faltas?`<p class="prova-aviso">O banco ainda não comporta a composição completa com três árvores e a distribuição oficial.</p>`:''}</div>`;
   return buildStatusCard({
-    titulo:"Revisão Geral · C-Pro R",
-    sub:"45 questões · tempo máximo de 2h30",
+    titulo:"Revisão Geral", marca:"G", btnForte:true,
+    sub:"45 questões em até 2h30",
     estado:concluida?"done":"aberto",
     chipLabel:andamento?"Em andamento":concluida?"Concluída":"Disponível",
     bodyHtml:corpo,
@@ -197,6 +197,9 @@ function renderMixCpror(){
   const el=document.getElementById('simuladoConteudo'),s=mixSessao();if(!el||!s)return;if(_mixAberto==='geral')mixVerificarPrazo();
   const itens=mixItens(s),i=Math.max(0,Math.min(s.i||0,itens.length-1)),it=itens[i],r=s.resultado,respondidas=itens.filter(x=>mixRespondida(s,x)).length;
   el.innerHTML=`<section class="prova-card prova-run atendimento-run"><div class="prova-topo"><button class="ex-btn-sec" data-action="mixVoltar">${r?'Sair':'Simulados'}</button><strong>${_mixAberto==='geral'&&!r?`Tempo restante <span id="mixRelogio" role="timer">${esc(mixTempo(s))}</span>`:(r?'Simulado encerrado':'Mini Simulado')}</strong></div><h2>${r?'Resultado':(_mixAberto==='geral'?'Revisão Geral':'Mini Simulado')} · C-Pro R</h2>${r?`${revResultadoHtml(r)}<p>${esc(r.brancas)} questões em branco.</p>`:`<p>${esc(respondidas)} de ${esc(itens.length)} questões respondidas. A árvore completa conta como uma questão.</p>`}<nav class="prova-grade" aria-label="Questões do simulado">${itens.map((x,n)=>`<button type="button" data-action="mixNavegar" data-i="${esc(n)}" class="${n===i?'atual ':''}${mixRespondida(s,x)?'respondida':''}" aria-label="Questão ${esc(n+1)}, ${mixRespondida(s,x)?'respondida':'em branco'}"${n===i?' aria-current="step"':''}>${esc(n+1)}</button>`).join('')}</nav><div class="ex-migalha">Questão ${esc(i+1)} de ${esc(itens.length)} · ${esc(it.mat)} · ${it.tipo==='arvore'?'Árvore de decisão':it.tipo==='casoQuestao'?'Questão ligada à árvore':esc(_exNivelLabel(it.q.nivel))}</div>${it.tipo==='arvore'?mixArvoreHtml(s,it,r):mixQuestaoHtml(s,it,r)}<div class="ex-acoes"><button class="ex-btn-sec" data-action="mixNavegar" data-i="${esc(i-1)}"${i===0?' disabled':''}>Anterior</button>${i<itens.length-1?`<button class="ex-btn" data-action="mixNavegar" data-i="${esc(i+1)}">Próxima</button>`:''}${!r?`<button class="ex-btn-sec" data-action="mixEntregar">Entregar simulado</button>`:''}</div></section>`;
+  /* No celular os numeros viram uma linha que rola: a questao atual fica a vista. */
+  const ng=el.querySelector&&el.querySelector('.prova-grade'),at=ng&&ng.querySelector('[aria-current]');
+  if(at)ng.scrollLeft=at.offsetLeft-ng.clientWidth/2;
 }
 function mixTick(){
   const terminou=mixVerificarPrazo();if(terminou&&_mixAberto==='geral')renderMixCpror();

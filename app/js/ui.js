@@ -158,8 +158,9 @@ const ACTIONS={
   exToggleTopico:d=>exToggleTopico(d.i),
   exMarcarVisiveis:()=>exMarcarVisiveis(),
   exLimparTopicos:()=>exLimparTopicos(),
-  exToggleErradas:()=>exToggleErradas(),
-  exToggleNovas:()=>exToggleNovas(),
+  exSetOrigem:d=>exSetOrigem(d.v),
+  exAbrirMateria:d=>exAbrirMateria(d.mat),
+  exSetQtd:d=>exSetQtd(d.n),
   exLimparFiltro:()=>exLimparFiltro(),
   exComecar:()=>exComecar(),
   revIniciarQuestoes:d=>revIniciarQuestoes(Number(d.num)),
@@ -169,7 +170,6 @@ const ACTIONS={
   exSair:()=>exSair(),
   exSelecionar:d=>exSelecionar(d.op),
   exResponder:d=>exResponder(d.id,d.op),
-  exVerComentario:()=>exVerComentario(),
   exProxima:()=>exProxima(),
   exRefazerErradas:()=>exRefazerErradas(),
   exRefazerAtividade:()=>exRefazerAtividade(),
@@ -201,7 +201,6 @@ document.addEventListener("change",e=>{
     renderCronogramaPage&&renderCronogramaPage();
     renderHoje&&renderHoje();
   }
-  else if(e.target.dataset.change==="exMateria"){ window._bussolaUserActed=true; exSetMateria(e.target.value); }
   else if(e.target.dataset.change==="provaManual"){ renderPlanoSetup(); }
   else if(e.target.dataset.change==="agendaHora"){
     window._bussolaUserActed=true;
@@ -1780,7 +1779,7 @@ function updateNavBadges(){
   const _revDisp=_bl.filter(b=>b.estado==="disponivel"&&b.total>0).length;
   const revBadgeEl=document.getElementById("revBadge");
   if(revBadgeEl){ revBadgeEl.textContent=_revDisp; revBadgeEl.style.display=_revDisp>0?"inline-block":"none"; }
-  // simBadge — percorre do inicio até hoje: mini simulados + revisão geral
+  // simulado pendente: percorre do inicio até hoje, minis e revisão geral
   /* Vai até a prova, não até hoje: simulado liberado antes da data por
      conteúdo concluído também é pendência, e era justamente esse que não
      avisava. Data futura só conta quando o simulado já abriu e tem tópico
@@ -1798,8 +1797,6 @@ function updateNavBadges(){
       simPendente=rgk<=hojeKey||(!!rb&&!rb.isFutura&&(rb.topicos||[]).length>0);
     }
   }
-  const simBadgeEl=document.getElementById("simBadge");
-  if(simBadgeEl) simBadgeEl.style.display=simPendente?"inline-block":"none";
   // notifDot
   const notifDotEl=document.getElementById("notifDot");
   if(notifDotEl) notifDotEl.style.display=(_revDisp>0||simPendente||!hojeFeito||coachPendente)?"block":"none";
@@ -1844,8 +1841,6 @@ function renderTudo(){
   const _mt=document.getElementById("mainTitle");
   if(_mt) _mt.textContent=`${saud}! 👋`;   // o dashboard não tem mais título: a bússola ocupa o topo
   // Hoje título
-  document.getElementById("hojeTitulo").textContent="🎯 Foco de Hoje";
-  document.getElementById("hojeSub").textContent="Sua missão de hoje.";
   updateNavBadges();
   renderDashboard();
 }
@@ -2563,72 +2558,53 @@ function getDicaDoDia(){
    aparecia em quarto lugar, o que fazia dela um resumo do Dashboard em vez
    de uma tela de execução. */
 
-/* Próxima atividade real do cronograma. Em dia de descanso é ela que impede
-   a tela de parecer vazia, e em dia de estudo dá o que vem depois. */
-function _hojeProxAtividade(){
-  if(!STATE.inicio) return null;
+/* Os proximos dias com atividade, para o cartao ao lado da trilha. */
+function _hojeProximos(max){
+  const out=[]; if(!STATE.inicio) return out;
   const d=new Date(); d.setHours(0,0,0,0);
-  for(let i=1;i<=21;i++){
+  for(let i=1;i<=21&&out.length<max;i++){
     d.setDate(d.getDate()+1);
-    const k=fmt(d);
-    const t=tipoDoDia(k);
-    if(t==="fora") return null;
-    if(t==="descanso"||t==="antes") continue;
-    const p=getCicloPos(k);
-    const quando=i===1?"Amanhã"
-      :(i<7?d.toLocaleDateString("pt-BR",{weekday:"long"})
-           :d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}));
-    if(p===5) return {quando,titulo:"Retorno Técnico",sub:"reforço dos pontos fracos da semana",key:k,revisoes:0};
-    if(p===6) return {quando,titulo:"Exercícios de Revisão",sub:"questões dos ciclos encerrados",key:k,revisoes:1};
-    if(_HJ_TIPOS[t]) return {quando,titulo:_HJ_TIPOS[t].titulo,sub:_HJ_TIPOS[t].curto,key:k,revisoes:0};
-    const tops=(typeof getTopicosDoDia==="function")?getTopicosDoDia(k):[];
-    if(!tops.length) continue;
-    const mats=[...new Set(tops.map(t=>t.mat))];
-    return {quando,titulo:mats.join(" · "),
-      sub:tops.length>1?(tops.length+" tópicos"):tops[0].top,key:k,tops:tops.length,revisoes:0};
+    const k=fmt(d), t=tipoDoDia(k), p=getCicloPos(k); if(t==="fora") break;
+    const it={key:k,dia:d.getDate(),nome:i===1?"Amanhã":_CR_NOMES[d.getDay()]};
+    if(t==="antes") continue;
+    if(t==="descanso") Object.assign(it,{tit:"Descanso",livre:true});
+    else if(p===5) it.tit="Retorno Técnico";
+    else if(p===6) it.tit="Exercícios de revisão";
+    else if(_HJ_TIPOS[t]) it.tit=_HJ_TIPOS[t].titulo;
+    else { const tops=getTopicosDoDia(k)||[]; if(!tops.length) continue;
+      it.tit=[...new Set(tops.map(x=>x.mat))].join(" e "); it.sub=tops.length===1?"1 tópico":tops.length+" tópicos"; }
+    out.push(it);
   }
-  return null;
-}
-/* Próximo dia de Exercícios de Revisão, que é o fechamento do ciclo. */
-function _hojeProxRevisao(){
-  if(!STATE.inicio) return null;
-  const d=new Date(); d.setHours(0,0,0,0);
-  for(let i=0;i<=60;i++){
-    const k=fmt(d);
-    if(STATE.prova&&k>STATE.prova) return null;
-    if(getCicloPos(k)===6){
-      return {dias:i,rotulo:i===0?"hoje":i===1?"amanhã":i<7?("em "+i+" dias"):d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})};
-    }
-    d.setDate(d.getDate()+1);
-  }
-  return null;
+  return out;
 }
 /* Dias do plano que não são conteúdo, revisão nem descanso. Antes eles caíam no
    ramo de conteúdo e a tela dizia "Nenhum conteúdo novo previsto". */
 const _HJ_TIPOS={
-  mini:{selo:"Mini simulado",frase:"Hoje é dia de testar o que você aprendeu.",titulo:"Mini simulado",curto:"questões das três últimas revisões",
-    sub:"Questões das três últimas revisões. Responda sem consultar o material.",botao:"Abrir o simulado",ir:"simulado"},
-  rg:{selo:"Revisão Geral",frase:"Hoje é o ensaio da prova.",titulo:"Revisão Geral",curto:"simulado completo",
+  mini:{heroi:"Hoje é dia de simulado",titulo:"Mini simulado",
+    sub:"São questões das três últimas revisões. Responda sem consultar o material.",botao:"Abrir o simulado",ir:"simulado"},
+  rg:{heroi:"Hoje é o ensaio da prova",titulo:"Revisão Geral",
     sub:"Simule a prova inteira, com o tempo real e sem consultar.",botao:"Abrir a Revisão Geral",ir:"simulado"},
-  treino:{selo:"Treino",frase:"Agora é treino até a prova.",titulo:"Treino de questões",curto:"sem conteúdo novo",
+  treino:{heroi:"Agora é treino até a prova",titulo:"Treino de questões",
     sub:"Não há conteúdo novo daqui até a prova. Refaça as questões que você errou.",botao:"Responder questões",ir:"exercicios"},
-  reforco:{selo:"Edital concluído",frase:"Você estudou o edital inteiro.",titulo:"Reforço com questões",curto:"o edital já está concluído",
+  reforco:{heroi:"Você estudou o edital inteiro",titulo:"Reforço com questões",
     sub:"Daqui até a prova, o que mais rende é responder questões e rever os tópicos de nota baixa.",botao:"Responder questões",ir:"exercicios"},
-  prova:{selo:"Dia da prova",frase:"Chegou o dia.",titulo:"Dia da prova",curto:"boa prova",
+  prova:{heroi:"Chegou o dia",titulo:"Dia da prova",
     sub:"Leve o documento e chegue com antecedência. Boa prova.",botao:"",ir:""}
 };
 /* ── O PLANO SE AJUSTOU ──
-   Uma linha calma quando o plano absorveu uma falta ou um adiantamento. Só vira
-   pergunta quando a conta não fecha, e aí com as saídas já calculadas. */
+   Quando o plano absorveu uma falta ou um adiantamento, o Coach conta em uma
+   frase (_avisoPlanoTexto). Só vira pergunta, com as saídas já calculadas,
+   quando a conta não fecha (_avisoPlanoHtml). */
+function _planoPergunta(r){ return !!r&&!!r.faltam&&!(STATE.prazoAceito>=r.faltam)&&STATE.avisoAdiado!==fmt(new Date()); }
+function _semAjuste(){ return !_vivo()||["treino","rg","prova","reforco","fora"].includes(tipoDoDia(fmt(new Date()))); }
 function _avisoPlanoHtml(){
-  if(!_vivo()) return "";
-  const h=fmt(new Date()), r=resumoDoPlano(), a=STATE.avisoPlano&&STATE.avisoPlano.k===h?STATE.avisoPlano:null;
-  if(!r) return "";
-  if(r.faltam&&!(STATE.prazoAceito>=r.faltam)&&STATE.avisoAdiado!==h){
-    const s=simularPlano({prova:STATE.prova}); if(!s||!s.faltam) return "";
-    const n=s.faltam, forte=materiasMaisFortes().length>0;
-    const b=(tipo,txt,sub)=>`<button type="button" class="hj-saida" data-action="planoSaida" data-tipo="${tipo}"><b>${txt}</b><span>${sub}</span></button>`;
-    return `<section class="hj-plano pergunta" aria-label="Seu prazo">
+  /* Na reta final e no dia da prova nao ha mais conteudo para ajustar. */
+  if(_semAjuste()) return "";
+  const r=resumoDoPlano(); if(!_planoPergunta(r)) return "";
+  const s=simularPlano({prova:STATE.prova}); if(!s||!s.faltam) return "";
+  const n=s.faltam, forte=materiasMaisFortes().length>0;
+  const b=(tipo,txt,sub)=>`<button type="button" class="hj-saida" data-action="planoSaida" data-tipo="${tipo}"><b>${txt}</b><span>${sub}</span></button>`;
+  return `<section class="hj-plano pergunta" aria-label="Seu prazo">
       <h2>${n===1?"1 tópico não cabe":n+" tópicos não cabem"} até a prova</h2>
       <p>O plano foi refeito com o que falta. Escolha como quer seguir:</p>
       <div class="hj-saidas">
@@ -2638,15 +2614,18 @@ function _avisoPlanoHtml(){
       </div>
       <button type="button" class="hj-link" data-action="planoSaida" data-tipo="depois">Decidir depois</button>
     </section>`;
-  }
-  if(!a) return "";
+}
+function _avisoPlanoTexto(){
+  if(_semAjuste()) return "";
+  const r=resumoDoPlano(), a=STATE.avisoPlano&&STATE.avisoPlano.k===fmt(new Date())?STATE.avisoPlano:null;
+  /* Com topico sem caber, "voce segue no caminho" seria mentira. */
+  if(!r||!a||r.faltam) return "";
   const fim=!r.fim?"":r.auto||r.antes==null?`O conteúdo termina em <strong>${_dm(r.fim)}</strong>.`
     :`termina o conteúdo <strong>${r.antes} ${r.antes===1?"dia":"dias"} antes da prova</strong>.`;
   const soData=r.auto||r.antes==null;
-  const txt=a.tipo==="novo"?`Seu cronograma agora se ajusta sozinho. O que ficou para trás voltou para a fila, e suas notas continuam aqui. ${fim?(soData?fim:"Você "+fim):""}`
+  return a.tipo==="novo"?`Seu cronograma agora se ajusta sozinho. O que ficou para trás voltou para a fila, e suas notas continuam aqui. ${fim?(soData?fim:"Você "+fim):""}`
     :a.tipo==="adiantou"?`Você adiantou ${a.n===1?"1 tópico":a.n+" tópicos"}. ${fim?(soData?fim:"Agora "+fim):""}`
     :`Plano ajustado. ${fim?(soData?fim:"Você segue no caminho: "+fim):""}`;
-  return `<p class="hj-plano linha" role="status">${_HJ_VISTO}<span>${txt}</span></p>`;
 }
 function planoSaida(tipo){
   const s=simularPlano({prova:STATE.prova}); if(!s) return;
@@ -2665,20 +2644,19 @@ function _hojeCicloEncerradoHtml(dataExt,saud,primeiro,cob){
   const c=STATE.cicloEncerrado;
   const passo=!c?`<h2>Ciclo encerrado. Como foi a prova?</h2>
       <p>Seu plano ia até ${_dm(STATE.prova)}, com ${cob.cobertos} de ${cob.total} tópicos estudados.</p>
-      <div class="hj-acoes">
-        <button type="button" class="hj-btn" data-action="cicloResultado" data-r="passei">Passei</button>
-        <button type="button" class="hj-btn hj-btn-sec" data-action="cicloResultado" data-r="nao">Ainda não foi desta vez</button>
-        <button type="button" class="hj-btn hj-btn-sec" data-action="cicloResultado" data-r="adiada">Não fiz a prova</button>
+      <div class="qh-acoes">
+        <button type="button" class="q-btn" data-action="cicloResultado" data-r="passei">Passei</button>
+        <button type="button" class="q-btn2" data-action="cicloResultado" data-r="nao">Ainda não foi desta vez</button>
+        <button type="button" class="q-btn2" data-action="cicloResultado" data-r="adiada">Não fiz a prova</button>
       </div>`
     :`<h2>${c==="passei"?"Parabéns pela aprovação!":c==="nao"?"Tudo bem. Vamos montar o próximo ciclo?":"Vamos marcar uma nova data?"}</h2>
       <p>${c==="passei"?"Se quiser seguir para outra certificação, é só montar um plano novo.":`Os ${cob.cobertos} tópicos que você já estudou continuam contando. O plano novo parte daí.`}</p>
-      <div class="hj-acoes">
-        <button type="button" class="hj-btn" data-action="abrirConfiguracao">Montar o próximo ciclo</button>
-        <button type="button" class="hj-btn hj-btn-sec" data-action="navTo" data-page="exercicios">Só treinar questões por enquanto</button>
+      <div class="qh-acoes">
+        <button type="button" class="q-btn" data-action="abrirConfiguracao">Montar o próximo ciclo</button>
+        <button type="button" class="q-btn2" data-action="navTo" data-page="exercicios">Só treinar questões por enquanto</button>
       </div>`;
-  return `<div class="hj-wrap"><header class="hj-topo"><div class="hj-saud">
-      <div class="hj-data">${dataExt}</div><div class="hj-titulo">${saud}, ${esc(primeiro)}.</div></div></header>
-    <section class="hj-plano pergunta">${passo}</section></div>`;
+  return `<div class="hj-wrap"><section class="qh hj-heroi"><div class="qh-txt"><p class="hj-data">${dataExt}. ${saud}, ${esc(primeiro)}.</p>${passo}</div>
+    <div class="qh-lado"><p class="qh-num passou"><b>${cob.pct}%</b> do edital</p><p>${cob.cobertos} de ${cob.total} tópicos estudados</p></div></section></div>`;
 }
 function cicloResultado(r){
   STATE.cicloEncerrado=r;
@@ -2688,9 +2666,8 @@ function cicloResultado(r){
 function renderHoje(){
   const hojeKey=fmt(new Date());
   const est=STATE.dias[hojeKey]||{};
-  const dow=new Date().getDay();
   const el=document.getElementById("hojeConteudo");
-  if(!STATE.inicio){ el.innerHTML=`<div class="hoje-empty">Configure sua certificação para ver a missão do dia.</div>`; return; }
+  if(!STATE.inicio){ el.innerHTML=`<div class="q-nada"><h2>Configure sua certificação</h2><p>Com ela e a sua rotina, o plano do dia aparece aqui.</p></div>`; return; }
 
   const tipo=tipoDoDia(hojeKey), livre=tipo==="descanso", outro=_HJ_TIPOS[tipo]||null;
   const dias=calcDiasRestantes();
@@ -2698,70 +2675,28 @@ function renderHoje(){
   const streak=calcStreak();
   const cob=calcCobertura();
   const confMedia=calcConfiancaMedia();
-  const diasConcl=calcDiasConcluidos();
 
-  // ── Layout estilo Bússola (saudação + Coach + foco + histórico) ──
-  /* A frase motivacional entre aspas saiu em 30/11, com o resto do enxugamento
-     visual desta tela. O rodapé virou uma linha neutra sobre o planejamento. */
   const hora=new Date().getHours();
   const saud=hora<12?"Bom dia":hora<18?"Boa tarde":"Boa noite";
   const primeiro=((STATE.nome||"").trim().split(/\s+/)[0])||"você";
   const dataExt=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
-  { const _ht=document.getElementById("hojeTitulo"); if(_ht)_ht.style.display="none"; const _hs=document.getElementById("hojeSub"); if(_hs)_hs.style.display="none"; }
 
-  /* O tom da saudação vem do dia, não de uma frase fixa: "Bora avançar?"
-     em cima de "Dia de descanso" se contradiz. */
-  let label="Hoje", titulo="", sub="", isContent=false, tipoChip="", fraseDia="Bora avançar?", resumoDia="", matDia="", recem=[], nTopicos=0, nFeitos=0;
-  // Dia 1 (Orientações do Coach) vale enquanto não for concluído — mesmo que a data de início já tenha passado ou ainda esteja no futuro
+  if(tipo==="fora"){ el.innerHTML=_hojeCicloEncerradoHtml(dataExt,saud,primeiro,cob); return; }
+
+  // Dia 1 vale enquanto não for concluído, mesmo que a data de início já tenha passado
   const isDia1=isHojeDia1();
-  // Primeiro acesso: nada estudado ainda — estado de boas-vindas limpo, sem métricas zeradas
-  const primeiroAcesso=isDia1&&diasConcl===0;
-  if(isDia1){
-    label="Dia 1"; tipoChip="🧭 Início da preparação";
-    fraseDia="Hoje é dia de conhecer o terreno.";
-    titulo="Orientações do Coach";
-    sub=`Leia o edital na íntegra, estude a <strong>Análise do Edital &amp; Banca</strong> e defina sua rotina de <strong>${fmtHoras(STATE.horasDia)} por dia</strong>. Ao final, avalie sua clareza sobre o plano com as estrelas.`;
-    if(hojeKey<STATE.inicio) sub+=`<br><em style="color:#8A8072">Seu cronograma de conteúdo começa em ${parseDate(STATE.inicio).toLocaleDateString("pt-BR")}.</em>`;
-    isContent=true;
-  } else if(livre){
-    tipoChip="☕ Descanso / consolidação";
-    fraseDia="Hoje é dia de consolidar.";
-    titulo="Dia de descanso";
-    sub="Seu cérebro consolida enquanto você repousa. Aproveite para recuperar energia e voltar forte amanhã."
-      +(est&&est.bonusLivre
-        ?`<br><em style="color:#1C6B45">Você estudou hoje mesmo sendo dia livre. Isso entrou como bônus na sua ofensiva.</em>`
-        :`<br><em style="color:#8A8072">Se bater vontade de estudar, o que você fizer hoje adianta o plano.</em>`);
-  } else if(pos===5){
-    tipoChip="⚡ Retorno Técnico";
-    fraseDia="Hoje é dia de reforçar os pontos fracos.";
-    titulo="Reforço dos pontos fracos";
-    sub="Revise os tópicos com menor confiança da semana.";
-  } else if(pos===6){
-    tipoChip="🔄 Exercícios de Revisão";
-    fraseDia="Hoje é dia de praticar questões.";
-    titulo="Pratique os ciclos encerrados";
-    sub="Questões dos ciclos anteriores. Pratique, não releia.";
-  } else if(outro){
-    fraseDia=outro.frase; titulo=outro.titulo; sub=outro.sub;
-  } else {
+  let trilha="", matDia="", recem=[], nTopicos=0, nFeitos=0;
+  if(!isDia1&&!livre&&pos!==5&&pos!==6&&!outro){
     const topicos=getTopicosDiaBase(hojeKey);
     const extras=getExtrasDoDia(hojeKey);
-    const nAtiv=topicos.length+extras.length;
-    tipoChip="📗 Conteúdo novo";
-    /* A contagem parava de informar e passava a se repetir: "Hoje são 3
-       tópicos" na saudacao, "3 tópicos para hoje" no titulo e "3 atividades"
-       no resumo, tres vezes em quatro linhas. Quem conta agora e o cartao do
-       passo, com "Agora · 1 de 3". (27/12/2026) */
-    fraseDia="";
     recem=_hojeRecem(hojeKey,topicos);
     nTopicos=topicos.length;
     const _est=STATE.dias[hojeKey]||{};
     nFeitos=nTopicos>1?topicos.filter((t,i)=>(_est.estrelasList||{})[i]).length:(_est.percepcao?1:0);
     /* Um dia de uma materia so diz o nome dela uma vez, aqui. */
     if(nTopicos&&topicos.every(t=>t.mat===topicos[0].mat)) matDia=topicos[0].mat;
-    sub=renderTopicosHoje(hojeKey,topicos,recem);
-    if(extras.length) sub+=`<section class="hoje-topico"><strong>Recuperação</strong>${extras.map(t=>`<div><p>${esc(t.mat)}: ${esc(t.top)}</p>${_btnConteudo(t.mat,t.top,"Ler o conteúdo")}${_btnAula(t.mat,t.top)}</div>`).join("")}</section>`;
-    isContent=true;
+    trilha=renderTopicosHoje(hojeKey,topicos,recem);
+    if(extras.length) trilha+=`<section class="hoje-topico"><strong>Recuperação</strong>${extras.map(t=>`<div><p>${esc(t.mat)}: ${esc(t.top)}</p>${_btnConteudo(t.mat,t.top,"Ler o conteúdo")}${_btnAula(t.mat,t.top)}</div>`).join("")}</section>`;
   }
   // No modo Dia 1, as estrelas/conclusão referem-se ao registro do dia de início
   const estEf=isDia1?(STATE.dias[STATE.inicio]||{}):est;
@@ -2774,222 +2709,95 @@ function renderHoje(){
   /* Dia de conteudo fechado: o Coach nao pode seguir pedindo para fechar. */
   const fechado=nTopicos>0&&concl;
 
-  const ringPct=cob.pct; const _RC=2*Math.PI*32; const rdash=Math.round(_RC*ringPct/100);
   const ritmo=calcRitmo();
-  /* Coach em uma linha: aqui ele é contexto, não relatório. O diagnóstico
-     completo continua na página do Coach. */
-  let coachCurto;
-  if(primeiroAcesso){
-    coachCurto=`Comece pelo edital e avalie sua clareza com as estrelas. É assim que eu calibro suas revisões.`;
-  } else if(confMedia===null){
-    coachCurto=`Conclua o foco de hoje e avalie sua confiança com as estrelas.`;
-  } else if(ritmo.emoji==="🟢"){
-    coachCurto=`Você está <strong>em dia</strong>, com ${confMedia}% de confiança média. ${fechado?"Por hoje é só.":(isContent||!livre)?"Aproveite o embalo e feche o dia.":"Aproveite o descanso de hoje sem perder o ritmo."}`;
-  } else if(ritmo.emoji==="🟡"){
-    coachCurto=`Ritmo <strong>moderado</strong>, ${cob.pct}% do edital coberto. ${fechado?"Por hoje é só.":"Feche o dia de hoje e marque sua confiança."}`;
-  } else {
-    coachCurto=`O prazo está curto para o edital inteiro. ${fechado?"Hoje você já fez a sua parte.":"Feche o dia de hoje e, com calma, escolha como seguir."}`;
-  }
+  /* O Coach fala uma vez, dentro da peca forte. Em dia de atividade ele diz o
+     que fazer: "feche o dia" no dia da prova era conselho fora de hora. */
+  const multiplo=nTopicos>1, ns=nTopicos>1?Object.values(est.estrelasList||{}).filter(Boolean):[estrelas].filter(Boolean);
+  const med=ns.length?(ns.reduce((a,x)=>a+x,0)/ns.length).toFixed(1).replace(".",",").replace(",0",""):"";
+  let coach;
+  if(isDia1) coach=`Leia o edital e a análise da banca, e defina a sua rotina de <strong>${fmtHoras(STATE.horasDia)} por dia</strong>. Depois me diga se o plano ficou claro.${hojeKey<STATE.inicio?` O conteúdo começa em ${_dm(STATE.inicio)}.`:""}`;
+  else if(livre) coach=est.bonusLivre?"Você estudou mesmo no dia de descanso. Contou como bônus e adiantou o plano.":"Nada obrigatório por aqui. Se quiser estudar, o que você fizer adianta o plano.";
+  else if(concl&&!fechado) coach="Você concluiu o que estava previsto para hoje. Por hoje é só.";
+  else if(pos===5) coach="No Retorno Técnico você relê os tópicos em que teve menos confiança e atualiza a nota de cada um.";
+  else if(pos===6) coach="Uma questão de cada tópico que você estudou no ciclo. Tente lembrar antes de reler.";
+  else if(outro) coach=outro.sub;
+  else if(fechado) coach=`${nTopicos===1?"1 tópico estudado":nTopicos+" tópicos estudados"}${med?`, confiança ${multiplo?"média ":""}${med} de 5`:""}. Questões agora ajudam a fixar.`;
+  else if(!nTopicos) coach="Nenhum tópico no plano para hoje. Os próximos dias estão logo abaixo.";
+  else if(confMedia===null) coach="Leia a aula, responda as questões e diga com as estrelas o quanto você confia no que aprendeu.";
+  else if(ritmo.emoji==="🟢") coach=`Você está <strong>em dia</strong>, com ${confMedia}% de confiança média. Aproveite o embalo e feche o dia.`;
+  else if(ritmo.emoji==="🟡") coach="Seu ritmo está moderado. Feche o dia de hoje e marque a sua confiança.";
+  else coach="O prazo está curto para o edital inteiro. Feche o dia de hoje e, com calma, escolha como seguir.";
+  /* "Plano ajustado" e recado do Coach, e nao mais uma tarja entre ele e a trilha. */
+  const pergunta=isDia1?"":_avisoPlanoHtml(), ajuste=isDia1||fechado?"":_avisoPlanoTexto();
+  if(ajuste&&(nTopicos||livre)) coach=ajuste;
+  const titHeroi=fechado?"Dia concluído":isDia1?"Seu plano está pronto":livre?"Hoje é dia de descanso"
+    :pos===5?"Hoje é dia de rever":pos===6?"Hoje é dia de questões":outro?outro.heroi:`${saud}, ${esc(primeiro)}.`;
+  const comNome=titHeroi.startsWith(saud);
 
-  /* Botão do dia: cada tipo de dia tem uma ação própria, e ela abre a
-     atividade em vez de mandar o aluno procurar no cronograma. */
-  let botoes, links="", extra=null;
-  if(isDia1){
-    botoes=`<button class="hj-btn" data-action="navTo" data-page="edital">Abrir Análise do Edital →</button>
-      <button class="hj-btn hj-btn-sec" data-action="irParaHojeCronograma">Ver cronograma</button>`;
-    /* Dia 1 feito e ainda com tempo: o conteúdo já pode começar. */
-    const pri=concl?_proxConteudoDoPlano():null;
-    if(pri) botoes=`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(pri.mat)}" data-top="${esc(pri.top)}">Começar o primeiro tópico</button>
-      <button class="hj-btn hj-btn-sec" data-action="navTo" data-page="edital">Rever a análise do edital</button>`;
-  } else if(livre){
-    /* Dia de descanso com saída para quem quiser estudar. Nenhum destes
-       botões obriga nada: o que o aluno estudar e avaliar hoje sai da fila, e
-       o plano encurta sozinho. */
-    const pc=_proxConteudoDoPlano();
-    extra=pc?{rot:"Estudo extra · opcional",tit:"Antecipe o próximo conteúdo",
-      sub:pc.mat+" · "+pc.top,mat:pc.mat,top:pc.top}:null;
-    botoes=pc?`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">Continuar estudando →</button>`:"";
-    links=`<button type="button" class="hj-link" data-action="navTo" data-page="revisoes">Revisões pendentes</button>
-      <button type="button" class="hj-link" data-action="navTo" data-page="exercicios">Treino de questões</button>
-      <button type="button" class="hj-link" data-action="irParaHojeCronograma">Ver próximos dias</button>`;
-  } else if(outro){
-    botoes=outro.botao?`<button class="hj-btn" ${outro.ir==="simulado"?`data-action="irParaSimulados" data-key="${hojeKey}"`:`data-action="navTo" data-page="${outro.ir}"`}>${outro.botao}</button>`:"";
-    if(tipo==="treino"&&!concl) botoes+=`<button class="hj-btn hj-btn-sec" data-action="marcarTreinoFeito" data-key="${hojeKey}">Registrar treino</button>`;
-  } else if(pos===6){
-    botoes=`<button class="hj-btn" data-action="navTo" data-page="revisoes">Praticar questões →</button>`;
-  } else if(pos===5){
-    botoes=`<button class="hj-btn" data-action="irParaHojeCronograma">Abrir o Retorno Técnico →</button>`;
-  } else {
-    /* O "Começar rotina" saiu: abria sempre o primeiro topico, mesmo ja
-       concluido, e repetia o botao que cada linha ja tem. Com o dia fechado o
-       proximo passo e praticar. */
-    const comAula=(getTopicosDiaBase(hojeKey)||[]).some(t=>temConteudo(STATE.prefeitura,t.mat,t.top));
-    const mais=fechado?_proxConteudoDoPlano():null;
-    botoes=fechado?`<button class="hj-btn" data-action="hojePraticar">Responder questões de hoje</button>${mais?`<button class="hj-btn hj-btn-sec" data-action="abrirConteudo" data-mat="${esc(mais.mat)}" data-top="${esc(mais.top)}">Adiantar o próximo tópico</button>`:""}`
-      :comAula?"":`<button class="hj-btn" data-action="irParaHojeCronograma">Abrir no cronograma</button>`;
-  }
+  /* Um botao forte por tela. Em dia de conteudo ele mora na trilha, no topico
+     da vez; nos outros dias, aqui. */
+  const B=(txt,at,sec)=>`<button type="button" class="${sec?"q-btn2":"q-btn"}" ${at}>${txt}</button>`;
+  const nav=pg=>`data-action="navTo" data-page="${pg}"`, aula=t=>`data-action="abrirConteudo" data-mat="${esc(t.mat)}" data-top="${esc(t.top)}"`;
+  const seg=(fechado||livre||isDia1&&concl)?_proxConteudoDoPlano():null;
+  let acoes="";
+  if(isDia1) acoes=concl&&seg?B("Começar o primeiro tópico",aula(seg))+B("Rever a análise do edital",nav("edital"),1):B("Abrir a análise do edital",nav("edital"));
+  else if(fechado) acoes=B("Responder questões de hoje",'data-action="hojePraticar"')+(seg?B("Adiantar o próximo tópico",aula(seg),1):"");
+  else if(livre) acoes="";
+  else if(pos===5) acoes=B("Abrir o Retorno Técnico",'data-action="irParaHojeCronograma"');
+  else if(pos===6) acoes=B(concl?"Ver as revisões":"Fazer a revisão",nav("revisoes"));
+  else if(outro&&outro.botao) acoes=B(outro.botao,outro.ir==="simulado"?`data-action="irParaSimulados" data-key="${hojeKey}"`:nav(outro.ir))
+    +(tipo==="treino"&&!concl?B("Registrar treino",`data-action="marcarTreinoFeito" data-key="${hojeKey}"`,1):"");
 
-  const prox=_hojeProxAtividade();
-  const proxRev=_hojeProxRevisao();
-  const _ICO_CAL=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>`;
-  const proxHtml=prox
-    ? `<div class="hj-prox-quando">${esc(prox.quando)}</div>
-       <div class="hj-prox-tit">${esc(prox.titulo)}</div>
-       <div class="hj-prox-sub">${esc(prox.sub)}</div>
-       <div class="hj-prox-meta">${fmtHoras(STATE.horasDia||1)} previstas</div>`
-    : `<div class="hj-prox-sub">Sem atividade programada nos próximos dias.</div>`;
+  /* A direita da peca forte: o dia em numero quando ha topicos, a prova nos
+     outros. No dia da prova nao ha numero que ajude. */
+  const linhaProva=dias===null||dias<=0?"":`<p>${dias} ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p>`;
+  const linhaSeq=streak>1?`<p>${streak} dias seguidos</p>`:"";
+  const lado=nTopicos?`<p class="qh-num${fechado?" passou":""}"><b>${nFeitos}</b> de ${nTopicos} ${nTopicos===1?"tópico":"tópicos"} hoje</p>
+      <div class="cr-segs">${Array.from({length:nTopicos},(_,i)=>`<i class="${(multiplo?(est.estrelasList||{})[i]:est.percepcao)?"feito":""}"></i>`).join("")}</div><div class="hj-linhas">${linhaProva}${linhaSeq}</div>`
+    :dias>0?`<p class="qh-num"><b>${dias}</b> ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p>
+      ${cob.pct?`<div class="qf-regua" role="img" aria-label="${cob.pct}% do edital estudado"><i style="width:${cob.pct}%"></i></div>`:""}<div class="hj-linhas">${cob.pct?`<p>${cob.pct}% do edital estudado</p>`:""}${linhaSeq}</div>`:"";
 
-  const starsRow = isDia1 ? `
-    <div class="hj-stars">
-      <div class="hj-stars-lbl">${concl?"Tópico concluído, sua confiança:":"Plano claro? Avalie sua clareza:"}</div>
+  const starsRow=isDia1?`<section class="qc hj-clareza"><h2>${concl?"Sua clareza sobre o plano":"O plano ficou claro?"}</h2>
       <div class="hj-stars-row">${[1,2,3,4,5].map(n=>`<button type="button" data-action="setStarHoje" data-n="${n}" data-key="${starKey}" class="${n<=estrelas?"on":""}" aria-label="${n} de 5 estrelas" aria-pressed="${n===estrelas}">★</button>`).join("")}</div>
-    </div>` : "";
+      <ol class="hj-passos">${["Leia o edital e a análise da banca","Marque nas estrelas o quanto o plano ficou claro","Depois disso, o conteúdo já pode começar"].map((t,i)=>`<li><b>${i+1}</b><span>${t}</span></li>`).join("")}</ol></section>`:"";
 
-  /* ── TELA HOJE, versão enxuta (30/11/2026) ───────────────────────────
-     Decisão do dono, a partir de um mockup: menos decoração e uma
-     informação por bloco. Saíram o bilhete amarelo inclinado, os selos do
-     topo do cartão, os emojis dos números e a frase motivacional. Entraram
-     o estado "Você está em dia", o cartão de preparação com barra e o
-     cartão do próximo encontro. O cabeçalho verde e o menu lateral NÃO
-     foram tocados: o dono limitou o escopo a esta tela. */
-  const _card=(valor,rot,cls)=>`<div class="hj-card"><div class="hj-card-val ${cls||""}">${valor}</div><div class="hj-card-lbl">${rot}</div></div>`;
-  const selo=isDia1?"Dia 1"
-    :livre?"Dia de descanso"
-    :pos===5?"Retorno técnico"
-    :pos===6?"Exercícios"
-    :outro?outro.selo
-    :nTopicos>1?(nFeitos?`${nFeitos} de ${nTopicos} concluídos`:`${nTopicos} tópicos`):"";
-  /* "Em dia" é o dia sem atividade obrigatória ou o dia já concluído. Nos
-     dois casos o aluno não precisa fazer mais nada, e é isso que o bloco
-     verde diz, em vez de um texto genérico sobre consolidar. */
-  const emDia=livre||(!isDia1&&concl&&!fechado);
-  const emDiaTxt=livre
-    ?"Nenhuma atividade obrigatória para hoje."
-    :"Você concluiu o que estava previsto para hoje.";
-  const corpoRotina=emDia
-    ?`<div class="hj-emdia"><span class="hj-emdia-ico">✓</span><div><div class="hj-emdia-tit">Você está em dia!</div><div class="hj-emdia-sub">${emDiaTxt}</div></div></div>`
-    :`${titulo?`<div class="hj-rot-tit">${titulo}</div>`:""}${resumoDia?`<div class="hj-rot-resumo">${resumoDia}</div>`:""}<div class="hj-rot-sub">${sub}</div>`;
-  /* Media das notas do dia, para o fecho dizer algo que o aluno reconhece. */
-  let fechoHtml="";
-  if(fechado){
-    const _e=STATE.dias[hojeKey]||{};
-    const ns=nTopicos>1?Object.values(_e.estrelasList||{}).filter(Boolean):[estrelas];
-    const med=ns.length?(ns.reduce((a,x)=>a+x,0)/ns.length).toFixed(1).replace(".",",").replace(",0",""):"";
-    fechoHtml=`<div class="hj-fecho${recem.length?" recem":""}" role="status"><span class="hj-fecho-ico">${_HJ_VISTO}</span><div>
-        <div class="hj-fecho-tit">Dia concluído</div>
-        <div class="hj-fecho-sub">${nTopicos===1?"1 tópico estudado":nTopicos+" tópicos estudados"}${med?`, confiança ${nTopicos>1?"média ":""}${med} de 5`:""}.</div>
-      </div></div>`;
+  /* Coluna principal */
+  let principal="";
+  if(isDia1) principal=starsRow;
+  else if(nTopicos){
+    const comAula=(getTopicosDiaBase(hojeKey)||[]).some(t=>temConteudo(STATE.prefeitura,t.mat,t.top));
+    principal=`<section class="qc hj-dia"><div class="qc-cab"><h2>Sua jornada de hoje</h2><span>${fechado?"":fmtHoras(nTopicos*MIN_POR_TOPICO_H)+" de estudo"}</span></div>
+      ${matDia?`<p class="hj-mat-dia">${esc(matDia)}</p>`:""}${trilha}${comAula?"":`<button type="button" class="ex-btn" data-action="irParaHojeCronograma">Abrir no cronograma</button>`}</section>`;
+  } else if(livre&&seg) principal=`<section class="qc hj-dia"><h2>Se quiser adiantar</h2><p class="hj-mat-dia">${esc(seg.mat)}</p><p class="hj-adianta">${esc(seg.top)}</p>
+      <div class="hj-acoes"><button type="button" class="ex-btn" ${aula(seg)}>Ler o conteúdo</button><button type="button" class="q-link" data-action="navTo" data-page="exercicios">Treinar questões</button>${revisoesPendentes()?`<button type="button" class="q-link" data-action="navTo" data-page="revisoes">Fazer a revisão pendente</button>`:""}</div></section>`;
+  else if(pos===5){
+    const dSeg=new Date(); dSeg.setDate(dSeg.getDate()-(dSeg.getDay()+6)%7);
+    const nt=f=>{ const e=STATE.dias[f.key]||{}; return f.topIdx!=null?((e.estrelasList||{})[f.topIdx]||nivelToStars((e.percepcoes||{})[f.topIdx]||"")):(e.estrelas||nivelToStars(e.percepcao||"")); };
+    const fr=(getTopicosFracos(dSeg,hojeKey)||[]).map(f=>({...f,n:nt(f)})).filter(f=>f.n&&f.n<5).sort((a,b)=>a.n-b.n), ver=fr.slice(0,5);
+    if(ver.length) principal=`<section class="qc hj-dia"><div class="qc-cab"><h2>Comece por estes</h2><span>${fr.length>5?`5 de ${fr.length} tópicos`:""}</span></div><ul class="hj-rever">${ver.map(f=>`<li><span><b>${esc(f.top)}</b><small>${esc(f.mat)}</small></span>
+      <span class="cr-conf" role="img" aria-label="Confiança ${f.n} de 5">${"★".repeat(f.n)}<i>${"★".repeat(5-f.n)}</i></span>${temConteudo(STATE.prefeitura,f.mat,f.top)?`<button type="button" class="q-link" ${aula(f)}>Rever a aula</button>`:""}</li>`).join("")}</ul></section>`;
   }
-  const blocoExtra=extra
-    ?`<div class="hj-extra">
-        <div class="hj-extra-rot">${esc(extra.rot)}</div>
-        <div class="hj-extra-tit">${esc(extra.tit)}</div>
-        <div class="hj-extra-sub">${esc(extra.sub)}</div>
-        <div class="hj-acoes">${botoes}</div>
-        ${links?`<div class="hj-links">${links}</div>`:""}
-      </div>`
-    :`${botoes?`<div class="hj-acoes">${botoes}</div>`:""}${links?`<div class="hj-links">${links}</div>`:""}`;
-  const cardsHtml=(cls)=>`<div class="hj-cards${cls}">
-      ${_card(diasConcl,"Dias estudados")}
-      ${_card(streak+(streak===1?" dia":" dias"),"Sequência atual")}
-      ${_card(cob.cobertos,"Tópicos concluídos")}
-      ${_card(proxRev?esc(proxRev.rotulo):"sem data","Próxima revisão","hj-card-val-txt")}
-    </div>`;
-  const numerosNoLado=!primeiroAcesso&&nTopicos>=3;
-  /* Sem progresso, nada de barra zerada (27/12/2026). Uma barra vazia com
-     "Edital concluído 0%" ocupava o cartao inteiro para dizer que o aluno
-     ainda nao fez nada. Um sistema de apoio nao abre mostrando um zero: ele
-     diz o que vale o proximo passo. A barra volta sozinha no primeiro %. */
-  const prepHtml=dias===null?""
-    :`<div class="hj-bloco">
-        <div class="hj-bloco-head">Preparação para a prova</div>
-        <div class="hj-prep-num">${dias}<span>${STATE.provaAuto?"dias até a data prevista":"dias restantes"}</span></div>
-        ${cob.pct>0
-          ?`<div class="hj-barra"><i style="width:${Math.max(2,Math.min(100,cob.pct))}%"></i></div>
-            <div class="hj-prep-pe">Edital concluído <strong>${cob.pct}%</strong></div>`
-          :`<div class="hj-prep-vazio">Você ainda não concluiu nenhum tópico. O primeiro já conta.</div>`}
-      </div>`;
+  const px=_hojeProximos(4);
+  const agenda=px.length?`<section class="hj-agenda"><h2>Próximos dias</h2><ol>${px.map(p=>`<li class="${p.livre?"livre":""}"><span class="hj-ag-dia">${p.dia}</span><span><b>${p.nome}</b>${esc(p.tit)}${p.sub?`<small>${p.sub}</small>`:""}</span></li>`).join("")}</ol>
+      <button type="button" class="q-link" data-action="irParaHojeCronograma">Ver o cronograma</button></section>`:"";
 
-  if(tipo==="fora"){ el.innerHTML=_hojeCicloEncerradoHtml(dataExt,saud,primeiro,cob); return; }
-  el.innerHTML = `
-  <div class="hj-wrap">
-    <header class="hj-topo">
-      <div class="hj-saud">
-        <div class="hj-data">${dataExt}</div>
-        <div class="hj-titulo">${saud}, ${esc(primeiro)}.</div>
-        ${fraseDia?`<div class="hj-subtitulo">${fraseDia}</div>`:""}
-      </div>
-    </header>
-
-    <!-- O Coach abre a tela (27/12/2026). Ele morava depois da secao da
-         rotina e, num dia de tres topicos, caia mais de mil pixels abaixo da
-         dobra: apoio que precisa de rolagem para aparecer nao e apoio. -->
-    <div class="hj-coachtopo">
-      <span class="tag">✦ Coach</span>
-      <p class="txt">${coachCurto}</p>
-      <button type="button" class="hj-link" data-action="abrirDe" data-page="coach">Ver análise completa</button>
-    </div>
-    ${isDia1?"":_avisoPlanoHtml()}
-    <section class="hj-rotina">
-      <div class="hj-rot-main">
-        ${fechoHtml||`<div class="hj-rot-head">
-          <span class="hj-kicker">Sua jornada de hoje</span>
-          ${selo?`<span class="hj-selo">${selo}</span>`:""}
-        </div>`}
-        ${matDia?`<div class="hj-mat-dia${fechado?" fechado":""}">${esc(matDia)}</div>`:""}
-        ${corpoRotina}
-        ${starsRow}
-        ${blocoExtra}
-      </div>
-      <aside class="hj-lado">
-        ${prepHtml}
-        <div class="hj-bloco">
-          <div class="hj-bloco-head">Próximo dia de estudo</div>
-          ${proxHtml}
-          <button type="button" class="hj-link hj-link-forte" data-action="irParaHojeCronograma">Ver planejamento →</button>
-        </div>
-        ${numerosNoLado?cardsHtml(" no-lado"):""}
-      </aside>
+  el.innerHTML=`<div class="hj-wrap">
+    <section class="qh hj-heroi${lado?"":" so"}${fechado?" hj-fecho"+(recem.length?" recem":""):""}"${fechado?' role="status"':""}>
+      <div class="qh-txt"><p class="hj-data">${dataExt}${comNome?"":`. ${saud}, ${esc(primeiro)}.`}</p>
+        <h1>${fechado?`<span class="hj-fecho-ico">${_HJ_VISTO}</span>`:""}${titHeroi}</h1>
+        <p class="hj-coach"><b>Coach</b> ${coach} <button type="button" data-action="abrirDe" data-page="coach">Ver análise completa</button></p>
+        ${acoes?`<div class="qh-acoes">${acoes}</div>`:""}</div>
+      ${lado?`<div class="qh-lado">${lado}</div>`:""}
     </section>
-
-    ${primeiroAcesso?`
-    <div class="hj-passos">
-      <div class="hj-passos-tit">Primeiros passos</div>
-      <ol>${["Leia o edital e a Análise da Banca","Avalie sua clareza com as estrelas acima","Amanhã começa o conteúdo do ciclo"].map((t,i)=>`<li><b>${i+1}</b><span>${t}</span></li>`).join("")}</ol>
-    </div>`:numerosNoLado?"":cardsHtml("")}
-    <div class="hj-rodape">Seu planejamento se adapta ao seu ritmo de aprendizagem.</div>
+    ${pergunta}
+    <div class="hj-cols${principal&&agenda?"":" uma"}">${principal}${agenda}</div>
   </div>`;
 }
 
-// Próximo dia de estudo após hoje (usado em telas futuras)
-function getProximaMissao(){
-  const d=new Date(); d.setHours(0,0,0,0);
-  for(let i=1;i<=14;i++){
-    d.setDate(d.getDate()+1);
-    const k=fmt(d);
-    if(STATE.prova&&k>STATE.prova) return null;
-    const p=getCicloPos(k);
-    if(p===5) return {label:"⚡ Retorno Técnico",sub:"reforço dos pontos fracos da semana"};
-    if(p===6) return {label:"🔄 Exercícios de Revisão",sub:"questões dos ciclos encerrados"};
-    if(p>=0&&p<=4){ const td=getTopicoDiaByKey(k); if(td) return {label:td.mat,sub:td.top}; }
-  }
-  return null;
-}
 
 
 
-function getTopicoDiaHoje(){
-  return getTopicoDiaByKey(fmt(new Date()))||{mat:"Revisão Geral",top:"Conteúdo do Dia",peso:10};
-}
 
-function toggleCheckHoje(campo){
-  const k=fmt(new Date());
-  if(!STATE.dias[k]) STATE.dias[k]={};
-  congelarTopicosDoDia(k);
-  STATE.dias[k][campo]=!STATE.dias[k][campo];
-  save();
-  renderHoje(); // re-renderiza o fluxo guiado (passos 1-2-3)
-}
 
 function setStarHoje(n,key){
   const k=key===STATE.inicio?comecarHoje():key||fmt(new Date());
@@ -3020,8 +2828,6 @@ function getFocoHojeLabel(){
   const topicos=getTopicosDiaBase(hk);
   return topicos.length?topicos.map(t=>`${t.mat}: ${t.top}`).join(" · "):"Revisão Geral";
 }
-function hoverStarHoje(n){ paintStarsEl("hoje-stars",n); }
-function unhoverStarHoje(){ paintStarsEl("hoje-stars",STATE.dias[fmt(new Date())]?.estrelas||0); }
 
 /* ── PÁGINA REVISÕES ── */
 let _revFiltroMat = null; // null = todas
@@ -3069,7 +2875,6 @@ function etapaHtml(s,label){
 }
 
 let _revFiltroAtual="todas";
-let _revTabAtual="ciclos";
 let _revCicloAberto=new Set();
 
 function buildBlocosRevisao(){
@@ -3111,204 +2916,59 @@ function toggleRevCiclo(num){
   renderExerciciosSection();
 }
 
-function mudarRevTab(tab){
-  _revTabAtual="ciclos";
-  const ex=document.getElementById("exerciciosConteudo");
-  const ru=document.getElementById("revResumo");
-  const rf=document.getElementById("revFiltros");
-  const rc=document.getElementById("revisoesConteudo");
-  if(ex) ex.style.display="";
-  if(ru) ru.style.display="none";
-  if(rf) rf.style.display="none";
-  if(rc) rc.style.display="none";
-  renderExerciciosSection();
-}
 
 
-/* ════════════════════════════════════════════
-   STATUS TOKENS — sistema de cores por estado.
-   Padrão único reaproveitado em cards de simulado, revisão,
-   cronograma etc. Facilita virar componente no app mobile:
-   cada card lê seu estado e o token entrega cor/rótulo prontos.
-   ════════════════════════════════════════════ */
-const STATUS_TOKENS = {
-  done:    { label:"Concluído", bg:"#fff",     border:"#A6E2BE", chipBg:"#E4F4EA", chipFg:"#1C7A4B", accent:"#1C7A4B" },
-  today:   { label:"Hoje",      bg:"#F1F8F3",  border:"#2FB374", chipBg:"#173E2C", chipFg:"#FFFFFF", accent:"#1C7A4B" },
-  pending: { label:"Pendente",  bg:"#fff",     border:"#F2D0C8", chipBg:"#FBE8E4", chipFg:"#B5483F", accent:"#B5483F" },
-  future:  { label:"Agendado",  bg:"#fff",     border:"#EAE0D1", chipBg:"#F4EEE4", chipFg:"#8A8072", accent:"#8A8072" },
-  /* Simulado que abriu antes da data por conteúdo concluído. Não é "hoje",
-     não é "agendado": está disponível, e o cartão tem que dizer isso. */
-  aberto:  { label:"Disponível", bg:"#F1F8F3", border:"#A6E2BE", chipBg:"#E4F4EA", chipFg:"#1C7A4B", accent:"#1C7A4B" },
-};
-function statusOf(feito, isHoje, isPast){ return feito?"done":isHoje?"today":isPast?"pending":"future"; }
 
-/* Card de lista padrão (mobile-ready): cabeçalho + corpo + rodapé-ação.
-   opts: { titulo, sub, estado, bullets[], scoreLabel, score, accentColor,
-           btnLabel, btnAction, destaque(bool) } */
+/* Linha de simulado: usa a mesma _qLinha das revisoes. */
 function buildStatusCard(o){
-  const t=STATUS_TOKENS[o.estado]||STATUS_TOKENS.future;
-  const chip=o.chipLabel||t.label;
-  const dark=!!o.destaque;
-  const cardBg=dark?"#1B4632":t.bg;
-  const cardBorder=dark?"#1B4632":t.border;
-  const titColor=dark?"#fff":"#241F18";
-  const subColor=dark?"rgba(232,240,233,.6)":"#9A9082";
-  const sepColor=dark?"rgba(255,255,255,.09)":"#F0EADF";
-  const bulletColor=dark?"rgba(232,240,233,.8)":"#6B6155";
-  const bullets=(o.bullets||[]).map(b=>`<div style="font-size:.78rem;color:${bulletColor};padding:3px 0;display:flex;gap:.5rem;align-items:flex-start;line-height:1.5"><span style="color:${dark?"#5FD79A":"#B9A98E"};flex-shrink:0">•</span><span>${b}</span></div>`).join("");
-  const feito=o.estado==="done";
-  // Pontuação (esquerda do rodapé) — discreta, tipo registro de caderno
-  const scoreHtml=(o.score!=null)
-    ? `<div style="display:flex;align-items:baseline;gap:.4rem"><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:1.35rem;font-weight:800;color:${dark?"#5FD79A":"#1C7A4B"}">${o.score}%</span><span style="font-size:.72rem;color:${dark?"rgba(232,240,233,.5)":"#A89E8E"}">${o.scoreLabel||"acertos"}</span></div>`
-    : `<span style="font-size:.76rem;color:${dark?"rgba(232,240,233,.55)":"#A89E8E"};font-style:italic">${o.emptyLabel||"Sem registro ainda"}</span>`;
-  // Botão compacto, à direita, verde sóbrio (não slab, não neon)
-  const btnStyle=feito
-    ? (dark?"background:transparent;border:1.5px solid rgba(255,255,255,.35);color:#E8F0E9"
-          :"background:transparent;border:1.5px solid #CBE3D4;color:#2E7D54")
-    : (dark?"background:#2FB374;border:none;color:#0E2A1D"
-          :"background:#2E7D54;border:none;color:#fff");
-  const btn=o.btnLabel?`<button data-action="${o.btnAction}" data-key="${o.btnKey||''}" class="hv-dim" style="${btnStyle};border-radius:10px;padding:8px 16px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:filter .15s">${o.btnLabel}</button>`:"";
-  // Modo retrátil (accordion): cabeçalho sempre visível; corpo + rodapé abrem/contraem
-  const collapsible=!!o.collapsible && !!o.id;
-  const startOpen=!!o.startOpen;
-  const chev=collapsible?`<span id="sc-chev-${o.id}" style="font-size:.85rem;color:${subColor};display:inline-block;transition:transform .25s;transform:${startOpen?"rotate(180deg)":"rotate(0deg)"}">▾</span>`:"";
-  const headerExtra=collapsible?` data-action="toggleStatusCard" data-id="${o.id}" role="button" tabindex="0" style="cursor:pointer;"`:"";
-  const bodyOpenStyle=collapsible?`display:${startOpen?"block":"none"}`:"display:block";
-  const idAttr=o.id?` id="statuscard-${o.id}"`:"";
-  return `<div${idAttr} style="background:${cardBg};border:1px solid ${cardBorder};border-radius:16px;margin-bottom:.8rem;overflow:hidden;box-shadow:0 1px 3px rgba(60,45,20,.04)">
-    <div${headerExtra} style="padding:.95rem 1.15rem .8rem;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.5rem;${collapsible?"cursor:pointer":""}">
-      <div style="min-width:0"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:.92rem;font-weight:700;color:${titColor};letter-spacing:-.01em;line-height:1.3">${o.titulo}</div>
-      <div style="font-size:.74rem;color:${subColor};margin-top:3px;text-transform:capitalize">${o.sub||""}</div></div>
-      <div style="display:flex;align-items:center;gap:.55rem;flex-shrink:0">
-        <span style="background:${t.chipBg};color:${t.chipFg};font-size:.66rem;font-weight:700;padding:4px 11px;border-radius:99px">${chip}</span>
-        ${chev}
-      </div>
-    </div>
-    <div id="sc-body-${o.id||""}" style="${bodyOpenStyle}">
-      <div style="padding:0 1.15rem .6rem">${bullets}${o.bodyHtml||""}</div>
-      <div style="padding:.7rem 1.15rem;border-top:1px solid ${sepColor};display:flex;align-items:center;justify-content:space-between;gap:.6rem">
-        ${scoreHtml}${btn}
-      </div>
-    </div>
-  </div>`;
+  const estado=o.estado==="done"?"feita":o.estado==="future"?"fechada":"aberta";
+  const dir=o.score!=null?`<b>${o.score}%</b>`:o.chipLabel||{today:"Hoje",pending:"Atrasado",aberto:"Liberado",future:""}[o.estado]||"";
+  return _qLinha({cartao:"statuscard-"+o.id,corpoId:"sc-body-"+o.id,chev:"sc-chev-"+o.id,estado,marca:o.marca||"",tit:o.titulo,sub:o.sub,dir,aberto:o.startOpen,
+    acao:`data-action="toggleStatusCard" data-id="${o.id}"`,
+    corpo:`${o.bodyHtml||""}${o.btnLabel?`<button type="button" class="${o.btnForte?"ex-btn":"q-link"}" data-action="${o.btnAction}" data-key="${o.btnKey||""}">${o.btnLabel}</button>`:""}`});
 }
 function toggleStatusCard(id){
-  const body=document.getElementById("sc-body-"+id);
-  const chev=document.getElementById("sc-chev-"+id);
-  if(!body) return;
-  const open=body.style.display!=="none";
-  body.style.display=open?"none":"block";
-  if(chev) chev.style.transform=open?"rotate(0deg)":"rotate(180deg)";
+  const body=document.getElementById("sc-body-"+id); if(!body) return;
+  const abrir=body.style.display==="none";
+  body.style.display=abrir?"":"none";
+  const cab=body.previousElementSibling; if(cab) cab.setAttribute("aria-expanded",String(abrir));
 }
 
 function renderSimuladoPage(){
   const el=document.getElementById("simuladoConteudo");
   if(!el) return;
+  if(typeof _qstSubs==="function"){ _qstSubs(); _qstSessao(); }
   const completa=STATE.prefeitura==="cproRAnbima";
   if(completa){
     mixVerificarPrazo();
     if(_mixAberto&&mixSessao()) return renderMixCpror();
     if(!STATE.inicio||!STATE.prova){el.innerHTML=mixCartaoHtml();return;}
   }
-  if(!STATE.inicio||!STATE.prova){ el.innerHTML=`<div style="text-align:center;padding:3rem 1rem;color:var(--gray-400)"><div style="font-size:2rem;margin-bottom:.5rem">📝</div><div style="font-weight:700;color:var(--gray-600);margin-bottom:.3rem">Configure o cronograma</div><div style="font-size:.83rem">Defina início e data da prova para gerar os simulados.</div></div>`; return; }
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
-  const simulados=minisDoPlano().map(m=>{ const d=parseDate(m.key);
-    return {key:m.key,date:d,info:{revNums:m.revNums},est:STATE.dias[m.key]||{},isPast:d<hoje,isHoje:d.getTime()===hoje.getTime()}; });
-  if(simulados.length===0&&!completa){
-    el.innerHTML=`<div style="text-align:center;padding:3rem 1rem;color:var(--gray-400)"><div style="font-size:2rem;margin-bottom:.5rem">⏳</div><div style="font-weight:700;color:var(--gray-600);margin-bottom:.3rem">Ainda não há simulados</div><div style="font-size:.83rem">Os simulados aparecem após cada 3 ciclos de revisão completados.</div></div>`;
-    return;
-  }
-  const feitos=simulados.filter(s=>s.est.simuladoFeito).length;
-  const mediaScore=feitos>0?Math.round(simulados.filter(s=>s.est.simuladoFeito).reduce((a,s)=>a+s.est.simuladoScore,0)/feitos):null;
-
-  // ── Stats (on-brand: creme / verde / âmbar) ──
-  const stat=(v,l,bg,bd,fg)=>`<div style="background:${bg};border:1px solid ${bd};border-radius:16px;padding:.95rem;text-align:center"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:1.5rem;font-weight:800;color:${fg}">${v}</div><div style="font-size:.72rem;color:#8A8072;margin-top:.2rem">${l}</div></div>`;
-  let html=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.4rem">
-    ${stat(simulados.length,"Total","#fff","#EEE5D6","#241F18")}
-    ${stat(feitos,"Realizados","#E4F4EA","#A6E2BE","#1C7A4B")}
-    ${stat(mediaScore!=null?mediaScore+"%":"—","Média","#FBF1D7","#F2E2AE","#8A6212")}
-  </div>`;
-
-  // Instrução de uso — o app monta a pauta; as questões são resolvidas por fora
-  if(completa) html+=`<p class="prova-ajuda">Os Mini Simulados acompanham seus estudos. A Revisão Geral da C-Pro R fica disponível abaixo, com 45 questões de todo o edital e tempo máximo de 2h30.</p>`;
-  else html+=`<div style="display:flex;gap:.6rem;align-items:flex-start;background:#FBF6EA;border:1px solid #F2E2AE;border-radius:12px;padding:.75rem .9rem;margin-bottom:1.2rem;font-size:.8rem;color:#6B5512;line-height:1.55"><span style="flex-shrink:0">💡</span><span><strong>Como funciona:</strong> quem monta a prova é a Bússola. O Mini Simulado sorteia até <strong>30 questões</strong> entre os tópicos que você já estudou nas revisões que ele cobre, e a Revisão Geral sorteia até <strong>50</strong> entre todos os tópicos do edital que você já estudou. Matéria que você ainda não viu não entra na prova. Você não escolhe a quantidade de propósito: o que se treina aqui é o ritmo de prova, responder tudo de uma vez, sem pausa e sem consultar. A nota é salva ao concluir. Cada simulado abre na data prevista, ou antes disso se você já tiver concluído as revisões que ele cobre. Se preferir usar material externo, dá para registrar o resultado à mão.</span></div>`;
-
-  // ── 1. Mini Simulados (lista principal) ──
-  html+=`<div style="font-family:'Bricolage Grotesque',sans-serif;font-size:.82rem;font-weight:700;color:#6B6155;margin:0 0 .7rem;padding-left:.1rem">Mini Simulados</div>`;
-  simulados.forEach(s=>{
-    const {key,date,info,est,isPast,isHoje}=s;
-    const feito=!!est.simuladoFeito;
-    const score=feito&&est.simuladoScore!=null?est.simuladoScore:null;
-    const bl=miniBloco(key);
-    const liberado=!!bl&&!bl.isFutura&&(bl.topicos||[]).length>0;
-    html+=buildStatusCard({
-      titulo:`Mini Simulado: Rev. ${info.revNums.join(", ")}`,
-      sub:date.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"}),
-      estado:feito?"done":isHoje?"today":isPast?"pending":(liberado?"aberto":"future"),
-      bullets:[], bodyHtml:miniConfiguracaoHtml(key),
-      scoreLabel:"acertos", score, emptyLabel:(isHoje||liberado)?"Simulado disponível":(isPast?"Aguardando registro":"Agendado"),
-      btnLabel:feito?"Editar registro manual":"Registrar resultado externo",
-      btnAction:"abrirSimulado", btnKey:key,
-      collapsible:true, id:key, startOpen:isHoje
-    });
-  });
-
-  // ── 2. Revisão Geral (abaixo dos minis, em destaque verde) ──
-  const rvKey=_diaRG(), rvD=rvKey?parseDate(rvKey):null;
-  if(completa){html+=mixCartaoHtml();}
-  if(!completa&&rvKey&&rvKey>=STATE.inicio){
-    const rvEst=STATE.dias[rvKey]||{};
-    const rvFeita=!!rvEst.revisaoGeralFeita;
-    const rvScore=rvEst.revisaoGeralScore!=null?rvEst.revisaoGeralScore:null;
-    const rvIsHoje=fmt(hoje)===rvKey;
-    const rgBl=rgBloco(rvKey);
-    const rgLiberada=!!rgBl&&!rgBl.isFutura&&(rgBl.topicos||[]).length>0;
-    html+=`<div style="font-family:'Bricolage Grotesque',sans-serif;font-size:.82rem;font-weight:700;color:#6B6155;margin:1.5rem 0 .7rem;padding-left:.1rem">Avaliação Final</div>`;
-    html+=buildStatusCard({
-      titulo:"📋 Revisão Geral — Simulado Completo",
-      sub:`${rvD.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})} · ${_faltaParaProva(rvKey)} dias antes da prova`,
-      estado:rvFeita?"done":rvIsHoje?"today":rvD<hoje?"pending":(rgLiberada?"aberto":"future"),
-      chipLabel:rvFeita?"Concluída":rvIsHoje?"Hoje":rvD<hoje?"Pendente":(rgLiberada?"Disponível":"Agendada"),
-      bullets:["Simule a prova no formato real: responda tudo de uma vez, sem pausa e sem consultar.","É sua última grande avaliação antes do dia decisivo."],
-      bodyHtml:rgConfiguracaoHtml(rvKey),
-      scoreLabel:"acertos", score:rvFeita?rvScore:null, emptyLabel:(rvIsHoje||rgLiberada)?"Simulado disponível":(rvD<hoje?"Aguardando registro":"Na semana da prova"),
-      btnLabel:rvFeita?"Editar":"Registrar Revisão Geral",
-      btnAction:"abrirRevisaoGeral", btnKey:rvKey,
-      destaque:true,
-      collapsible:true, id:rvKey, startOpen:rvIsHoje
-    });
-  }
-  el.innerHTML=html;
+  if(!STATE.inicio||!STATE.prova){ el.innerHTML=`<div class="q-nada"><h2>Os simulados saem do seu cronograma</h2><p>Informe a data de início e a da prova para eles aparecerem aqui.</p></div>`; return; }
+  const hoje=fmt(new Date()), l=_simLista();
+  if(!l.length&&!completa){ el.innerHTML=`<div class="q-nada"><h2>Ainda não há simulados no seu plano</h2><p>O primeiro entra depois de três revisões.</p></div>`; return; }
+  const nome=x=>x.tipo==="geral"?"Revisão Geral":"Mini Simulado "+x.num;
+  const revs=x=>{ const r=x.revNums||[]; return r.length>1?`Revisões ${r.slice(0,-1).join(", ")} e ${r[r.length-1]}`:r.length?"Revisão "+r[0]:""; };
+  const feitos=l.filter(x=>x.feito), notas=feitos.filter(x=>x.score!=null), media=notas.length?Math.round(notas.reduce((a,x)=>a+x.score,0)/notas.length):null;
+  const aberto=l.find(x=>!x.feito&&x.aberto), prox=aberto||l.find(x=>!x.feito);
+  const base={total:l.length,feitas:feitos.length,nome:l.length===1?"feito":"feitos",extra:media==null?"":`média de ${media}%`};
+  let hero="";
+  if(aberto){ const p=_simPlano(aberto.bloco);
+    hero=_qHero({...base,tit:`${nome(aberto)} liberad${aberto.tipo==="geral"?"a":"o"}`,txt:p.total?`${p.total} questões ${aberto.tipo==="geral"?"do edital que você já estudou":"das "+revs(aberto).toLowerCase()}. Reserve ${_simMinutos(p.total)} minutos e responda sem parar e sem consultar.`:"As questões destes tópicos ainda não foram publicadas.",
+      btn:p.total?`<button type="button" class="q-btn" data-action="${aberto.tipo==="geral"?"rgIniciarQuestoes":"miniIniciarQuestoes"}" data-key="${aberto.key}">Começar ${aberto.tipo==="geral"?"a Revisão Geral":"o simulado"}</button>`:""});
+  } else if(prox) hero=_qHero({...base,tit:`${nome(prox)} em ${_dataCurta(prox.key)}`,txt:prox.tipo==="geral"?"É o ensaio da prova, com todo o edital que você estudou. Abre antes se você concluir todas as revisões.":`Cobre as ${revs(prox).toLowerCase()} e abre antes se você concluir as três.`,
+      btn:`<button type="button" class="q-btn" data-action="navTo" data-page="revisoes">Ver as revisões</button>`});
+  else if(l.length) hero=_qHero({...base,tit:"Todos os simulados feitos",txt:"Você pode refazer qualquer um. As questões são sorteadas de novo."});
+  const card=x=>buildStatusCard({ id:x.key, marca:x.tipo==="geral"?"G":String(x.num), titulo:nome(x),
+    sub:`${x.tipo==="geral"?"O edital inteiro":revs(x)}, ${_dataCurta(x.key)}`,
+    estado:x.feito?"done":x.aberto?(x.key===hoje?"today":"aberto"):x.key<hoje?"pending":"future", score:x.feito?x.score:null,
+    bodyHtml:x.tipo==="geral"?rgConfiguracaoHtml(x.key):miniConfiguracaoHtml(x.key),
+    btnLabel:x.feito?"Corrigir a nota à mão":"Fiz em outro lugar, registrar a nota", ...(x.tipo==="geral"?{btnAction:"abrirRevisaoGeral"}:{btnAction:"abrirSimulado"}), btnKey:x.key, startOpen:false });
+  el.innerHTML=hero+_qGrupo("Para fazer",l.filter(x=>!x.feito).map(card).join("")+(completa?mixCartaoHtml():""))+_qGrupo("Feitos",feitos.slice().reverse().map(card).join(""))
+    +`<details class="q-como"><summary>Como funcionam os simulados${_qIco("desce")}</summary><p>A Bússola monta a prova só com tópicos que você já estudou e avaliou. O Mini Simulado tem até ${SIM_LIMITE.mini} questões e a Revisão Geral, até ${completa?45:SIM_LIMITE.geral}.</p><p>O objetivo é treinar ritmo: ler uma vez, decidir e seguir. A nota é salva ao responder a última questão.</p></details>`;
 }
 
-function renderRevisoesPage(){
-  // Banner
-  const blocos=buildBlocosRevisao();
-  const bannerEl=document.getElementById("revBanner");
-  const tabsEl=document.getElementById("revTabsEl");
-  if(bannerEl){
-    const total=blocos.length;
-    const conc=blocos.filter(b=>b.concluida).length;
-    const disp=blocos.filter(b=>b.estado==="disponivel").length;
-    const fut=blocos.filter(b=>b.isFutura).length;
-    if(total===0&&bannerEl){ bannerEl.innerHTML=""; }
-    else if(bannerEl){
-      const items=[
-        {v:total, l:"Total"},
-        {v:conc,  l:"Concluídas",  c:conc>0?"#16A34A":"var(--navy)"},
-        {v:disp,  l:"Disponíveis", c:disp>0?"#1D4ED8":"var(--navy)"},
-        {v:fut,   l:"Futuras",     c:"var(--navy)"},
-      ];
-      bannerEl.innerHTML=`<div class="rev-banner">${items.map(i=>`<div class="rvb-item"><div class="rvb-val" style="color:${i.c||"var(--navy)"}">${i.v}</div><div class="rvb-lbl">${i.l}</div></div>`).join("")}</div>`;
-    }
-  }
-  if(tabsEl){
-    tabsEl.innerHTML=`<div class="rev-tabs">
-      <button class="rev-tab-btn active" id="revTabBtn-ciclos">📋 Ciclos de Exercícios</button>
-    </div>`;
-  }
-  mudarRevTab(_revTabAtual);
-}
+function renderRevisoesPage(){ _qstSubs(); _qstSessao(); renderExerciciosSection(); }
 
 function renderRevisoesPageJornada(){
   const jornada=getJornada();
@@ -3846,8 +3506,8 @@ function irParaSimulados(key){
       const card=document.getElementById("statuscard-"+key);
       if(!card) return;
       const body=document.getElementById("sc-body-"+key);
-      if(body){ body.style.display="block"; const chev=document.getElementById("sc-chev-"+key); if(chev) chev.style.transform="rotate(180deg)"; }
-      card.scrollIntoView({behavior:"smooth",block:"center"});
+      if(body&&body.style.display==="none") toggleStatusCard(key);
+      card.scrollIntoView({behavior:"smooth",block:"start"});
       card.classList.remove("card-pulse");
       void card.offsetWidth;
       card.classList.add("card-pulse");
@@ -4039,166 +3699,138 @@ function _rtLinha(f,sabKey,extra){
    resolve tudo numa sessao so. Lista vazia = banco inteiro (dentro da materia
    escolhida, se houver). */
 let _exFiltro={materia:"",topicos:[],niveis:[],soErradas:false,soNaoRespondidas:false};
-let _exQuantidade="";
+let _exQuantidade="";   /* vazio vale EX_QTD_PADRAO: o treino nasce pronto para comecar */
+const EX_QTD_PADRAO=10;
 let _exBuscaTop="";   /* texto do campo de busca de topico */
 let _exLista=[];      /* [{mat,top,n}] na ordem em que foi desenhada; o data-i das linhas aponta aqui */
-let _exSessao=null;   /* {itens, i, respostas:{id:opcao}, verComentario} */
+let _exSessao=null;   /* {itens, i, respostas:{id:opcao}, selecao, revisao} */
 
 /* Um recorte qualquer ja basta para listar. Antes era obrigatorio
    escolher materia, e por isso a pastilha dizia 'Ainda nao respondi
    (575)' enquanto o rodape dizia '0 disponiveis' e o botao ficava
    apagado: a tela prometia um atalho e recusava honra-lo. Sem materia
    escolhida, nivel e historico valem para o edital inteiro. */
-function _exListar(){
-  const f=_exFiltro;
-  if(!f.materia&&!f.topicos.length&&!f.niveis.length&&!f.soErradas&&!f.soNaoRespondidas) return [];
-  return listarQuestoes(STATE.prefeitura,{
+function _exListar(outro){
+  const f=outro||_exFiltro;
+  const l=listarQuestoes(STATE.prefeitura,{
     materia:(f.topicos.length||!f.materia||f.materia==="*")?null:f.materia,
-    topicos:_exFiltro.topicos,
-    niveis:_exFiltro.niveis,
-    soErradas:_exFiltro.soErradas,
-    soNaoRespondidas:_exFiltro.soNaoRespondidas
+    topicos:f.topicos, niveis:f.niveis, soErradas:f.soErradas, soNaoRespondidas:f.soNaoRespondidas
   });
+  if(!f.estudados||f.topicos.length) return l;
+  const est=_simTopicosEstudados();
+  return l.filter(it=>est.has(it.mat+"|"+it.top));
 }
 function _exMarcado(mat,top){
   return _exFiltro.topicos.some(t=>t.mat===mat&&t.top===top);
 }
 function _exNivelLabel(n){ return n===1?"Fácil":n===2?"Médio":"Difícil"; }
 
+function _exN(){ return _exQuantidadeValida()?Number(_exQuantidade):EX_QTD_PADRAO; }
+function _exOrigem(){ const f=_exFiltro; return f.soErradas?"erradas":f.soNaoRespondidas?"novas":f.estudados?"estudei":"todas"; }
+/* Sessao aberta esconde titulo e abas: quem esta respondendo so precisa da
+   questao. A saida e o botao Sair, sempre no mesmo canto. */
+function _qstSessao(){
+  const p=document.getElementById("page-questoes"); if(!p||!p.classList) return;
+  const mista=typeof _mixAberto!=="undefined"&&!!_mixAberto;
+  p.classList.toggle("em-sessao",(STATE.pagina==="exercicios"&&!!_exSessao)||(STATE.pagina==="simulado"&&mista));
+}
+/* A segunda linha de cada aba diz o que ha para fazer la dentro, para o aluno
+   escolher sem abrir as tres. */
+function _qstSubs(){
+  const poe=(id,t,forte)=>{ const e=document.getElementById(id); if(e){ e.textContent=t; e.classList.toggle("ha",!!forte); } };
+  poe("qstSubEx",STATE.prefeitura?contarQuestoes(STATE.prefeitura).total.toLocaleString("pt-BR")+" questões":"");
+  const b=STATE.inicio?buildBlocosRevisao():[], ab=b.filter(x=>x.estado==="disponivel"&&x.total>0).length, ok=b.filter(x=>x.concluida).length;
+  poe("qstSubRev",ab?`${ab} ${ab===1?"liberada":"liberadas"}`:b.length?`${ok} de ${b.length} feitas`:"",ab);
+  const m=_simLista(), sa=m.filter(x=>x.aberto&&!x.feito).length, sp=m.find(x=>!x.feito&&!x.aberto);
+  poe("qstSubSim",sa?`${sa} ${sa===1?"liberado":"liberados"}`:sp?`próximo em ${_dm(sp.key)}`:m.length?"todos feitos":"",sa);
+}
+/* Minis e Revisao Geral na mesma lista: para o aluno tudo e simulado. */
+function _simLista(){
+  if(!STATE.inicio||!STATE.prova) return [];
+  const hoje=fmt(new Date());
+  const l=minisDoPlano().map(m=>{ const e=STATE.dias[m.key]||{}, bl=miniBloco(m.key);
+    return {tipo:"mini",num:m.num,key:m.key,revNums:m.revNums,feito:!!e.simuladoFeito,score:e.simuladoFeito?e.simuladoScore:null,bloco:bl,aberto:!!bl&&!bl.isFutura&&(bl.topicos||[]).length>0}; });
+  const rg=_diaRG();
+  if(STATE.prefeitura!=="cproRAnbima"&&rg&&rg>=STATE.inicio){ const e=STATE.dias[rg]||{}, bl=rgBloco(rg);
+    l.push({tipo:"geral",key:rg,feito:!!e.revisaoGeralFeita,score:e.revisaoGeralScore,bloco:bl,aberto:!!bl&&!bl.isFutura&&(bl.topicos||[]).length>0}); }
+  return l;
+}
+
 function renderExercicios(){
   const el=document.getElementById("exercicioConteudo");
   if(!el) return;
+  _qstSubs(); _qstSessao();
   if(_exSessao) return renderExercicioRun();
-
   if(!STATE.prefeitura){
-    el.innerHTML=`<div class="ex-vazio">Configure sua certificação para ver os exercícios.</div>`;
+    el.innerHTML=`<div class="q-nada"><p>Configure sua certificação para ver as questões.</p></div>`;
     return;
   }
   const cont=contarQuestoes(STATE.prefeitura);
   if(!cont.total){
-    el.innerHTML=`<div class="ex-vazio">
-      <div style="font-size:2rem;margin-bottom:.5rem">✏️</div>
-      <div style="font-weight:700;color:var(--gray-600);margin-bottom:.3rem">O banco de questões ainda não saiu para esta certificação</div>
-      <div style="font-size:.83rem">Assim que as questões forem publicadas, elas aparecem aqui organizadas por matéria e tópico.</div>
-    </div>${exHistoricoHtml()}`;
+    el.innerHTML=`<div class="q-nada"><h2>As questões desta certificação ainda não saíram</h2>
+      <p>Assim que forem publicadas, elas aparecem aqui por matéria e tópico.</p></div>${exHistoricoHtml()}`;
     return;
   }
-
-  const topicos=getTopicos();
-  const materias=getMaterias();
-  /* Só entram na lista matéria e tópico que TÊM questão. Filtro que
-     devolve zero é pior do que filtro que não oferece a opção. */
-  const matsComQ=materias.filter(m=>(cont.porMateria[m.nome]||0)>0);
-  const topsComQ=(_exFiltro.materia?(topicos[_exFiltro.materia]||[]):[])
-                   .filter(t=>temQuestoes(STATE.prefeitura,_exFiltro.materia,t));
-
-  const sel=_exListar();
-  const nErradas=listarQuestoes(STATE.prefeitura,{soErradas:true}).length;
-  const nNovas=listarQuestoes(STATE.prefeitura,{soNaoRespondidas:true}).length;
-
-  const optMat=[`<option value=""${!_exFiltro.materia?" selected":""}>Selecione matéria</option><option value="*"${_exFiltro.materia==="*"?" selected":""}>Todas as matérias</option>`].concat(
-    matsComQ.map(m=>`<option value="${esc(m.nome)}"${_exFiltro.materia===m.nome?" selected":""}>${esc(m.nome)} (${cont.porMateria[m.nome]})</option>`)
-  ).join("");
-  const chipNivel=n=>`<button type="button" class="ex-chip${_exFiltro.niveis.indexOf(n)>-1?" on":""}" data-action="exToggleNivel" data-nivel="${n}">${_exNivelLabel(n)}</button>`;
-
-  /* Lista de tópicos marcáveis. Com 43 tópicos só em Produtos, e 108 no edital
-     inteiro, um <select> de escolha única não serve mais: o aluno não acha o
-     assunto e não consegue juntar dois. Cada linha é um botão de liga/desliga,
-     agrupado por matéria quando ele não escolheu uma. */
+  const f=_exFiltro, topicos=getTopicos(), est=_simTopicosEstudados();
+  const todas=listarQuestoes(STATE.prefeitura,{});
+  const nEst=todas.filter(it=>est.has(it.mat+"|"+it.top)).length;
+  /* Primeira visita, sem atalho: comeca pelo que ele ja estudou. Questao de
+     assunto nunca visto mede sorte. */
+  if(f.estudados===undefined) f.estudados=!f.materia&&!f.topicos.length&&!f.soErradas&&!f.soNaoRespondidas&&nEst>0;
+  const por={}; let nErr=0,nNov=0;
+  todas.forEach(it=>{ const h=statusQuestao(it.q.id), p=por[it.mat]||(por[it.mat]={n:0,r:0,ok:0}); p.n++;
+    if(h){ p.r++; if(h.ultimaCerta) p.ok++; else nErr++; } else nNov++; });
+  const org=_exOrigem();
+  const origem=(v,t,s,n)=>`<button type="button" class="qo" role="radio" aria-checked="${org===v}" data-action="exSetOrigem" data-v="${v}"${n?"":" disabled"}>
+    <i></i><span><b>${t}</b><small>${s}</small></span><em>${n.toLocaleString("pt-BR")}</em></button>`;
+  const qtds=[5,10,20,30], atual=_exN();
+  const matsComQ=getMaterias().filter(m=>(cont.porMateria[m.nome]||0)>0);
   _exLista=[];
-  const grupos=(!_exFiltro.materia?[]:_exFiltro.materia==="*"?matsComQ:matsComQ.filter(m=>m.nome===_exFiltro.materia));
-  const listaHtml=grupos.map(m=>{
-    const tops=(topicos[m.nome]||[]).filter(t=>temQuestoes(STATE.prefeitura,m.nome,t));
-    if(!tops.length) return "";
-    const linhas=tops.map(t=>{
-      const i=_exLista.length;
-      const n=getQuestoes(STATE.prefeitura,m.nome,t).length;
-      _exLista.push({mat:m.nome,top:t,n});
-      const on=_exMarcado(m.nome,t);
-      return `<button type="button" class="ex-top-item${on?" on":""}" data-action="exToggleTopico" data-i="${i}"
-        data-mat="${esc(m.nome)}" data-busca="${esc(m.nome+" "+t)}" aria-pressed="${on?"true":"false"}">
-        <span class="ex-top-check">${on?"✓":""}</span>
-        <span class="ex-top-nome">${esc(t)}</span>
-        <span class="ex-top-n">${n}</span>
-      </button>`;
-    }).join("");
-    const cab=grupos.length>1
-      ? `<div class="ex-top-grupo" data-grupo="${esc(m.nome)}">${esc(m.nome)}</div>` : "";
-    return cab+linhas;
+  const linhasTop=mat=>(topicos[mat]||[]).filter(t=>temQuestoes(STATE.prefeitura,mat,t)).map(t=>{
+    const i=_exLista.length, n=getQuestoes(STATE.prefeitura,mat,t).length, on=_exMarcado(mat,t);
+    _exLista.push({mat,top:t,n});
+    return `<button type="button" class="ex-top-item${on?" on":""}" data-action="exToggleTopico" data-i="${i}" data-mat="${esc(mat)}" data-busca="${esc(mat+" "+t)}" aria-pressed="${on}">
+      <span class="ex-top-check">${_qIco("visto")}</span><span class="ex-top-nome">${esc(t)}</span><span class="ex-top-n">${n}</span></button>`;
   }).join("");
+  const lista=(corpo)=>`<div class="qm-tops"><div class="qm-tops-topo"><span>Marque um ou mais tópicos</span><span>
+      <button type="button" class="q-link" data-action="exMarcarVisiveis">Marcar todos</button>
+      <button type="button" class="q-link" data-action="exLimparTopicos">Desmarcar</button></span></div>
+    <div class="ex-tops-lista" id="exTopsLista">${corpo}</div><div class="ex-tops-nada" id="exTopsNada" hidden>Nenhum tópico com esse nome.</div></div>`;
+  const uma=f.materia&&f.materia!=="*"?f.materia:"";
+  const linhaMat=m=>{ const p=por[m.nome]||{n:0,r:0,ok:0}, on=uma===m.nome;
+    return `<div class="qm-item${on?" on":""}"><button type="button" class="qm-l" aria-expanded="${on}" data-action="exAbrirMateria" data-mat="${esc(m.nome)}">
+      <span class="qm-n"><b>${esc(m.nome)}</b><small>${p.r?`${p.r} de ${p.n} respondidas, ${Math.round(100*p.ok/p.r)}% de acerto`:`${p.n} questões, nenhuma respondida`}</small></span>
+      <span class="qm-bar" aria-hidden="true"><i style="width:${p.n?Math.round(100*p.r/p.n):0}%"></i></span>
+      <span class="qm-marc" data-marc="${esc(m.nome)}"></span>${_qIco("desce")}</button>${on?lista(linhasTop(m.nome)):""}</div>`; };
+  const chipNivel=n=>`<button type="button" class="ex-chip${f.niveis.indexOf(n)>-1?" on":""}" aria-pressed="${f.niveis.indexOf(n)>-1}" data-action="exToggleNivel" data-nivel="${n}">${_exNivelLabel(n)}</button>`;
 
-  /* Resumo do banco por matéria. Fica no topo do menu, em pastilhas
-     pequenas: no rodapé, depois do histórico, o aluno nunca chegava até
-     ele. É informação de contexto, então entra discreta e não compete
-     com o filtro, que é o que ele veio fazer. */
-  const bancoHtml=materias.map(m=>{
-    const n=cont.porMateria[m.nome]||0;
-    const tops=(topicos[m.nome]||[]);
-    const comQ=tops.filter(t=>temQuestoes(STATE.prefeitura,m.nome,t)).length;
-    const dica=n?`${n} questões em ${comQ} de ${tops.length} tópicos`:"ainda sem questões";
-    return `<span class="ex-banco-item${n?"":" off"}" title="${esc(m.nome)}: ${esc(dica)}"><b>${esc(m.nome)}</b><i>${n}</i></span>`;
-  }).join("");
-
-  /* A numeracao acompanha o que esta na tela. A linha de topicos so
-     aparece depois que ele escolhe a materia, e a numeracao fixa deixava
-     a tela contando 1, 3, 4: passo some, numero fica, e o aluno procura
-     um passo 2 que nao existe. */
-  const temTops=!!_exFiltro.materia;
-  let _p=0; const passo=()=>++_p;
-
-  el.innerHTML=`
-    <div class="ex-banco">
-      <div class="ex-banco-topo">
-        <span class="ex-banco-tit">Banco disponível</span>
-        <span class="ex-banco-tot">${cont.total} questões · ${cont.topicosComQuestao} tópicos</span>
-      </div>
-      <div class="ex-banco-lista">${bancoHtml}</div>
+  el.innerHTML=`<div class="qt">
+    <div class="qt-escolhas">
+      <section class="qc"><h2>O que você quer treinar</h2>
+        <div class="qo-grade" role="radiogroup" aria-label="O que você quer treinar">
+          ${origem("estudei","O que já estudei","Tópicos com nota no cronograma",nEst)}
+          ${origem("erradas","As que errei","Erradas na última vez",nErr)}
+          ${origem("novas","Ainda não respondi","Questões novas para você",nNov)}
+          ${origem("todas","Todas","Já respondidas ou não",todas.length)}
+        </div></section>
+      <section class="qc qc-duas">
+        <div><h2>Quantas questões</h2><div class="ex-chips">${qtds.map(n=>`<button type="button" class="ex-chip${atual===n?" on":""}" aria-pressed="${atual===n}" data-action="exSetQtd" data-n="${n}">${n}</button>`).join("")}
+          <input class="ex-qtd-input" id="exQuantidade" type="number" inputmode="numeric" min="1" step="1" value="${qtds.indexOf(atual)<0?atual:""}" placeholder="outra" aria-label="Outra quantidade" data-input="exQuantidade"></div></div>
+        <div id="exLinhaNivel"><h2>Nível</h2><div class="ex-chips">${chipNivel(1)}${chipNivel(2)}${chipNivel(3)}</div></div>
+      </section>
+      <section class="qc"><div class="qc-cab"><h2>Matéria e tópico</h2><span>Opcional</span></div>
+        <label class="qm-busca">${_qIco("lupa")}<input type="text" id="exBuscaTop" data-input="exBuscarTopico" placeholder="${uma?"Buscar nesta matéria":"Buscar um tópico pelo nome"}" value="${esc(_exBuscaTop)}" autocomplete="off" spellcheck="false" aria-label="Buscar tópico"></label>
+        <div class="qm" id="exMats">${matsComQ.map(linhaMat).join("")}</div>
+        ${uma?"":`<div id="exBuscaGeral" hidden>${lista(matsComQ.map(m=>`<div class="ex-top-grupo" data-grupo="${esc(m.nome)}">${esc(m.nome)}</div>${linhasTop(m.nome)}`).join(""))}</div>`}
+      </section>
     </div>
-    <div class="ex-filtro">
-      <div class="ex-linha">
-        <label class="ex-lab" for="exMateria">${passo()}. Matéria</label>
-        <select class="form-input ex-sel-materia" id="exMateria" data-change="exMateria">${optMat}</select>
-      </div>
-      <div class="ex-linha ex-linha-tops"${temTops?"":" hidden"}>
-        <label class="ex-lab">${temTops?passo()+". ":""}Tópicos</label>
-        <div class="ex-tops">
-          <div class="ex-tops-topo">
-            <input type="text" class="form-input ex-tops-busca" id="exBuscaTop" data-input="exBuscarTopico"
-                   placeholder="Buscar tópico pelo nome" value="${esc(_exBuscaTop)}" autocomplete="off" spellcheck="false">
-            <button type="button" class="ex-btn-mini" data-action="exMarcarVisiveis">Marcar os visíveis</button>
-            <button type="button" class="ex-btn-mini" data-action="exLimparTopicos">Limpar</button>
-          </div>
-          <div class="ex-tops-lista" id="exTopsLista">${listaHtml}</div>
-          <div class="ex-tops-nada" id="exTopsNada" hidden>Nenhum tópico com esse nome.</div>
-          <div class="ex-tops-sel" id="exTopsSel"></div>
-        </div>
-      </div>
-      <div class="ex-linha" id="exLinhaNivel">
-        <label class="ex-lab">${passo()}. Nível</label>
-        <div class="ex-chips">${chipNivel(1)}${chipNivel(2)}${chipNivel(3)}
-          <span class="ex-chips-sep" aria-hidden="true"></span>
-          <button type="button" class="ex-chip ex-chip-hist${_exFiltro.soErradas?" on":""}" data-action="exToggleErradas" title="Só as questões que você errou da última vez">❌ Só as que errei${nErradas?" ("+nErradas+")":""}</button>
-          <button type="button" class="ex-chip ex-chip-hist${_exFiltro.soNaoRespondidas?" on":""}" data-action="exToggleNovas" title="Só as questões que você ainda não respondeu nenhuma vez">📝 Ainda não respondi${nNovas?" ("+nNovas+")":""}</button>
-        </div>
-      </div>
-      <div class="ex-rodape">
-        <div class="ex-rodape-esq">
-          <label class="ex-qtd-lab" for="exQuantidade">${passo()}. Quantidade</label>
-          <input class="form-input ex-qtd-input" id="exQuantidade" type="number" min="1" step="1" value="${esc(_exQuantidade)}" placeholder="Ex.: 10" data-input="exQuantidade">
-          <div class="ex-conta" id="exConta"><strong>${sel.length}</strong> ${sel.length===1?"questão selecionada":"questões selecionadas"}</div>
-        </div>
-        <div class="ex-rodape-acoes">
-          <button type="button" class="ex-btn-sec" data-action="exLimparFiltro">Limpar filtro</button>
-          <button type="button" class="ex-btn" id="exBtnComecar" data-action="exComecar"${sel.length?"":" disabled"}>▶ Começar</button>
-        </div>
-      </div>
-    </div>
-    ${sel.length?"":`<div class="ex-vazio">Escolha uma matéria, marque tópicos ou use um filtro de nível ou de histórico para montar a sessão.</div>`}
-    ${exHistoricoHtml()}`;
-
-  /* Depois de redesenhar, reaplica o texto da busca sobre as linhas novas e
-     escreve os números do rodapé. Sem isto, mudar o nível apagaria o efeito
-     visual da busca que o aluno tinha acabado de digitar. */
+    <aside class="qd" aria-label="Seu treino">
+      <div class="qd-txt" aria-live="polite"><h2>Seu treino</h2><p class="qd-n" id="exConta"></p><ul id="exResumo"></ul></div>
+      <button type="button" class="q-btn" id="exBtnComecar" data-action="exComecar">Começar</button>
+      <p class="qd-disp" id="exDisp"></p>
+      <button type="button" class="qd-limpar" id="exLimpar" data-action="exLimparFiltro">Limpar escolhas</button>
+    </aside>
+  </div>${exHistoricoHtml()}`;
   exBuscarTopico(_exBuscaTop);
 }
 
@@ -4220,19 +3852,26 @@ function _exChegadaPorAtalho(top){
   _exBuscaTop=top||"";
   _exQuantidade="";
   navTo("exercicios");
-  requestAnimationFrame(()=>{
-    const el=document.getElementById("exLinhaNivel");
-    if(!el){ window.scrollTo(0,0); return; }
-    const y=el.getBoundingClientRect().top+window.scrollY-80;
-    window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
-  });
+  /* O treino ja chega montado. Rolar ate o Nivel era preciso quando faltava
+     digitar a quantidade para o botao acender. */
+  window.scrollTo(0,0);
 }
 
 /* ── Ações do filtro ── */
 function exSetMateria(v){
-  /* Mantém os tópicos para combinar matérias na mesma sessão. */
-  _exFiltro.materia=v||""; if(!_exFiltro.materia) _exFiltro.topicos=[]; _exBuscaTop=""; renderExercicios();
+  /* Mantem os topicos marcados, para juntar materias no mesmo treino. */
+  const f=_exFiltro; f.materia=v||""; _exBuscaTop="";
+  /* Materia que ele ainda nao estudou: "O que ja estudei" daria zero. */
+  if(f.estudados&&f.materia&&!_exListar().length) f.estudados=false;
+  renderExercicios();
 }
+function exAbrirMateria(m){ exSetMateria(_exFiltro.materia===m?"":m); }
+function exSetOrigem(v){
+  Object.assign(_exFiltro,{estudados:v==="estudei",soErradas:v==="erradas",soNaoRespondidas:v==="novas"});
+  if(v==="estudei") _exFiltro.topicos=[];
+  renderExercicios();
+}
+function exSetQtd(n){ _exQuantidade=String(n); renderExercicios(); }
 
 /* Marca e desmarca SEM redesenhar o painel. Redesenhar apagaria o foco do
    campo de busca, e o aluno marca vários tópicos seguidos digitando. */
@@ -4246,8 +3885,8 @@ function exToggleTopico(i){
   if(el){
     el.classList.toggle("on",ligar);
     el.setAttribute("aria-pressed",ligar?"true":"false");
-    const c=el.querySelector(".ex-top-check"); if(c) c.textContent=ligar?"✓":"";
   }
+  if(ligar) _exSoltarEstudados();
   _exAtualizarContagem();
 }
 
@@ -4272,6 +3911,10 @@ function exBuscarTopico(v){
   });
   const nada=document.getElementById("exTopsNada");
   if(nada) nada.hidden=(visiveis>0);
+  /* Sem materia aberta, digitar troca a lista de materias pelos topicos do
+     edital inteiro que batem com o texto. */
+  const geral=document.getElementById("exBuscaGeral"), mats=document.getElementById("exMats");
+  if(geral&&mats){ geral.hidden=!alvo; mats.hidden=!!alvo; }
   _exAtualizarContagem();
 }
 
@@ -4282,8 +3925,8 @@ function exMarcarVisiveis(){
     if(_exMarcado(item.mat,item.top)) return;
     _exFiltro.topicos.push({mat:item.mat,top:item.top});
     el.classList.add("on"); el.setAttribute("aria-pressed","true");
-    const c=el.querySelector(".ex-top-check"); if(c) c.textContent="✓";
   });
+  _exSoltarEstudados();
   _exAtualizarContagem();
 }
 
@@ -4291,52 +3934,41 @@ function exLimparTopicos(){
   _exFiltro.topicos=[];
   document.querySelectorAll("#exTopsLista .ex-top-item").forEach(el=>{
     el.classList.remove("on"); el.setAttribute("aria-pressed","false");
-    const c=el.querySelector(".ex-top-check"); if(c) c.textContent="";
   });
   _exAtualizarContagem();
 }
 
 /* Atualiza só os números do rodapé. Chamado por toda marcação e por toda
    digitação na busca, então tem de ser barato e não redesenhar nada. */
+function _exSoltarEstudados(){
+  if(!_exFiltro.estudados) return;
+  _exFiltro.estudados=false;
+  document.querySelectorAll(".qo").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.v===_exOrigem())));
+}
 function _exAtualizarContagem(){
-  const sel=_exListar();
-  const conta=document.getElementById("exConta");
-  if(conta) conta.textContent=_exQuantidadeValida()?Math.min(Number(_exQuantidade),sel.length)+" questões na sessão · "+sel.length+" disponíveis":"Informe a quantidade · "+sel.length+" questões disponíveis";
-  const btn=document.getElementById("exBtnComecar");
-  if(btn) btn.disabled=!sel.length||!_exQuantidadeValida();
-  const marc=document.getElementById("exTopsSel");
-  if(marc){
-    const n=_exFiltro.topicos.length;
-    if(!n){
-      marc.textContent="Sem marcações: usar todos os tópicos da matéria escolhida. Marque tópicos e troque de matéria para combinar assuntos.";
-    } else {
-      /* Os nomes na tela, e não só a contagem: o aluno marca por busca e os
-         tópicos escolhidos costumam ficar fora da parte visível da lista. */
-      const nomes=_exFiltro.topicos.slice(0,4).map(t=>esc(t.top)).join(" · ");
-      const resto=n>4?` e mais ${n-4}`:"";
-      marc.innerHTML=`<strong>${n} ${n===1?"tópico":"tópicos"}</strong>: ${nomes}${resto}`;
-    }
-    marc.classList.toggle("on",n>0);
-  }
+  const f=_exFiltro, sel=_exListar(), n=Math.min(_exN(),sel.length), id=x=>document.getElementById(x);
+  const conta=id("exConta"); if(conta) conta.innerHTML=`<b>${n}</b> ${n===1?"questão":"questões"}`;
+  const btn=id("exBtnComecar"); if(btn) btn.disabled=!sel.length;
+  /* Os numeros das quatro opcoes acompanham materia, topico e nivel. Topico
+     marcado e escolha explicita: "O que ja estudei" volta quando ele desmarcar. */
+  document.querySelectorAll(".qo").forEach(b=>{ const v=b.dataset.v, c=Object.assign({},f,{estudados:v==="estudei",soErradas:v==="erradas",soNaoRespondidas:v==="novas"});
+    if(v==="estudei") c.topicos=[];
+    const q=_exListar(c).length, em=b.querySelector("em"); if(em) em.textContent=q.toLocaleString("pt-BR"); b.disabled=!q&&v!==_exOrigem(); });
+  const li=[{estudei:"Do que você já estudou",erradas:"Só as que você errou",novas:"Que você ainda não respondeu",todas:""}[_exOrigem()]];
+  const nt=f.topicos.length;
+  if(nt) li.push(nt===1?f.topicos[0].top:`${nt} tópicos marcados`);
+  else if(f.materia&&f.materia!=="*") li.push(f.materia);
+  else if(_exOrigem()==="todas") li.push("Do edital inteiro");
+  if(f.niveis.length) li.push("Nível "+f.niveis.slice().sort().map(x=>_exNivelLabel(x).toLowerCase()).join(" e "));
+  const r=id("exResumo"); if(r) r.innerHTML=li.filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join("");
+  const d=id("exDisp"); if(d) d.textContent=!sel.length?"Nenhuma questão com essas escolhas. Mude uma delas.":sel.length<_exN()?`Só ${sel.length===1?"existe 1":"existem "+sel.length} com essas escolhas.`:`Sorteadas entre ${sel.length.toLocaleString("pt-BR")}.`;
+  const lp=id("exLimpar"); if(lp) lp.hidden=!(nt||f.materia||f.niveis.length||_exQuantidade);
+  document.querySelectorAll("[data-marc]").forEach(e=>{ const q=f.topicos.filter(t=>t.mat===e.dataset.marc).length; e.textContent=q?`${q} ${q===1?"marcado":"marcados"}`:""; });
 }
 function exToggleNivel(n){
   n=parseInt(n,10);
   const i=_exFiltro.niveis.indexOf(n);
   if(i>-1) _exFiltro.niveis.splice(i,1); else _exFiltro.niveis.push(n);
-  renderExercicios();
-}
-function exToggleErradas(){
-  _exFiltro.soErradas=!_exFiltro.soErradas;
-  if(_exFiltro.soErradas) _exFiltro.soNaoRespondidas=false;
-  renderExercicios();
-}
-/* "Ainda não respondi" e "Só as que errei" se excluem por definição: para
-   errar da última vez a questão precisou ser respondida. Ligar os dois
-   juntos devolveria zero sempre, e filtro que devolve zero e pior do que
-   filtro que nao existe. */
-function exToggleNovas(){
-  _exFiltro.soNaoRespondidas=!_exFiltro.soNaoRespondidas;
-  if(_exFiltro.soNaoRespondidas) _exFiltro.soErradas=false;
   renderExercicios();
 }
 function exLimparFiltro(){ _exQuantidade=""; _exFiltro={materia:"",topicos:[],niveis:[],soErradas:false,soNaoRespondidas:false}; _exBuscaTop=""; renderExercicios(); }
@@ -4350,10 +3982,9 @@ function _embaralhar(a){
 }
 function _exQuantidadeValida(){ return Number.isSafeInteger(Number(_exQuantidade))&&Number(_exQuantidade)>0; }
 function exComecar(){
-  if(!_exQuantidadeValida()) return;
   const itens=_exListar();
   if(!itens.length) return;
-  _exSessao={itens:_embaralhar(itens).slice(0,_exQuantidade),i:0,respostas:{},verComentario:false};
+  _exSessao={itens:_embaralhar(itens).slice(0,_exN()),i:0,respostas:{}};
   renderExercicios(); window.scrollTo(0,0);
 }
 function exSair(){
@@ -4395,10 +4026,9 @@ function exResponder(id,opcao){
   save();
   renderExercicioRun();
 }
-function exVerComentario(){ _exSessao.verComentario=true; renderExercicioRun(); }
 function exProxima(){
   if(!_exSessao) return;
-  _exSessao.i++; _exSessao.verComentario=false; _exSessao.selecao=null;
+  _exSessao.i++; _exSessao.selecao=null;
   renderExercicioRun(); window.scrollTo(0,0);
 }
 /* Refazer a revisão ou o simulado inteiro, do fim da sessão. Os três
@@ -4420,7 +4050,7 @@ function exRefazerErradas(){
     return op!==undefined&&op!==it.q.gabarito;
   });
   if(!erradas.length) return exSair();
-  _exSessao={itens:_embaralhar(erradas),i:0,respostas:{},verComentario:false};
+  _exSessao={itens:_embaralhar(erradas),i:0,respostas:{}};
   renderExercicioRun(); window.scrollTo(0,0);
 }
 
@@ -4428,66 +4058,46 @@ function renderExercicioRun(){
   const el=document.getElementById("exercicioConteudo");
   if(!el||!_exSessao) return;
   const S=_exSessao;
-
+  _qstSessao();
   if(S.i>=S.itens.length) return renderExercicioFim();
 
-  const item=S.itens[S.i], q=item.q;
-  const dada=S.respostas[q.id];
-  const respondida=dada!==undefined;
-  /* A animacao vale uma renderizacao so. Sem isto, abrir o comentario
-     redesenha a tela e o efeito toca de novo, o que cansa. */
+  const item=S.itens[S.i], q=item.q, dada=S.respostas[q.id], respondida=dada!==undefined;
+  /* A animacao vale uma renderizacao so. */
   const anim=!!S.animar; S.animar=false;
   const acertou=respondida&&dada===q.gabarito;
-  const letras=Object.keys(q.alternativas);
-  const pct=Math.round((S.i/S.itens.length)*100);
-
-  const alts=letras.map(k=>{
+  const alts=Object.keys(q.alternativas).map(k=>{
     let cls="ex-alt";
     if(respondida){
       if(k===q.gabarito) cls+=" certa"+(anim?(dada===q.gabarito?" anim-certa":" anim-revela"):"");
       else if(k===dada)  cls+=" errada"+(anim?" anim-errada":"");
       else               cls+=" apagada";
     } else if(S.selecao===k) cls+=" escolhida";
-    const fb=(respondida&&k===dada&&!acertou&&q.feedback&&q.feedback[k])
-      ?`<div class="ex-alt-fb">${q.feedback[k]}</div>`:"";
+    const fb=(respondida&&k===dada&&!acertou&&q.feedback&&q.feedback[k])?`<div class="ex-alt-fb">${q.feedback[k]}</div>`:"";
     return `<button type="button" class="${cls}" data-action="exSelecionar" data-op="${esc(k)}" aria-pressed="${S.selecao===k}"${respondida?" disabled":""}>
-      <span class="ex-alt-letra">${k.toUpperCase()}</span>
-      <span class="ex-alt-txt">${q.alternativas[k]}${fb}</span>
-    </button>`;
+      <span class="ex-alt-letra">${k.toUpperCase()}</span><span class="ex-alt-txt">${q.alternativas[k]}${fb}</span></button>`;
   }).join("");
-
-  const veredito=!respondida?"":
-    `<div class="ex-veredito ${acertou?"ok":"nao"}${anim?" anim-veredito":""}">${acertou?"✅ Você acertou":"❌ Resposta certa: "+q.gabarito.toUpperCase()}</div>`;
-
-  /* Antes de responder, a unica acao e confirmar. O botao nasce desabilitado
-     e so acende quando existe alternativa escolhida. */
-  const confirmar=respondida?"":
-    `<div class="ex-confirmar">
-       <button type="button" class="ex-btn ex-btn-responder" data-action="exResponder" data-id="${esc(q.id)}" data-op="${esc(S.selecao||"")}"${S.selecao?"":" disabled"}>Responder</button>
-       <span class="ex-dica-sel">${S.selecao?"Alternativa "+S.selecao.toUpperCase()+" escolhida":"Escolha uma alternativa"}</span>
-     </div>`;
-
-  const acoes=!respondida?"":
-    `<div class="ex-acoes">
-       ${S.verComentario?"":`<button type="button" class="ex-btn-sec" data-action="exVerComentario">📖 Ver comentário</button>`}
-       <button type="button" class="ex-btn" data-action="exProxima">${S.i+1<S.itens.length?"Próxima →":"Ver resultado →"}</button>
-     </div>`;
-
-  const comentario=(respondida&&S.verComentario)
-    ?`<div class="ex-coment"><div class="ex-coment-tit">📖 Comentário</div>${q.comentario}</div>`:"";
-
-  el.innerHTML=`
-    <div class="ex-run">
-      ${S.revisao?`<h3 class="rev-sessao-titulo">${S.revisao.tipo==="mini"?"Mini Simulado":"Revisão"} ${esc(S.revisao.num)}</h3>`:""}
-      <div class="ex-run-topo">
-        <button type="button" class="ex-voltar" data-action="exSair">← Sair</button>
-        <div class="ex-prog"><div class="ex-prog-fill" style="width:${pct}%"></div></div>
-        <div class="ex-passo">${S.i+1} de ${S.itens.length}</div>
-      </div>
-      <div class="ex-migalha">${esc(item.mat)} · ${esc(item.top)} <span class="ex-nivel n${q.nivel}">${_exNivelLabel(q.nivel)}</span></div>
-      <div class="ex-enunciado">${q.enunciado}</div>
-      <div class="ex-alts">${alts}</div>
-      ${confirmar}${veredito}${comentario}${acoes}
+  /* Um traco por questao, ja com o acerto. Sessao longa vira barra lisa. */
+  const trilho=S.itens.length<=30
+    ?S.itens.map((it,i)=>{ const r=S.respostas[it.q.id]; return `<i class="${r!==undefined?(r===it.q.gabarito?"ok":"nao"):i===S.i?"aqui":""}"></i>`; }).join("")
+    :`<i class="ok" style="flex:${S.i}"></i><i style="flex:${S.itens.length-S.i}"></i>`;
+  /* O comentario entra junto com a correcao: e nele que o aluno aprende, e
+     pedir mais um toque fazia ele pular. Antes de responder, nunca aparece. */
+  const correcao=!respondida?"":`<div class="qr-corr ${acertou?"ok":"nao"}${anim?" anim-veredito":""}" role="status">
+      <h3>${_qIco(acertou?"visto":"x")}${acertou?"Você acertou":"A resposta certa é a "+q.gabarito.toUpperCase()}</h3>${q.comentario||""}</div>`;
+  const pe=respondida
+    ?`<button type="button" class="ex-btn" data-action="exProxima">${S.i+1<S.itens.length?"Próxima questão":"Ver resultado"}</button>`
+    :`<button type="button" class="ex-btn ex-btn-responder" data-action="exResponder" data-id="${esc(q.id)}" data-op="${esc(S.selecao||"")}"${S.selecao?"":" disabled"}>Responder</button>
+      <span class="ex-dica-sel">${S.selecao?"Alternativa "+S.selecao.toUpperCase()+" escolhida":"Escolha uma alternativa"}</span>`;
+  el.innerHTML=`<div class="qr">
+      <div class="qr-topo"><button type="button" class="qr-sair" data-action="exSair">${_qIco("x")}Sair</button>
+        <div class="qr-trilho" role="img" aria-label="Questão ${S.i+1} de ${S.itens.length}">${trilho}</div><div class="qr-passo"><b>${S.i+1}</b> de ${S.itens.length}</div></div>
+      <article class="qr-folha">
+        ${S.revisao?`<h2 class="qr-nome">${esc(_atividadeNome(S.revisao))}</h2>`:""}
+        <p class="qr-onde"><b>${esc(item.top)}</b><span>${esc(item.mat)}, nível ${_exNivelLabel(q.nivel).toLowerCase()}</span></p>
+        <div class="ex-enunciado">${q.enunciado}</div>
+        <div class="ex-alts">${alts}</div>${correcao}
+      </article>
+      <div class="qr-pe">${pe}</div>
     </div>`;
 }
 
@@ -4496,67 +4106,40 @@ function renderExercicioRun(){
    um dia vai alimentar o nível de confiança. A fração fica ao lado porque
    3 de 5 e 30 de 50 têm confiança estatística muito diferente. */
 function _exResumoPorTopico(porTopico){
-  const chaves=Object.keys(porTopico);
-  /* Se tudo veio da mesma matéria, o nome dela repetido em toda linha só rouba
-     espaço do que importa, que é o nome do tópico. */
-  const umaMateria=new Set(chaves.map(k=>porTopico[k].mat)).size===1;
-  const linhas=chaves.map(k=>{
-    const r=porTopico[k];
-    return {nome:umaMateria?r.top:k,ok:r.ok,n:r.n,pct:Math.round((r.ok/r.n)*100)};
-  }).sort((a,b)=>a.pct-b.pct||b.n-a.n);
+  const linhas=Object.keys(porTopico).map(k=>{ const r=porTopico[k]; return {mat:r.mat,top:r.top,ok:r.ok,n:r.n,pct:Math.round((r.ok/r.n)*100)}; })
+    .sort((a,b)=>a.pct-b.pct||b.n-a.n);
   if(!linhas.length) return "";
-  const abaixo=linhas.filter(l=>l.pct<70).length;
-  const recado=abaixo
-    ? `${abaixo} ${abaixo===1?"tópico ficou":"tópicos ficaram"} abaixo dos 70%. ${abaixo===1?"Ele aparece":"Eles aparecem"} primeiro na lista.`
-    : "Todos os tópicos acima dos 70%.";
-  return `<div class="ex-fim-titulo">Aproveitamento por tópico</div>
-    <div class="ex-fim-lista">${linhas.map(l=>{
-      const c=l.pct>=70?"cb-green":l.pct>=50?"cb-yellow":"cb-red";
-      const cor=l.pct>=70?"var(--green)":l.pct>=50?"var(--yellow-viv)":"var(--red-viv)";
-      return `<div class="ex-fim-item">
-        <span class="ex-fim-nome">${esc(l.nome)}</span>
-        <span class="ex-fim-frac">${l.ok} de ${l.n}</span>
-        <span class="ex-fim-badge ${c}">${l.pct}%</span>
-        <span class="ex-fim-bar"><i style="width:${l.pct}%;background:${cor}"></i></span>
-      </div>`;
-    }).join("")}</div>
-    <div class="ex-fim-recado">${recado}</div>`;
+  const fracos=linhas.filter(l=>l.pct<70), bons=linhas.filter(l=>l.pct>=70);
+  const linha=l=>`<li class="${l.pct<70?"fraco":""}"><span class="qf-top">${esc(l.top)}</span><span class="qf-n">${l.ok} de ${l.n}</span>
+    ${l.pct<70&&typeof temConteudo==="function"&&temConteudo(STATE.prefeitura,l.mat,l.top)?`<button type="button" class="q-link" data-action="abrirConteudo" data-mat="${esc(l.mat)}" data-top="${esc(l.top)}">Ler a aula</button>`:""}</li>`;
+  return `<div class="qf-listas">${fracos.length?`<section class="qc"><h2>Para rever</h2><ul class="qf-l">${fracos.map(linha).join("")}</ul></section>`:""}
+    ${bons.length?`<section class="qc"><h2>Você foi bem</h2><ul class="qf-l">${bons.map(linha).join("")}</ul></section>`:""}</div>`;
 }
 
 function renderExercicioFim(){
   const el=document.getElementById("exercicioConteudo");
-  const S=_exSessao;
-  const total=S.itens.length;
-  let acertos=0;
-  const porTopico={};
+  const S=_exSessao, R=S.revisao, total=S.itens.length;
+  let acertos=0; const porTopico={};
   S.itens.forEach(it=>{
-    const ok=S.respostas[it.q.id]===it.q.gabarito;
+    const ok=S.respostas[it.q.id]===it.q.gabarito, k=it.mat+"|"+it.top;
     if(ok) acertos++;
-    const k=it.mat+" · "+it.top;
     if(!porTopico[k]) porTopico[k]={ok:0,n:0,mat:it.mat,top:it.top};
     porTopico[k].n++; if(ok) porTopico[k].ok++;
   });
-  const pct=total?Math.round((acertos/total)*100):0;
-  /* 70% é a nota de corte da CPA. A régua da tela é a régua da prova. */
-  const cor=pct>=70?"var(--green)":pct>=50?"var(--yellow)":"var(--red)";
-  const recado=pct>=70?"Acima da nota de corte de 70%. Siga assim."
-    :pct>=50?"Ainda abaixo dos 70% que a prova exige. Volte ao conteúdo dos tópicos em vermelho."
-    :"Bem abaixo do corte. Vale reler o conteúdo antes de resolver mais questões.";
-  const erradas=total-acertos;
-
-  el.innerHTML=`
-    <div class="ex-fim">
-      ${S.revisao?`<h3>Resultado da ${S.revisao.tipo==="mini"?"Mini Simulado":"Revisão"} ${esc(S.revisao.num)}</h3><p>Nota final: ${esc((10*acertos/total).toFixed(1))} / 10</p>`:""}
-      <div class="ex-fim-nota" style="color:${cor}">${pct}%</div>
-      <div class="ex-fim-sub">${acertos} de ${total} ${total===1?"questão":"questões"}</div>
-      <div class="ex-fim-recado">${S.revisao?(S.revisao.tipo==="geral"?"Resultado salvo e registrado no cronograma.":"Resultado salvo. Os tópicos desta atividade já foram marcados como revisados e o dia entrou no histórico do cronograma."):recado}</div>
-      ${S.revisao?revResultadoHtml((STATE.revisoesResultados||{})[S.revisao.id]):""}
+  const pct=total?Math.round((acertos/total)*100):0, erradas=total-acertos;
+  /* 70% e a nota de corte da CPA. A regua da tela e a regua da prova. */
+  const recado=pct>=70?"Acima dos 70% que a prova exige.":pct>=50?"A prova exige 70%. Releia os tópicos da lista antes de treinar de novo.":"A prova exige 70%. Vale voltar às aulas antes de responder mais questões.";
+  const salvo=!R?"":R.tipo==="geral"?" Resultado salvo no cronograma.":" Resultado salvo, e os tópicos foram marcados como revisados.";
+  const art=R&&R.tipo==="mini"?"o":"a";
+  el.innerHTML=`<div class="qf">
+      <section class="qh"><div class="qh-txt"><h1>${R?esc(_atividadeNome(R))+(art==="o"?" concluído":" concluída"):"Treino concluído"}</h1><p>${recado}${salvo}</p>
+        <div class="qh-acoes">
+          ${R?`<button type="button" class="q-btn" data-action="exSair">${R.tipo==="revisao"?"Voltar às revisões":"Voltar aos simulados"}</button><button type="button" class="q-btn2" data-action="exRefazerAtividade">Refazer</button>`
+             :`${erradas?`<button type="button" class="q-btn" data-action="exRefazerErradas">${erradas===1?"Refazer a que errei":`Refazer as ${erradas} que errei`}</button>`:""}<button type="button" class="${erradas?"q-btn2":"q-btn"}" data-action="exSair">Montar outro treino</button>`}
+        </div></div>
+        <div class="qh-lado"><p class="qh-num${pct>=70?" passou":""}"><b>${pct}%</b> ${acertos} de ${total} certas</p>
+          <div class="qf-regua" role="img" aria-label="${pct}% de acerto, a prova exige 70%"><i style="width:${pct}%"></i><span></span></div><p class="qf-corte">corte da prova: 70%</p></div></section>
       ${_exResumoPorTopico(porTopico)}
-      <div class="ex-acoes" style="justify-content:center">
-        ${erradas&&!S.revisao?`<button type="button" class="ex-btn-sec" data-action="exRefazerErradas">↻ Refazer as ${erradas} que errei</button>`:""}
-        ${S.revisao?`<button type="button" class="ex-btn-sec" data-action="exRefazerAtividade">↻ Refazer ${S.revisao.tipo==="mini"?"o Mini Simulado":S.revisao.tipo==="geral"?"a Revisão Geral":"a revisão"}</button>`:""}
-        <button type="button" class="ex-btn" data-action="exSair">${S.revisao?(S.revisao.tipo==="mini"?"Voltar aos Mini Simulados":"Voltar às revisões"):"Voltar aos exercícios"}</button>
-      </div>
     </div>`;
 }
 
@@ -5100,94 +4683,46 @@ function toggleExRevisao(key){
 }
 
 
-function scrollToExercicio(n){
-  setTimeout(()=>{
-    const el=document.getElementById("ex-rev-"+n);
-    if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
-  },150);
-}
 
+/* O id antigo (ex-rev-N) nao existia mais e o atalho parava no topo. */
+function scrollToExercicio(n){
+  _revCicloAberto.add(n); renderExerciciosSection();
+  setTimeout(()=>{ const el=document.getElementById("rc-card-"+n); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); },150);
+}
 function renderExerciciosSection(){
   const el=document.getElementById("exerciciosConteudo");
-  if(!el||!STATE.inicio){ if(el) el.innerHTML=""; return; }
-  const blocos=buildBlocosRevisao();
-  if(blocos.length===0){
-    el.innerHTML=`<div style="text-align:center;padding:3rem 1rem;color:var(--gray-400)"><div style="font-size:2rem;margin-bottom:.5rem">📋</div><div style="font-weight:700;color:var(--gray-600);margin-bottom:.3rem">Nenhuma revisão ainda</div><div style="font-size:.83rem">Complete dias de estudo no Cronograma para gerar revisões.</div></div>`;
+  if(!el) return;
+  const blocos=STATE.inicio?buildBlocosRevisao():[];
+  if(!blocos.length){
+    el.innerHTML=`<div class="q-nada"><h2>Nenhuma revisão ainda</h2><p>A primeira aparece quando você estudar os tópicos do primeiro ciclo no Cronograma.</p>
+      <button type="button" class="ex-btn" data-action="navTo" data-page="hoje">Ver o dia de hoje</button></div>`;
     return;
   }
-  /* Todos os cartões começam FECHADOS e só o clique abre. Antes havia um
-     auto-open que readicionava as revisões disponíveis ao conjunto a cada
-     render; como fechar um cartão dispara render, ele reabria sozinho e o
-     aluno não conseguia fechá-lo. */
-  let html=`<div style="display:flex;gap:.6rem;align-items:flex-start;background:#EFF6FF;border:1px solid #DBEAFE;border-radius:12px;padding:.7rem .9rem;margin-bottom:1rem;font-size:.8rem;color:#1E40AF;line-height:1.55"><span style="flex-shrink:0">💡</span><span><strong>Como usar:</strong> cada ciclo lista os tópicos que você estudou. As ★ mostram a confiança que você registrou na época. Gerar a revisão sorteia questões destes tópicos e devolve sua nota. Você também pode praticar no seu material e marcar ✅ ao concluir. Se sua segurança mudou, reavalie o tópico no <strong>Retorno Técnico</strong> do cronograma.</span></div>`;
-  if(!blocos.some(b=>b.estado!=="futura")){
-    html+=`<div class="rev-bloqueio-topo">🔒 <strong>Nenhuma revisão liberada ainda.</strong> Cada revisão abre quando você conclui e avalia, no Cronograma, todos os conteúdos do ciclo dela. Enquanto isso ela fica aqui, mostrando o que falta.</div>`;
-  }
-  // Mantém ordem cronológica (Revisão 1, 2, 3…)
-  blocos.forEach(bloco=>{
-    const isOpen=_revCicloAberto.has(bloco.num);
-    const {num,estado,total,feitos,concluida,isFutura,topicos}=bloco;
-    const dataStr=bloco.date.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit"});
-    const badge=estado==="concluida"?`<span class="rcc-badge b-concluida">✅ Concluída</span>`:
-                estado==="disponivel"?`<span class="rcc-badge b-disponivel">📋 Disponível</span>`:
-                `<span class="rcc-badge b-futura">🔒 Aguardando conteúdo</span>`;
-    const counter=total>0?`<span class="rcc-counter">${feitos}/${total}</span>`:"";
-    /* A nota da revisão só existia dentro do cartão aberto. Agora aparece na
-       tarja, que é onde o aluno bate o olho ao percorrer a lista. */
-    const notaRev=(STATE.revisoesResultados||{})[revResultadoId(bloco)];
-    const notaBadge=notaRev?`<span class="rcc-nota" title="Nota da última tentativa, em ${esc(notaRev.dia)}">${esc(notaRev.nota)} / 10</span>`:"";
-    const chevron=`<span class="rcc-chevron${isOpen?" open":""}">▼</span>`;
-    html+=`<div class="rev-ciclo-card rc-${estado}" id="rc-card-${num}">
-      <div class="rcc-header" data-action="toggleRevCiclo" data-num="${num}">
-        <div class="rcc-left">
-          <span class="rcc-num">📝 Revisão ${num}</span>
-          <span class="rcc-date">${dataStr}</span>
-        </div>
-        <div class="rcc-right">${notaBadge}${badge}${counter}${chevron}</div>
-      </div>`;
-    if(isOpen){
-      html+=`<div class="rcc-body">`;
-      if(isFutura){
-        const prev=bloco.previstos||0;
-        html+=`<div class="rcc-bloqueio">🔒 <strong>Revisão bloqueada.</strong> Ela abre quando você concluir e avaliar no Cronograma os conteúdos deste ciclo.${prev?` Faltam <strong>${bloco.faltam}</strong> de ${prev} tópico${prev!==1?"s":""}.`:""}</div>`;
-      }
-      html+=revConfiguracaoHtml(bloco);
-      if(total===0){
-        if(!isFutura) html+=`<div class="rcc-empty">Nenhum tópico estudado antes desta revisão.</div>`;
-      } else {
-        const pct=Math.round((feitos/total)*100);
-        html+=`<div class="rcc-prog-row">
-          <div class="rcc-prog-bar"><div class="rcc-prog-fill${concluida?" pf-done":""}" style="width:${pct}%"></div></div>
-          <span class="rcc-prog-label">${feitos} de ${total} tópico${total!==1?"s":""}</span>
-        </div>`;
-        topicos.forEach(t=>{
-          const done=!!STATE.dias[t.key]?.exRevisao;
-          const stars=nivelToStars(STATE.dias[t.key]?.percepcao||t.perc||"");
-          const starsHtml=stars?`<span class="rcc-topic-stars" title="Confiança que você registrou ao estudar este tópico">${"★".repeat(stars)}${"☆".repeat(5-stars)}</span>`:"";
-          const cls=`rcc-topic${done?" rct-done":""}${isFutura?" rct-locked":""}`;
-          const act=isFutura?"":`data-action="toggleExRevisao" data-key="${t.key}"`;
-          html+=`<div class="${cls}" ${act}>
-            <span class="rcc-topic-check">${done?"✅":"⬜"}</span>
-            <div class="rcc-topic-info">
-              <div class="rcc-topic-text" style="font-weight:${done?"600":"500"};color:${done?"#15803d":"var(--gray-700)"}">${esc(t.top)}</div>
-              <div class="rcc-topic-mat">${esc(t.mat)}</div>
-            </div>
-            ${starsHtml}
-          </div>`;
-        });
-        if(concluida){
-          const isPreSimulado=num%3===0;
-          html+=`<div style="margin-top:.7rem;padding:.55rem .75rem;background:#D1FAE5;border-radius:var(--radius-sm);font-size:.77rem;font-weight:600;color:#065F46">
-            <div>✅ Todos os exercícios desta revisão foram concluídos!</div>
-            ${isPreSimulado?`<div style="margin-top:.4rem;font-size:.74rem;font-weight:600;color:#5B21B6;background:#EDE9FE;border-radius:6px;padding:.35rem .6rem;display:flex;align-items:center;gap:.4rem">📝 Mini Simulado desbloqueado para a próxima atividade</div>`:""}
-          </div>`;
-        }
-      }
-      html+=`</div>`;
-    }
-    html+=`</div>`;
-  });
-  el.innerHTML=html;
+  const feitas=blocos.filter(b=>b.concluida), abertas=blocos.filter(b=>b.estado==="disponivel"), futuras=blocos.filter(b=>b.isFutura);
+  const nota=b=>(STATE.revisoesResultados||{})[revResultadoId(b)], nTop=n=>`${n} ${n===1?"tópico":"tópicos"}`;
+  const ns=blocos.map(nota).filter(Boolean), media=ns.length?Math.round(ns.reduce((a,r)=>a+r.pct,0)/ns.length):null;
+  const base={total:blocos.length,feitas:feitas.length,nome:"revisões feitas",extra:media==null?"":`média de ${media}%`};
+  let hero;
+  if(abertas.length){ const b=abertas[0], p=revPlano(b);
+    hero=_qHero({...base,tit:`Revisão ${b.num} liberada`,txt:p.total?`${p.total} ${p.total===1?"questão":"questões"}, uma de cada tópico que você estudou no ciclo. Leva cerca de ${_simMinutos(p.total)} minutos.`:"As questões destes tópicos ainda não foram publicadas.",
+      btn:p.total?`<button type="button" class="q-btn" data-action="revIniciarQuestoes" data-num="${b.num}">Começar a revisão</button>`:""});
+  } else if(futuras.length){ const b=futuras[0];
+    hero=_qHero({...base,tit:`${b.faltam<=3?"Falta pouco para a":"Próxima:"} Revisão ${b.num}`,txt:`Ela abre quando você estudar e avaliar os tópicos do ciclo. ${b.faltam===1?"Falta 1":"Faltam "+b.faltam} de ${b.previstos}.`,
+      btn:`<button type="button" class="q-btn" data-action="navTo" data-page="hoje">Ver o dia de hoje</button>`});
+  } else hero=_qHero({...base,tit:"Todas as revisões feitas",txt:"Refaça quando quiser. O sorteio traz primeiro as questões que você ainda não viu."});
+  const linha=b=>{
+    const r=nota(b), aberto=_revCicloAberto.has(b.num), porMat=new Map();
+    b.topicos.forEach(t=>{ if(!porMat.has(t.mat)) porMat.set(t.mat,[]); porMat.get(t.mat).push(t); });
+    const tops=[...porMat].map(([m,ts])=>`<h3>${esc(m)}</h3><ul class="ql-tops">${ts.map(t=>{ const ok=!!STATE.dias[t.key]?.exRevisao, n=nivelToStars(STATE.dias[t.key]?.percepcao||t.perc||"");
+      const conf=n?`<span class="cr-conf" role="img" aria-label="Confiança ${n} de 5">${"★".repeat(n)}<i>${"★".repeat(5-n)}</i></span>`:"";
+      return `<li>${b.isFutura?`<span class="ql-nome">${esc(t.top)}</span>${conf}`:`<button type="button" class="ql-check${ok?" on":""}" data-action="toggleExRevisao" data-key="${t.key}" aria-pressed="${ok}"><span class="ex-top-check">${_qIco("visto")}</span><span class="ql-nome">${esc(t.top)}</span>${conf}</button>`}</li>`; }).join("")}</ul>`).join("");
+    const corpo=!aberto?"":`${revConfiguracaoHtml(b)}${tops&&!b.isFutura?`<p class="ql-dica">Os tópicos são marcados sozinhos no fim da revisão. Se treinou em outro lugar, marque à mão.</p>`:""}${tops}`;
+    return _qLinha({cartao:"rc-card-"+b.num,estado:b.concluida?"feita":b.isFutura?"fechada":"aberta",marca:String(b.num),tit:"Revisão "+b.num,
+      sub:b.concluida?`${nTop(b.total)}, ${_dataCurta(b.key)}`:b.isFutura?`${b.total} de ${b.previstos} tópicos estudados`:`${nTop(b.total)}, ${b.feitos} já revisados`,
+      dir:r?`<b>${r.pct}%</b>`:b.concluida?"Feita":b.isFutura?"":"Liberada",aberto,corpo,acao:`data-action="toggleRevCiclo" data-num="${b.num}"`});
+  };
+  el.innerHTML=hero+_qGrupo("Para fazer",abertas.map(linha).join(""))+_qGrupo("Mais adiante",futuras.map(linha).join(""))+_qGrupo("Feitas",feitas.slice().reverse().map(linha).join(""))
+    +`<details class="q-como"><summary>Como funcionam as revisões${_qIco("desce")}</summary><p>Cada revisão sorteia uma questão por tópico do ciclo. Ela mostra onde a memória está firme e onde vale reler a aula.</p><p>Refazer traz questões diferentes enquanto houver, e a nota nova substitui a anterior.</p></details>`;
 }
 /* Grava, no primeiro registro do dia, quais tópicos aquele dia tinha. Daí
    em diante o dia não troca de assunto, mesmo que a lista do edital mude ou
@@ -5333,6 +4868,40 @@ function exHistoricoHtml(){ return `    <details class="ex-historico"><summary>G
 `; }
 
 /* Revisão guiada: usa exclusivamente os tópicos do bloco planejado. */
+/* Peças da página Questões: usadas pelas três abas. */
+const _Q_ICO={
+  visto:'<path d="M20 6 9 17l-5-5"/>', cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  desce:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', lupa:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
+};
+function _qIco(n){ return `<svg class="q-ico" viewBox="0 0 24 24" aria-hidden="true">${_Q_ICO[n]}</svg>`; }
+/* Linha de lista das tres abas: circulo com o estado, nome, situacao e o corpo
+   que abre. o: {id, tit, sub, dir, estado, marca, aberto, corpo, acao} */
+function _qLinha(o){
+  const marca=o.estado==="feita"?_qIco("visto"):o.estado==="fechada"?_qIco("cadeado"):esc(o.marca||"");
+  return `<section class="ql ${o.estado}" id="${o.cartao}"><button type="button" class="ql-cab" ${o.acao} aria-expanded="${!!o.aberto}">
+      <span class="ql-m">${marca}</span><span class="ql-t"><b>${o.tit}</b><small>${o.sub||""}</small></span>
+      <span class="ql-d">${o.dir||""}</span><span class="ql-c"${o.chev?` id="${o.chev}"`:""}>${_qIco("desce")}</span></button>
+    <div class="ql-corpo"${o.corpoId?` id="${o.corpoId}"`:""}${o.aberto?"":' style="display:none"'}>${o.corpo||""}</div></section>`;
+}
+/* A peca forte de Revisoes e Simulados: o proximo passo, com um botao so. */
+function _qHero(o){
+  const segs=o.total&&o.total<=24?Array.from({length:o.total},(_,i)=>`<i class="${i<o.feitas?"feito":""}"></i>`).join(""):"";
+  return `<section class="qh"><div class="qh-txt"><h2>${o.tit}</h2><p>${o.txt}</p>${o.btn?`<div class="qh-acoes">${o.btn}</div>`:""}</div>
+    ${o.total?`<div class="qh-lado"><p class="qh-num"><b>${o.feitas}</b> de ${o.total} ${o.nome}</p><div class="cr-segs">${segs}</div>${o.extra?`<p>${o.extra}</p>`:""}</div>`:""}</section>`;
+}
+function _qGrupo(tit,html){ return html?`<h2 class="ql-grupo">${tit}</h2><div class="ql-lista">${html}</div>`:""; }
+function _dataCurta(k){ return parseDate(k).toLocaleDateString("pt-BR",{day:"numeric",month:"long"}); }
+
+/* O numero do simulado vinha da chave do dia e a tela dizia "Mini Simulado
+   2027-02-23". O nome sai do plano. */
+function _atividadeNome(r){
+  if(!r) return "";
+  if(r.tipo==="geral") return "Revisão Geral";
+  if(r.tipo!=="mini") return "Revisão "+r.num;
+  const m=typeof minisDoPlano==="function"&&minisDoPlano().find(x=>x.key===r.key||x.rid===r.rid);
+  return "Mini Simulado"+(m?" "+m.num:"");
+}
+
 function revResultadoId(bloco){
   const pre=bloco.tipo==="mini"?"mini:":bloco.tipo==="geral"?"geral:":"";
   return JSON.stringify([STATE.prefeitura,STATE.inicio,pre+(bloco.rid||bloco.key)]);
@@ -5350,9 +4919,9 @@ function revTopicos(bloco){
 }
 function revResultadoHtml(r){
   if(!r) return "";
-  return `<div class="rev-resultado"><strong>Último resultado: ${esc(r.nota)} / 10 · ${esc(r.pct)}%</strong>
-    <p>${esc(r.acertos)} de ${esc(r.total)} acertos · ${esc(r.dia)}</p>
-    <ul>${(r.materias||[]).map(m=>`<li>${esc(m.mat)}: ${esc(m.acertos)} / ${esc(m.total)} acertos (${esc(m.pct)}%)</li>`).join("")}</ul></div>`;
+  const d=/^\d{4}-\d\d-\d\d$/.test(r.dia||"")?r.dia.split("-").reverse().join("/"):r.dia;
+  return `<div class="rev-resultado"><p><strong>${esc(r.pct)}% de acerto</strong> em ${esc(d)}, ${esc(r.acertos)} de ${esc(r.total)}</p>
+    <ul>${(r.materias||[]).map(m=>`<li>${esc(m.mat)}: ${esc(m.acertos)} de ${esc(m.total)}</li>`).join("")}</ul></div>`;
 }
 /* ── REVISÃO: quem monta a sessão é o sistema ───────────────
    O campo "quantas questões por tópico" saiu em 20/09/2026. Ele pedia ao
@@ -5399,18 +4968,14 @@ function _escolherPorTopico(grupos){
   });
   return _embaralhar(out);
 }
-function revConfiguracaoHtml(bloco){
-  const resultado=revResultadoHtml((STATE.revisoesResultados||{})[revResultadoId(bloco)]);
-  if(bloco.isFutura||!bloco.topicos.length) return resultado;
-  const plano=revPlano(bloco),materias=plano.grupos,tem=plano.total>0;
-  return `${resultado}<section class="rev-questoes" aria-label="Questões da revisão">
-    <h3>Praticar esta revisão</h3>
-    ${tem?`<p class="rev-sorteio">Esta revisão tem <strong>${esc(plano.total)} ${plano.total===1?"questão":"questões"}</strong>, uma de cada ${plano.total===1?"tópico do ciclo com banco publicado":"um dos "+esc(plano.total)+" tópicos do ciclo com banco publicado"}${plano.materias>1?", nas "+esc(plano.materias)+" matérias que você estudou":""}.</p>
-    <p class="rev-nota">Toda matéria que você estudou no ciclo entra aqui, com uma questão por tópico. Uma questão toca um ponto do assunto, e não o assunto inteiro, então a revisão mostra onde a memória está firme e onde ficou frouxa, sem substituir a leitura. Quando uma questão apontar um tópico inseguro, volte ao conteúdo dele antes de seguir, quantas vezes precisar. Reler faz parte da revisão. Ao refazer, você recebe questões diferentes das que já respondeu, enquanto houver banco no tópico.</p>`:""}
-    <p>Tópicos desta revisão:</p><ul class="rev-disponibilidade">${materias.map(m=>`<li>${esc(m.top)} <small>(${esc(m.mat)})</small>: ${esc(m.itens.length)} questões disponíveis${m.itens.length?"":" (não entra na sessão)"}</li>`).join("")}</ul>
-    <button class="ex-btn" type="button" data-action="revIniciarQuestoes" data-num="${esc(bloco.num)}"${tem?"":" disabled"}>${resultado?"↻ Refazer a revisão":"Gerar revisão"}</button>
-    <p class="rev-ajuda">${tem?"Questões embaralhadas, sem repetição na sessão. Ao responder todas, a nota é salva, os tópicos abaixo são marcados como revisados e o dia entra no histórico do cronograma. Você pode marcar ou desmarcar um tópico à mão quando quiser. Refazer substitui a nota anterior.":"Ainda não há questões publicadas para os tópicos desta revisão. Você pode continuar usando seu material e marcar os tópicos à mão."}</p>
-  </section>`;
+function revConfiguracaoHtml(b){
+  const r=(STATE.revisoesResultados||{})[revResultadoId(b)], res=revResultadoHtml(r);
+  if(b.isFutura) return `${res}<p>${b.total?`Você já estudou ${b.total} de ${b.previstos} tópicos.`:`O ciclo tem ${b.previstos} ${b.previstos===1?"tópico":"tópicos"}.`} A revisão abre quando todos tiverem a sua nota no Cronograma.</p>`;
+  if(!b.topicos.length) return res;
+  const p=revPlano(b), sem=p.grupos.filter(g=>!g.itens.length);
+  if(!p.total) return `${res}<p>Ainda não há questões publicadas para os tópicos desta revisão.</p>`;
+  return `${res}<p><strong>${p.total} ${p.total===1?"questão":"questões"}</strong>, uma de cada tópico do ciclo.${sem.length?` ${sem.length===1?"Fica de fora, por ainda não ter questão":"Ficam de fora, por ainda não terem questão"}: ${sem.map(g=>esc(g.top)).join("; ")}.`:""}</p>
+    <button type="button" class="ex-btn" data-action="revIniciarQuestoes" data-num="${esc(b.num)}">${r||b.concluida?"Refazer com outras questões":"Começar a revisão"}</button>`;
 }
 function revIniciarQuestoes(num){
   const bloco=buildBlocosRevisao().find(b=>b.num===num);
@@ -5424,7 +4989,7 @@ function iniciarBlocoQuestoes(bloco){
   if(_exSessao&&!confirm("Iniciar esta atividade substituirá a sessão de exercícios em andamento. Continuar?")) return;
   /* Uma questão por tópico do ciclo, preferindo as que ele ainda não
      respondeu, para o refazer não devolver a mesma prova. */
-  _exSessao={itens:_escolherPorTopico(plano.grupos),i:0,respostas:{},verComentario:false,
+  _exSessao={itens:_escolherPorTopico(plano.grupos),i:0,respostas:{},
     revisao:{id:revResultadoId(bloco),num:bloco.num,tipo:bloco.tipo||"revisao",key:bloco.key,
              topKeys:_topKeysDoBloco(bloco)}};
   navTo("exercicios"); window.scrollTo(0,0);
@@ -5649,42 +5214,17 @@ function _simListaTopicos(grupos){
 /* cfg: {titulo, escopo, acao, rotulo} */
 function simConfiguracaoHtml(bloco,cfg){
   if(!bloco) return "";
-  const resultado=revResultadoHtml((STATE.revisoesResultados||{})[revResultadoId(bloco)]);
+  const resultado=revResultadoHtml((STATE.revisoesResultados||{})[revResultadoId(bloco)]), tops=bloco.topicos||[];
   if(bloco.isFutura){
-    const tops=bloco.topicos||[];
-    const previstos=tops.length>SIM_MAX_LISTA
-      ?[...new Set(tops.map(t=>t.mat))].map(m=>`<li>${esc(m)}</li>`).join("")
-      :tops.map(t=>`<li>${esc(t.top)} <small>(${esc(t.mat)})</small></li>`).join("");
-    return `${resultado}<section class="rev-questoes" aria-label="${esc(cfg.titulo)}">
-      <h3>${esc(cfg.titulo)}</h3>
-      <p>${esc(cfg.espera)} ${tops.length>SIM_MAX_LISTA?"Matérias previstas:":"Tópicos previstos:"}</p>
-      <ul class="rev-disponibilidade">${previstos}</ul>
-    </section>`;
+    const prev=tops.length>SIM_MAX_LISTA?[...new Set(tops.map(t=>t.mat))].map(m=>`<li>${esc(m)}</li>`).join(""):tops.map(t=>`<li>${esc(t.top)} <small>(${esc(t.mat)})</small></li>`).join("");
+    return `${resultado}<p>${esc(cfg.espera)}</p>${prev?`<h3>${tops.length>SIM_MAX_LISTA?"Matérias previstas":"Tópicos previstos"}</h3><ul class="rev-disponibilidade">${prev}</ul>`:""}`;
   }
-  if(!(bloco.topicos||[]).length){
-    return `${resultado}<section class="rev-questoes" aria-label="${esc(cfg.titulo)}">
-      <h3>${esc(cfg.titulo)}</h3>
-      <p>${esc(cfg.vazio)}</p>
-    </section>`;
-  }
-  const p=_simPlano(bloco);
-  const tem=p.total>0;
-  const interativo=STATE.prefeitura==="cproRAnbima"&&bloco.tipo==="mini";
-  const formato=tem
-    ?(p.total>=p.limite
-      ?`<p class="sim-formato">Esta prova tem <strong>${esc(p.total)} questões</strong>, sorteadas pelo sistema ${esc(cfg.escopo)}. ${interativo?"Um bloco interativo conta como três questões: uma árvore completa e duas questões objetivas. ":""}A cada tentativa o sorteio é novo.</p>`
-      :`<p class="sim-formato">Esta prova tem <strong>${esc(p.total)} ${p.total===1?"questão":"questões"}</strong>, que é tudo o que existe publicado ${esc(cfg.escopo)}. ${interativo?"Três pontos vêm de um bloco interativo vinculado aos conteúdos estudados. ":""}O formato comporta até ${esc(p.limite)}, e a prova cresce sozinha conforme o banco aumenta.</p>`)
-    :"";
-  const ritmo=tem
-    ?`<p class="sim-ritmo">Simulado não serve só para medir o que você sabe. Ele treina o que o estudo de conteúdo não treina: ler o enunciado uma vez, decidir, marcar e seguir para a próxima sem voltar atrás. Quem nunca fez isso chega na prova sabendo a matéria e perdendo tempo. Resolva as ${esc(p.total)} questões de uma vez só, sem pausa e sem consultar o material. Como referência de ritmo, reserve cerca de <strong>${esc(_simMinutos(p.total))} minutos</strong>, na conta de dois minutos por questão.</p>`
-    :"";
-  return `${resultado}<section class="rev-questoes" aria-label="${esc(cfg.titulo)}">
-    <h3>${esc(cfg.titulo)}</h3>
-    ${formato}${ritmo}
-    <p>${esc(cfg.lista)} (<strong>${esc(p.grupos.length)}</strong>):</p>${_simListaTopicos(p.grupos)}
-    <button class="ex-btn" type="button" data-action="${esc(cfg.acao)}" data-key="${esc(bloco.key)}"${tem?"":" disabled"}>${resultado?"↻ "+esc(cfg.refazer||cfg.rotulo):esc(cfg.rotulo)}</button>
-    <p class="rev-ajuda">${tem?"Questões embaralhadas, sem repetição na mesma prova. Ao responder todas, a nota é salva e o dia entra no histórico do cronograma. Refazer substitui a nota anterior.":(interativo&&p.disponiveis?"Ainda não há árvore publicada para os tópicos estudados neste bloco. O mini simulado será liberado quando o banco interativo cobrir um desses conteúdos.":"Ainda não há questões publicadas para estes tópicos. Você pode fazer o simulado no seu material e registrar o resultado pelo botão do cartão.")}</p>
-  </section>`;
+  if(!tops.length) return `${resultado}<p>${esc(cfg.vazio)}</p>`;
+  const p=_simPlano(bloco), tem=p.total>0, interativo=STATE.prefeitura==="cproRAnbima"&&bloco.tipo==="mini";
+  return `${resultado}${tem?`<p><strong>${esc(p.total)} ${p.total===1?"questão":"questões"}</strong> sorteadas ${esc(cfg.escopo)}, cerca de ${esc(_simMinutos(p.total))} minutos.${interativo?" Um bloco interativo conta como três questões.":""}${p.total<p.limite?` O formato comporta até ${esc(p.limite)} e cresce com o banco.`:""}</p>
+    <button class="ex-btn" type="button" data-action="${esc(cfg.acao)}" data-key="${esc(bloco.key)}">${resultado?esc(cfg.refazer||cfg.rotulo):esc(cfg.rotulo)}</button>`
+    :`<p>${interativo&&p.disponiveis?"Ainda não há árvore publicada para os tópicos estudados neste bloco.":"Ainda não há questões publicadas para estes tópicos."} Se fizer em outro lugar, registre a nota abaixo.</p>`}
+    <details class="q-como dentro"><summary>${esc(p.grupos.length)} tópicos no sorteio${_qIco("desce")}</summary>${_simListaTopicos(p.grupos)}</details>`;
 }
 function iniciarSimulado(bloco){
   if(!bloco||bloco.isFutura) return;
@@ -5693,7 +5233,7 @@ function iniciarSimulado(bloco){
   if(!itens.length){ showToast("Ainda não há questões publicadas para este simulado."); return; }
   if(_exSessao&&!confirm("Iniciar esta atividade substituirá a sessão de exercícios em andamento. Continuar?")) return;
   if(!_confirmarRefazer(bloco)) return;
-  _exSessao={itens,i:0,respostas:{},verComentario:false,
+  _exSessao={itens,i:0,respostas:{},
     revisao:{id:revResultadoId(bloco),num:bloco.num,tipo:bloco.tipo,key:bloco.key,rid:bloco.rid,topKeys:_topKeysDoBloco(bloco)}};
   navTo("exercicios"); window.scrollTo(0,0);
 }
