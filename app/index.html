@@ -17,7 +17,7 @@
 <!-- ?v= força o navegador a buscar a versão nova a cada publicação.
      Sem isso o GitHub Pages entrega o arquivo do cache por até 10 minutos,
      e o aluno vê o HTML novo com o CSS velho, que é tela quebrada. -->
-<link rel="stylesheet" href="css/app.css?v=20261227-hoje3">
+<link rel="stylesheet" href="css/app.css?v=20261227-menu">
 <!-- Firebase Auth SDK (compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -342,40 +342,24 @@ function fazerLogout() {
   </div>
 </div>
 
-<!-- ONBOARDING: TOUR GUIADO -->
+<!-- TOUR: aponta para o que existe na tela. Os passos moram em TOUR_STEPS (ui.js). -->
+<div class="tour-fundo" id="tourFundo" style="display:none"></div>
 <div class="tour-ring" id="tourRing" style="display:none"></div>
-<div class="tour-card" id="tourCard" style="display:none" role="dialog" aria-label="Tour guiado">
-  <button class="tour-skip-x" data-action="endTour" title="Pular tour" aria-label="Pular tour">✕</button>
-  <div class="tour-card-arrow" id="tourArrow" style="display:none"></div>
-  <div class="tour-card-step" id="tourStepLabel">Passo 1</div>
-  <div class="tour-card-title" id="tourTitle"></div>
-  <div class="tour-card-text" id="tourText"></div>
-  <div class="tour-card-actions">
-    <div class="tour-dots" id="tourDots"></div>
-    <div class="tour-btns">
-      <button class="tour-btn tour-btn-prev" id="tourPrevBtn" data-action="tourPrev">Voltar</button>
-      <button class="tour-btn tour-btn-next" id="tourNextBtn" data-action="tourNext">Próximo</button>
-    </div>
-  </div>
+<div class="tour-card" id="tourCard" style="display:none" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+  <h2 id="tourTitle"></h2>
+  <p id="tourText"></p>
+  <div class="tour-anda"><div class="tour-segs" id="tourSegs" aria-hidden="true"></div><span id="tourStepLabel"></span></div>
+  <div class="tour-pe"><button type="button" id="tourSairBtn" data-action="endTour">Pular</button><button type="button" id="tourPrevBtn" data-action="tourPrev">Voltar</button><button type="button" id="tourNextBtn" data-action="tourNext">Próximo</button></div>
 </div>
 
 <!-- TOPBAR -->
 <header class="topbar">
-  <div class="topbar-hamburger" id="hamburgerBtn" data-action="toggleSidebar" role="button" tabindex="0" aria-label="Abrir menu">☰</div>
-  <div class="topbar-left">
-    <div class="topbar-concurso" data-action="openSetupModal" role="button" tabindex="0" aria-label="Configurações da certificação">
-      <div>
-        <div class="topbar-concurso-name" id="tbNome">Bússola de Estudos</div>
-        <div class="topbar-concurso-city" id="tbCargo">Configure sua certificação</div>
-      </div>
-      <span class="chevron-down">▼</span>
-    </div>
-  </div>
-  <div class="topbar-right">
-    <div class="topbar-date" id="topbarDate"></div>
-    <div class="topbar-notif" id="topbarNotif" role="button" tabindex="0" aria-label="Notificações">🔔<span class="notif-dot" id="notifDot" style="display:none"></span></div>
-    <div class="topbar-avatar" id="topbarAvatar" title="Sair" data-action="fazerLogout" style="cursor:pointer" title="Clique para sair">🧭</div>
-  </div>
+  <button type="button" class="topbar-hamburger" id="hamburgerBtn" data-action="toggleSidebar" aria-label="Abrir ou fechar o menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>
+  <button type="button" class="topbar-concurso" data-action="openSetupModal" aria-label="Configurar a certificação e a data da prova">
+    <span class="tb-txt"><span class="topbar-concurso-name" id="tbNome">Bússola de Estudos</span><span class="topbar-concurso-city" id="tbCargo">Configure sua certificação</span></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 7.2h-8.6"/><path d="M7.2 7.2H3.6"/><path d="M20.4 16.8h-3.6"/><path d="M12.2 16.8H3.6"/><circle cx="9.5" cy="7.2" r="2.3"/><circle cx="14.5" cy="16.8" r="2.3"/></svg>
+  </button>
+  <div class="topbar-right"></div>
 </header>
 
 <!-- SIDEBAR OVERLAY (mobile) -->
@@ -387,42 +371,27 @@ function fazerLogout() {
     <div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 5.5-5.5 2.3 2.3-5.5z"/></svg></div>
     <div><div class="brand-name">Bússola</div><div class="brand-sub">de Estudos</div></div>
   </div>
-  <span class="sidebar-section-label">Principal</span>
-  <nav class="sidebar-nav">
-    <a href="javascript:void(0)" class="nav-item" id="nav-dashboard" data-action="navTo" data-page="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6.5 20v-6"/><path d="M12 20V6"/><path d="M17.5 20v-9"/></svg></span><span class="nav-label">Dashboard</span></a>
-    <a href="javascript:void(0)" class="nav-item active" id="nav-hoje" data-action="navTo" data-page="hoje"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.4 9-7.2 9 7.2"/><path d="M5.2 9.2V20a1 1 0 0 0 1 1h11.6a1 1 0 0 0 1-1V9.2"/><path d="M9.6 21v-6.2h4.8V21"/></svg></span><span class="nav-label">Hoje</span><span class="nav-badge blue" id="hojeBadge" style="display:none">!</span></a>
+  <nav class="sidebar-nav" aria-label="Menu principal">
+    <a href="javascript:void(0)" class="nav-item active" id="nav-hoje" data-action="navTo" data-page="hoje"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.4 9-7.2 9 7.2"/><path d="M5.2 9.2V20a1 1 0 0 0 1 1h11.6a1 1 0 0 0 1-1V9.2"/><path d="M9.6 21v-6.2h4.8V21"/></svg></span><span class="nav-label">Hoje</span><span class="nav-ponto" id="hojeBadge" style="display:none" title="A tarefa de hoje está em aberto"></span></a>
     <a href="javascript:void(0)" class="nav-item" id="nav-cronograma" data-action="navTo" data-page="cronograma"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span><span class="nav-label">Cronograma</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-materias" data-action="navTo" data-page="materias"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2A2.8 2.8 0 0 1 6.8 2.4H20v14.6H6.8A2.8 2.8 0 0 0 4 19.8z"/><path d="M4 19.8a2.8 2.8 0 0 1 2.8-2.8H20v4.6H6.8A2.8 2.8 0 0 1 4 19.8z"/><path d="M8.4 7h7.2"/></svg></span><span class="nav-label">Conteúdo programático</span></a>
     <a href="javascript:void(0)" class="nav-item" id="nav-questoes" data-action="navTo" data-page="exercicios"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.2h4.2L19.4 9a3 3 0 0 0-4.2-4.2L4 16z"/><path d="m13.6 6.4 4 4"/></svg></span><span class="nav-label">Questões</span><span class="nav-badge" id="revBadge" style="display:none"></span></a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-materias" data-action="navTo" data-page="materias"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2A2.8 2.8 0 0 1 6.8 2.4H20v14.6H6.8A2.8 2.8 0 0 0 4 19.8z"/><path d="M4 19.8a2.8 2.8 0 0 1 2.8-2.8H20v4.6H6.8A2.8 2.8 0 0 1 4 19.8z"/><path d="M8.4 7h7.2"/></svg></span><span class="nav-label">Conteúdo programático</span></a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-dashboard" data-action="navTo" data-page="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6.5 20v-6"/><path d="M12 20V6"/><path d="M17.5 20v-9"/></svg></span><span class="nav-label">Dashboard</span></a>
   </nav>
-  <span class="sidebar-section-label">Recursos</span>
-  <nav class="sidebar-nav">
-    <a href="javascript:void(0)" class="nav-item" id="nav-loja" data-action="navTo" data-page="loja"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 8.8 12 4.6 2 8.8l10 4.2z"/><path d="M6.2 11v4.6c0 1.6 2.6 2.9 5.8 2.9s5.8-1.3 5.8-2.9V11"/></svg></span><span class="nav-label">Material de Estudos</span><span class="nav-badge" style="background:var(--yellow-viv);color:var(--navy);">10%</span></a>
-    <a href="javascript:void(0)" class="nav-item" data-action="pomodoroAbrir"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.6v3.8l2.4 1.6"/><path d="M9.4 2.4h5.2"/></svg></span><span class="nav-label">Modo Foco</span></a>
-  </nav>
-  <!-- Quatro coisas que se fazem uma vez, nao lugares onde se volta: calendario,
-       instalacao, reconfiguracao e suporte saem da lista fixa e ficam aqui,
-       recolhidas. Details nativo: abre por teclado e funciona sem JS. (27/12/2026) -->
+  <!-- A conta mora no pe do menu. Junta o que se faz uma vez (calendario,
+       instalacao, ajuste, suporte) e o Sair, que antes disparava num toque na
+       foto. Details nativo: abre por teclado e funciona sem JS. -->
   <details class="nav-mais">
-    <summary class="nav-item nav-mais-btn"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span class="nav-label">Mais</span><svg class="nav-mais-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <nav class="sidebar-nav nav-mais-lista">
-    <a href="javascript:void(0)" class="nav-item" id="nav-agenda" data-action="navTo" data-page="agenda"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M12 13.4v4.2"/><path d="M9.9 15.5h4.2"/></svg></span><span class="nav-label">Adicionar ao Calendário</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-instalar-app" data-action="menuInstalarApp"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.4" width="12" height="19.2" rx="2"/><path d="M10.8 18.6h2.4"/></svg></span><span class="nav-label">Instalar o App</span></a>
-    <a href="javascript:void(0)" class="nav-item" data-action="openSetupModal"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 7.2h-8.6"/><path d="M7.2 7.2H3.6"/><path d="M20.4 16.8h-3.6"/><path d="M12.2 16.8H3.6"/><circle cx="9.5" cy="7.2" r="2.3"/><circle cx="14.5" cy="16.8" r="2.3"/></svg></span><span class="nav-label">Reconfigurar</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-suporte" data-action="abrirSuporte"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.8a8.3 8.3 0 0 1-8.9 8.3 8.6 8.6 0 0 1-3.6-1L3 20.7l1.6-5.2a8.5 8.5 0 0 1-.9-3.9 8.3 8.3 0 0 1 8.3-8.3h.5A8.3 8.3 0 0 1 21 11.3z"/></svg></span><span class="nav-label">Fale Conosco</span></a>
+    <summary class="nav-item nav-mais-btn"><span class="topbar-avatar" id="topbarAvatar" aria-hidden="true"></span><span class="nav-label"><b id="contaNome">Minha conta</b><small>Conta e ajustes</small></span><svg class="nav-mais-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+    <nav class="sidebar-nav nav-mais-lista" aria-label="Conta e ajustes">
+    <a href="javascript:void(0)" class="nav-item" data-action="openSetupModal"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 7.2h-8.6"/><path d="M7.2 7.2H3.6"/><path d="M20.4 16.8h-3.6"/><path d="M12.2 16.8H3.6"/><circle cx="9.5" cy="7.2" r="2.3"/><circle cx="14.5" cy="16.8" r="2.3"/></svg></span><span class="nav-label">Ajustar meu plano</span></a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-agenda" data-action="navTo" data-page="agenda"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M12 13.4v4.2"/><path d="M9.9 15.5h4.2"/></svg></span><span class="nav-label">Pôr no calendário</span></a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-instalar-app" data-action="menuInstalarApp"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.4" width="12" height="19.2" rx="2"/><path d="M10.8 18.6h2.4"/></svg></span><span class="nav-label">Instalar o app</span></a>
+    <a href="javascript:void(0)" class="nav-item" data-action="reverTour"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 5.5-5.5 2.3 2.3-5.5z"/></svg></span><span class="nav-label">Rever o tour</span></a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-suporte" data-action="abrirSuporte"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.8a8.3 8.3 0 0 1-8.9 8.3 8.6 8.6 0 0 1-3.6-1L3 20.7l1.6-5.2a8.5 8.5 0 0 1-.9-3.9 8.3 8.3 0 0 1 8.3-8.3h.5A8.3 8.3 0 0 1 21 11.3z"/></svg></span><span class="nav-label">Fale conosco</span></a>
+    <a href="javascript:void(0)" class="nav-item" data-action="fazerLogout"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9.5"/></svg></span><span class="nav-label">Sair</span></a>
     </nav>
   </details>
-  <div class="sidebar-footer">
-    <div class="sidebar-streak" id="streakBox">
-      <div class="streak-fire">🔥</div>
-      <div class="streak-info"><div class="streak-count" id="streakCount">0</div><div class="streak-label">dias consecutivos</div></div>
-    </div>
-    <div class="sidebar-dias-prova">
-      <div class="dias-label">Dias para a prova</div>
-      <div class="dias-count" id="diasCount">—</div>
-      <div class="dias-sub" id="diasSub">Configure a certificação</div>
-    </div>
-  </div>
 </aside>
 
 <!-- MAIN -->
@@ -571,104 +540,6 @@ function fazerLogout() {
     <div id="coachPageConteudo"></div>
   </div>
 
-  <!-- PAGE: LOJA / MATERIAL DE ESTUDOS -->
-  <div class="page" id="page-loja">
-    <div class="page-title">🎓 Material de Estudos</div>
-    <div class="page-sub">Recursos recomendados para turbinar sua preparação.</div>
-
-    <!-- Card Gran Cursos -->
-    <div style="max-width:720px">
-      <div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.06)">
-
-        <!-- Header do card -->
-        <div style="background:linear-gradient(135deg,#0d1b3e 0%,#1a2f66 100%);padding:2rem 2rem 1.5rem;position:relative;overflow:hidden">
-          <div style="position:absolute;top:-30px;right:-30px;width:160px;height:160px;background:rgba(255,255,255,.04);border-radius:50%"></div>
-          <div style="position:absolute;bottom:-50px;right:60px;width:120px;height:120px;background:rgba(255,255,255,.03);border-radius:50%"></div>
-
-          <!-- Logo Gran -->
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem">
-            <div style="background:white;border-radius:10px;padding:8px 14px;display:inline-flex;align-items:center">
-              <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:1.4rem;font-weight:800;color:#0d1b3e;letter-spacing:-1px">
-                <span style="color:#c0392b">G</span>RAN
-              </span>
-            </div>
-            <div>
-              <div style="font-size:.75rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em">Cursos Online</div>
-            </div>
-          </div>
-
-          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(232,148,58,.15);border:1px solid rgba(232,148,58,.4);border-radius:99px;padding:4px 14px;margin-bottom:.85rem">
-            <span style="font-size:.75rem;color:#E8943A;font-weight:700">🏷️ PARCEIRO EXCLUSIVO</span>
-          </div>
-
-          <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:1.6rem;font-weight:800;color:white;line-height:1.2;margin-bottom:.4rem">
-            10% de desconto em todos os cursos
-          </div>
-          <div style="font-size:.9rem;color:rgba(255,255,255,.6)">
-            Use o link abaixo e garanta o desconto automaticamente no checkout.
-          </div>
-        </div>
-
-        <!-- Corpo do card -->
-        <div style="padding:1.75rem 2rem">
-
-          <!-- Benefícios -->
-          <div style="margin-bottom:1.75rem">
-            <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--gray-500);margin-bottom:.85rem">O que você encontra</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.65rem">
-              <div style="display:flex;align-items:flex-start;gap:.6rem">
-                <span style="font-size:1rem;margin-top:1px">📖</span>
-                <div>
-                  <div style="font-size:.85rem;font-weight:600;color:var(--gray-700)">Videoaulas completas</div>
-                  <div style="font-size:.75rem;color:var(--gray-500)">Professores especialistas por banca</div>
-                </div>
-              </div>
-              <div style="display:flex;align-items:flex-start;gap:.6rem">
-                <span style="font-size:1rem;margin-top:1px">📝</span>
-                <div>
-                  <div style="font-size:.85rem;font-weight:600;color:var(--gray-700)">Questões comentadas</div>
-                  <div style="font-size:.75rem;color:var(--gray-500)">Banco com milhares de questões</div>
-                </div>
-              </div>
-              <div style="display:flex;align-items:flex-start;gap:.6rem">
-                <span style="font-size:1rem;margin-top:1px">📄</span>
-                <div>
-                  <div style="font-size:.85rem;font-weight:600;color:var(--gray-700)">Apostilas em PDF</div>
-                  <div style="font-size:.75rem;color:var(--gray-500)">Material completo para download</div>
-                </div>
-              </div>
-              <div style="display:flex;align-items:flex-start;gap:.6rem">
-                <span style="font-size:1rem;margin-top:1px">🎯</span>
-                <div>
-                  <div style="font-size:.85rem;font-weight:600;color:var(--gray-700)">Simulados cronometrados</div>
-                  <div style="font-size:.75rem;color:var(--gray-500)">Treine como na prova real</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Separador -->
-          <div style="border-top:1px solid var(--gray-200);margin-bottom:1.5rem"></div>
-
-          <!-- CTA -->
-          <div style="display:flex;flex-direction:column;align-items:center;gap:.75rem;text-align:center">
-            <a href="https://mais.app/6ga90M" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:linear-gradient(135deg,#0d1b3e 0%,#1a2f66 100%);color:white;font-size:1rem;font-weight:700;padding:.85rem 2.5rem;border-radius:var(--radius-md);text-decoration:none;transition:opacity .2s;width:100%;max-width:360px" class="hv-op">
-              🎓 Acessar Gran Cursos com 10% Off
-            </a>
-            <div style="font-size:.76rem;color:var(--gray-400)">O desconto é aplicado automaticamente via link de parceiro.</div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- Aviso -->
-      <div style="margin-top:1rem;padding:.75rem 1rem;background:var(--yellow-pale);border:1px solid var(--yellow-mid);border-radius:var(--radius-sm);display:flex;align-items:flex-start;gap:.6rem">
-        <span style="font-size:.9rem;margin-top:1px">ℹ️</span>
-        <div style="font-size:.78rem;color:var(--yellow);line-height:1.5">Esta é uma indicação de parceiro. Ao comprar pelo link, você apoia a Bússola de Estudos e recebe 10% de desconto no Gran Cursos.</div>
-      </div>
-    </div>
-  </div>
-
 </main>
 <!-- Base de certificações: fonte única de dados (funciona em file:// e servidor) -->
 <script src="editais.js?v=20261227-vivo"></script> <script src="cursos.js?v=20260911"></script> <script src="conteudo/conteudo-cpa.js?v=20260928-revaulas5"></script>
@@ -678,13 +549,13 @@ function fazerLogout() {
 <script src="conteudo/questoes-cpa.js?v=20261128-gabarito"></script>
 <script src="conteudo/questoes-cpror.js?v=20260922-revaulas3"></script>
 <script src="conteudo/questoes-gestao-patrimonio.js?v=20261202-int04"></script>
-<script src="js/state.js?v=20261227-vivo"></script>
+<script src="js/state.js?v=20261227-menu"></script>
 <script src="js/engine.js?v=20261227-rumo"></script>
 <script src="conteudo/atendimentos-cpror.js?v=20260924-caso5"></script>
 
-<script src="js/ui.js?v=20261227-hoje3"></script>
+<script src="js/ui.js?v=20261227-menu"></script>
 <script src="js/simulados-cpror.js?v=20261227-questoes2"></script>
-<script src="js/pomodoro.js?v=20260911"></script>
+<script src="js/pomodoro.js?v=20261227-menu"></script>
 
 <script>
 /* PWA: registra o service worker (só em https — via file:// o app segue normal) */
