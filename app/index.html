@@ -17,7 +17,7 @@
 <!-- ?v= força o navegador a buscar a versão nova a cada publicação.
      Sem isso o GitHub Pages entrega o arquivo do cache por até 10 minutos,
      e o aluno vê o HTML novo com o CSS velho, que é tela quebrada. -->
-<link rel="stylesheet" href="css/app.css?v=20261130-hoje">
+<link rel="stylesheet" href="css/app.css?v=20261227-questoes">
 <!-- Firebase Auth SDK (compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -453,27 +453,28 @@ function fazerLogout() {
   <span class="sidebar-section-label">Principal</span>
   <nav class="sidebar-nav">
     <a href="javascript:void(0)" class="nav-item" id="nav-dashboard" data-action="navTo" data-page="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6.5 20v-6"/><path d="M12 20V6"/><path d="M17.5 20v-9"/></svg></span><span class="nav-label">Dashboard</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-hoje" data-action="navTo" data-page="hoje"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.4 9-7.2 9 7.2"/><path d="M5.2 9.2V20a1 1 0 0 0 1 1h11.6a1 1 0 0 0 1-1V9.2"/><path d="M9.6 21v-6.2h4.8V21"/></svg></span><span class="nav-label">Hoje</span><span class="nav-badge blue" id="hojeBadge" style="display:none">!</span></a>
+    <a href="javascript:void(0)" class="nav-item active" id="nav-hoje" data-action="navTo" data-page="hoje"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.4 9-7.2 9 7.2"/><path d="M5.2 9.2V20a1 1 0 0 0 1 1h11.6a1 1 0 0 0 1-1V9.2"/><path d="M9.6 21v-6.2h4.8V21"/></svg></span><span class="nav-label">Hoje</span><span class="nav-badge blue" id="hojeBadge" style="display:none">!</span></a>
     <a href="javascript:void(0)" class="nav-item" id="nav-cronograma" data-action="navTo" data-page="cronograma"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span><span class="nav-label">Cronograma</span></a>
     <a href="javascript:void(0)" class="nav-item" id="nav-materias" data-action="navTo" data-page="materias"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2A2.8 2.8 0 0 1 6.8 2.4H20v14.6H6.8A2.8 2.8 0 0 0 4 19.8z"/><path d="M4 19.8a2.8 2.8 0 0 1 2.8-2.8H20v4.6H6.8A2.8 2.8 0 0 1 4 19.8z"/><path d="M8.4 7h7.2"/></svg></span><span class="nav-label">Conteúdo programático</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-exercicios" data-action="navTo" data-page="exercicios"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.2h4.2L19.4 9a3 3 0 0 0-4.2-4.2L4 16z"/><path d="m13.6 6.4 4 4"/></svg></span><span class="nav-label">Exercícios</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-revisoes" data-action="navTo" data-page="revisoes"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-14.9 5.6"/><path d="M3.5 12a8.5 8.5 0 0 1 14.9-5.6"/><path d="M18.8 2.8v3.8H15"/><path d="M5.2 21.2v-3.8H9"/></svg></span><span class="nav-label">Revisões</span><span class="nav-badge" id="revBadge" style="display:none">0</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-simulado" data-action="navTo" data-page="simulado"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.4z"/><path d="M13.6 3v5.4H19"/><path d="M8.8 13.2h6.4"/><path d="M8.8 17h4.2"/></svg></span><span class="nav-label">Simulados</span><span class="nav-badge blue" id="simBadge" style="display:none">0</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-edital" data-action="navTo" data-page="edital"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7"/><path d="m20.4 20.4-4.6-4.6"/></svg></span><span class="nav-label">Análise do Edital</span></a>
-    <a href="javascript:void(0)" class="nav-item" id="nav-coach" data-action="navTo" data-page="coach"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 14.1 9l5.8 2.1-5.8 2.1L12 19l-2.1-5.8L4.1 11.1 9.9 9z"/></svg></span><span class="nav-label">Palavra do Coach</span><span class="nav-badge blue" id="coachNavBadge" style="display:none">!</span></a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-questoes" data-action="navTo" data-page="exercicios"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.2h4.2L19.4 9a3 3 0 0 0-4.2-4.2L4 16z"/><path d="m13.6 6.4 4 4"/></svg></span><span class="nav-label">Questões</span><span class="nav-badge" id="revBadge" style="display:none"></span></a>
   </nav>
   <span class="sidebar-section-label">Recursos</span>
   <nav class="sidebar-nav">
     <a href="javascript:void(0)" class="nav-item" id="nav-loja" data-action="navTo" data-page="loja"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 8.8 12 4.6 2 8.8l10 4.2z"/><path d="M6.2 11v4.6c0 1.6 2.6 2.9 5.8 2.9s5.8-1.3 5.8-2.9V11"/></svg></span><span class="nav-label">Material de Estudos</span><span class="nav-badge" style="background:var(--yellow-viv);color:var(--navy);">10%</span></a>
     <a href="javascript:void(0)" class="nav-item" data-action="pomodoroAbrir"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.6v3.8l2.4 1.6"/><path d="M9.4 2.4h5.2"/></svg></span><span class="nav-label">Modo Foco</span></a>
+  </nav>
+  <!-- Quatro coisas que se fazem uma vez, nao lugares onde se volta: calendario,
+       instalacao, reconfiguracao e suporte saem da lista fixa e ficam aqui,
+       recolhidas. Details nativo: abre por teclado e funciona sem JS. (27/12/2026) -->
+  <details class="nav-mais">
+    <summary class="nav-item nav-mais-btn"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span class="nav-label">Mais</span><svg class="nav-mais-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <nav class="sidebar-nav nav-mais-lista">
     <a href="javascript:void(0)" class="nav-item" id="nav-agenda" data-action="navTo" data-page="agenda"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M12 13.4v4.2"/><path d="M9.9 15.5h4.2"/></svg></span><span class="nav-label">Adicionar ao Calendário</span></a>
     <a href="javascript:void(0)" class="nav-item" id="nav-instalar-app" data-action="menuInstalarApp"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.4" width="12" height="19.2" rx="2"/><path d="M10.8 18.6h2.4"/></svg></span><span class="nav-label">Instalar o App</span></a>
-  </nav>
-  <span class="sidebar-section-label">Configurações</span>
-  <nav class="sidebar-nav">
     <a href="javascript:void(0)" class="nav-item" data-action="openSetupModal"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 7.2h-8.6"/><path d="M7.2 7.2H3.6"/><path d="M20.4 16.8h-3.6"/><path d="M12.2 16.8H3.6"/><circle cx="9.5" cy="7.2" r="2.3"/><circle cx="14.5" cy="16.8" r="2.3"/></svg></span><span class="nav-label">Reconfigurar</span></a>
     <a href="javascript:void(0)" class="nav-item" id="nav-suporte" data-action="abrirSuporte"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.8a8.3 8.3 0 0 1-8.9 8.3 8.6 8.6 0 0 1-3.6-1L3 20.7l1.6-5.2a8.5 8.5 0 0 1-.9-3.9 8.3 8.3 0 0 1 8.3-8.3h.5A8.3 8.3 0 0 1 21 11.3z"/></svg></span><span class="nav-label">Fale Conosco</span></a>
-  </nav>
+    </nav>
+  </details>
   <div class="sidebar-footer">
     <div class="sidebar-streak" id="streakBox">
       <div class="streak-fire">🔥</div>
@@ -491,14 +492,17 @@ function fazerLogout() {
 <main class="main">
 
   <!-- PAGE: HOJE -->
-  <div class="page" id="page-hoje">
+  <div class="page active" id="page-hoje">
     <div class="page-title" id="hojeTitulo">🎯 Foco de Hoje</div>
     <div class="page-sub" id="hojeSub">Sua missão do dia.</div>
     <div id="hojeConteudo"></div>
+    <!-- O Coach comenta o seu momento, entao aparece depois do plano do dia,
+         e nao como destino proprio na barra lateral. (27/12/2026) -->
+    <div class="atalho-pagina"><a class="view-btn" href="javascript:void(0)" data-action="abrirDe" data-page="coach">&#10022; Ver a palavra do Coach</a></div>
   </div>
 
   <!-- PAGE: DASHBOARD -->
-  <div class="page active" id="page-dashboard">
+  <div class="page" id="page-dashboard">
     <!-- Modo de visualização: alguns alunos preferem ver o dashboard como ele
          aparece no computador. O botão só aparece em tela estreita. -->
     <div class="dash-view-bar">
@@ -581,6 +585,9 @@ function fazerLogout() {
       </div>
       <button data-action="navTo" data-page="hoje" style="background:#173E2C;color:var(--white);border:none;border-radius:var(--radius-md);padding:10px 20px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.88rem;cursor:pointer;white-space:nowrap;transition:background .2s;" class="hv-navy">Ver Foco do Dia →</button>
     </div>
+    <!-- O Coach comenta o seu momento, entao aparece depois do plano do dia,
+         e nao como destino proprio na barra lateral. (27/12/2026) -->
+    <div class="atalho-pagina"><a class="view-btn" href="javascript:void(0)" data-action="abrirDe" data-page="coach">&#10022; Ver a palavra do Coach</a></div>
   </div>
 
   <!-- PAGE: CRONOGRAMA -->
@@ -658,43 +665,72 @@ function fazerLogout() {
 
   <!-- PAGE: MATÉRIAS -->
 
-  <div class="page" id="page-simulado">
-    <div class="page-title">📝 Simulados</div>
-    <div class="page-sub">A cada 3 ciclos de revisão, um mini simulado integrado.</div>
-    <div id="simuladoConteudo"></div>
+  <!-- PAGE: QUESTOES (27/12/2026)
+       Exercicios, Revisoes e Simulados eram tres destinos para o mesmo motor
+       de questoes. O que muda entre eles e como o conjunto de questoes e
+       montado, que e parametro, nao destino. Viraram abas: os tres blocos
+       abaixo sao os MESMOS de antes, sem uma linha alterada dentro deles, e
+       cada um continua sendo alcancado por navTo("exercicios"), ("revisoes")
+       e ("simulado"), como os 15 caminhos internos do app ja faziam. -->
+  <div class="page" id="page-questoes">
+    <div class="qst-abas" role="tablist" aria-label="Formas de praticar">
+      <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="exercicios">&#9999;&#65039; Treinar</button>
+      <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="revisoes">&#128260; Revis&otilde;es</button>
+      <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="simulado">&#128221; Mini Simulados<span class="qst-badge blue" id="simBadge" style="display:none"></span></button>
+    </div>
+    <div class="page" id="page-exercicios">
+      <div class="pg-faixa">
+        <span class="pg-faixa-icone" aria-hidden="true">✏️</span>
+        <div class="pg-faixa-txt">
+          <h2 class="pg-faixa-tit">Exercícios</h2>
+          <p class="pg-faixa-sub">Busque e marque os tópicos que quer treinar, responda e leia o comentário de cada questão.</p>
+        </div>
+        <div class="pg-faixa-marca" aria-hidden="true">
+          <span class="pg-faixa-lema">Disciplina hoje, resultados amanhã.</span>
+          <span class="pg-faixa-selo">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M24 3 L27.2 20.8 L45 24 L27.2 27.2 L24 45 L20.8 27.2 L3 24 L20.8 20.8 Z" stroke-linejoin="round"/>
+              <circle cx="24" cy="24" r="3.1"/>
+              <path d="M36.7 11.3 L30.4 17.6 M11.3 36.7 L17.6 30.4 M36.7 36.7 L30.4 30.4 M11.3 11.3 L17.6 17.6" stroke-linecap="round" opacity=".55"/>
+            </svg>
+            <span class="pg-faixa-rumo">Rumo<br>à aprovação</span>
+          </span>
+        </div>
+      </div>
+      <div id="exercicioConteudo"></div>
+    </div>
+    <div class="page" id="page-revisoes">
+      <div class="page-title">🔄 Revisões</div>
+      <div id="revBanner" style="margin-bottom:1.15rem"></div>
+      <div id="revTabsEl"></div>
+      <div class="page-sub" style="margin-top:.5rem;margin-bottom:1.1rem">Revise fazendo exercícios dos conteúdos estudados na semana.</div>
+      <div id="exerciciosConteudo"></div>
+      <div id="revResumo" style="display:none;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.25rem"></div>
+      <div style="display:none;align-items:center;gap:.5rem;margin-bottom:.85rem;flex-wrap:wrap" id="revFiltros"></div>
+      <div id="revisoesConteudo" style="display:none"></div>
+    </div>
+    <div class="page" id="page-simulado">
+      <div class="page-title">📝 Simulados</div>
+      <div class="page-sub">A cada 3 ciclos de revisão, um mini simulado integrado.</div>
+      <div id="simuladoConteudo"></div>
+    </div>
   </div>
+  <!-- FIM: QUESTOES -->
 
   <!-- PAGE: EXERCÍCIOS -->
-  <div class="page" id="page-exercicios">
-    <div class="pg-faixa">
-      <span class="pg-faixa-icone" aria-hidden="true">✏️</span>
-      <div class="pg-faixa-txt">
-        <h2 class="pg-faixa-tit">Exercícios</h2>
-        <p class="pg-faixa-sub">Busque e marque os tópicos que quer treinar, responda e leia o comentário de cada questão.</p>
-      </div>
-      <div class="pg-faixa-marca" aria-hidden="true">
-        <span class="pg-faixa-lema">Disciplina hoje, resultados amanhã.</span>
-        <span class="pg-faixa-selo">
-          <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4">
-            <path d="M24 3 L27.2 20.8 L45 24 L27.2 27.2 L24 45 L20.8 27.2 L3 24 L20.8 20.8 Z" stroke-linejoin="round"/>
-            <circle cx="24" cy="24" r="3.1"/>
-            <path d="M36.7 11.3 L30.4 17.6 M11.3 36.7 L17.6 30.4 M36.7 36.7 L30.4 30.4 M11.3 11.3 L17.6 17.6" stroke-linecap="round" opacity=".55"/>
-          </svg>
-          <span class="pg-faixa-rumo">Rumo<br>à aprovação</span>
-        </span>
-      </div>
-    </div>
-    <div id="exercicioConteudo"></div>
-  </div>
 
   <div class="page" id="page-materias">
     <div class="page-title">📚 Matérias do Edital</div>
     <div class="page-sub">Conteúdo programático, peso e número de questões por matéria.</div>
     <div id="mapaGridMaterias"></div>
+    <!-- A analise do edital fala do mesmo programa desta tela, entao entra
+         daqui, e nao de uma linha propria no menu. (27/12/2026) -->
+    <div class="atalho-pagina"><a class="view-btn" href="javascript:void(0)" data-action="abrirDe" data-page="edital">&#128269; Ver a An&aacute;lise do Edital e Banca</a></div>
   </div>
 
   <!-- PAGE: ANÁLISE DO EDITAL -->
   <div class="page" id="page-edital">
+    <a class="view-btn voltar-btn" href="javascript:void(0)" data-action="voltarDaPagina">&#8592; Voltar</a>
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem;">
       <div><div class="page-title">🔍 Análise do Edital &amp; Banca</div><div class="page-sub" id="editalSubtitulo" style="margin-bottom:0">Análise Estratégica da certificação</div></div>
       <a class="view-btn" id="editalDownload" download="Analise_Estrategica.pdf" href="javascript:void(0)">⬇️ Baixar PDF</a>
@@ -710,16 +746,6 @@ function fazerLogout() {
   </div>
 
   <!-- PAGE: REVISÕES -->
-  <div class="page" id="page-revisoes">
-    <div class="page-title">🔄 Revisões</div>
-    <div id="revBanner" style="margin-bottom:1.15rem"></div>
-    <div id="revTabsEl"></div>
-    <div class="page-sub" style="margin-top:.5rem;margin-bottom:1.1rem">Revise fazendo exercícios dos conteúdos estudados na semana.</div>
-    <div id="exerciciosConteudo"></div>
-    <div id="revResumo" style="display:none;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.25rem"></div>
-    <div style="display:none;align-items:center;gap:.5rem;margin-bottom:.85rem;flex-wrap:wrap" id="revFiltros"></div>
-    <div id="revisoesConteudo" style="display:none"></div>
-  </div>
 
   <!-- PAGE: EXPORTAR PARA AGENDA -->
   <div class="page" id="page-agenda">
@@ -730,6 +756,7 @@ function fazerLogout() {
 
   <!-- PAGE: PALAVRA DO COACH -->
   <div class="page" id="page-coach">
+    <a class="view-btn voltar-btn" href="javascript:void(0)" data-action="voltarDaPagina">&#8592; Voltar</a>
     <div class="page-title">✦ Palavra do Coach</div>
     <div class="page-sub">A análise completa do seu momento na preparação — atualizada todos os dias.</div>
     <div id="coachPageConteudo"></div>
@@ -846,7 +873,7 @@ function fazerLogout() {
 <script src="js/engine.js?v=20261202-offshore"></script>
 <script src="conteudo/atendimentos-cpror.js?v=20260924-caso5"></script>
 
-<script src="js/ui.js?v=20261130-hoje"></script>
+<script src="js/ui.js?v=20261227-questoes"></script>
 <script src="js/simulados-cpror.js?v=20260924-arvores-simulados"></script>
 <script src="js/pomodoro.js?v=20260911"></script>
 
