@@ -1573,6 +1573,7 @@ body.dash-pc.rail-aberto .nav-mais-seta { opacity:.45; }
    vinte. Nenhum texto abaixo de 12px. */
 #page-hoje :focus-visible{ outline:3px solid #B5791F; outline-offset:2px; border-radius:6px }
 .hj-wrap{ max-width:900px; margin:0 auto }
+.hj-topo{ margin-bottom:14px }
 .hj-data{ font-size:.84rem; color:var(--gray-600); margin-bottom:3px }
 .hj-data::first-letter{ text-transform:uppercase }
 
@@ -1623,14 +1624,13 @@ body.dash-pc.rail-aberto .nav-mais-seta { opacity:.45; }
 .hj-item-conf-lbl{ font-size:.78rem; color:var(--gray-600) }
 /* Estrela vazia e contorno, como no fim da aula. Bege cheia tinha 1,57 de
    contraste e ninguem via que dava para tocar. */
-.hj-item-estrelas,.hj-stars-row{ display:inline-flex }
-:is(.hj-item-estrelas,.hj-stars-row) button{ background:none; border:0; min-width:25px; min-height:28px; padding:0;
+.hj-item-estrelas{ display:inline-flex }
+.hj-item-estrelas button{ background:none; border:0; min-width:25px; min-height:28px; padding:0;
   font-size:1.15rem; line-height:1; cursor:pointer; color:transparent; -webkit-text-stroke:1.1px #8A8072 }
-:is(.hj-item-estrelas,.hj-stars-row) button.on{ color:#E8943A; -webkit-text-stroke-color:#B5791F }
+.hj-item-estrelas button.on{ color:#E8943A; -webkit-text-stroke-color:#B5791F }
 
-/* Dia fechado: o topo do cartao fica verde e a lista continua ali, toda com
-   visto. O aluno ve o que fez, em vez de um aviso generico no lugar. */
-.hj-fecho{ scroll-margin-top:calc(var(--header-h) + 14px); display:flex; align-items:center; gap:13px; background:#173E2C; margin:-18px -20px 18px; padding:15px 20px }
+/* Dia fechado: o titulo ganha o visto e a lista continua ali, toda marcada.
+   O aluno ve o que fez, em vez de um aviso generico no lugar. */
 .hj-fecho-ico{ width:34px; height:34px; border-radius:50%; background:#E5F4B5; display:flex; align-items:center;
   justify-content:center; flex-shrink:0 }
 .hj-fecho-ico svg{ width:18px; height:18px; fill:none; stroke:#173E2C; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
@@ -1640,22 +1640,14 @@ body.dash-pc.rail-aberto .nav-mais-seta { opacity:.45; }
 @media (hover:hover) and (pointer:fine){
   .hj-link:hover{ text-decoration:underline; text-underline-offset:3px }
   .hj-item.prox .cont-btn:hover { background:#1C7A4B; border-color:#1C7A4B }
-  :is(.hj-item-estrelas,.hj-stars-row) button:hover{ -webkit-text-stroke-color:#173E2C }
+  .hj-item-estrelas button:hover{ -webkit-text-stroke-color:#173E2C }
 }
 .hj-item .cont-btn:active,.hj-item-estrelas button:active { transform:scale(.97) }
-.hj-stars-row{ gap:4px }
-.hj-stars-row button{ font-size:1.4rem; min-width:32px; min-height:34px }
 
 /* Quatro numeros num cartao so, com divisoria. Eram quatro cartoes, e o
    numero pesava mais que o plano do dia. */
 /* Dia de tres topicos ou mais: a lista e alta e sobra espaco ao lado, entao
    os numeros vao para la em vez de empurrar a pagina para baixo. */
-
-.hj-passos{ background:var(--white); border:1px solid var(--gray-200); border-radius:16px; padding:15px 18px; margin-bottom:14px }
-.hj-passos ol{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:10px 16px }
-.hj-passos li{ display:flex; gap:9px; align-items:flex-start; font-size:.84rem; line-height:1.45; color:var(--gray-700) }
-.hj-passos b{ width:22px; height:22px; border-radius:50%; border:1.5px solid var(--gray-300); color:#173E2C; font-size:.78rem;
-  font-weight:600; display:flex; align-items:center; justify-content:center; flex-shrink:0 }
 
 /* MOVIMENTO DA CONCLUSAO. So toca no topico que acabou de ser concluido, uma
    vez, em menos de meio segundo: o disco assenta, o visto se desenha e a
@@ -1671,12 +1663,7 @@ body.dash-pc.rail-aberto .nav-mais-seta { opacity:.45; }
 @keyframes hjVisto{ from{ stroke-dashoffset:24 } to{ stroke-dashoffset:0 } }
 @keyframes hjLinha{ from{ transform:scaleY(0) } }
 @keyframes hjFecho{ from{ opacity:.5 } }
-
-@media (max-width:820px){
-  .hj-passos ol{ grid-template-columns:1fr }
-}
 @media (max-width:760px){
-  .hj-fecho{ margin:-16px -16px 16px; padding:14px 16px }
   .hj-item{ gap:0 11px }
   .hj-item-pe .cont-btn{ min-height:36px }
   .hj-item-estrelas button{ min-width:28px; min-height:36px }
@@ -2119,21 +2106,21 @@ button.cr-cel{ cursor:pointer }
    As tres abas falavam tres linguas visuais. Agora: uma peca forte em verde
    fundo por aba (o proximo passo, com um botao so) e listas claras embaixo.
 
-   O LARANJA da home entra como quebra, a pedido do dono, e so em: texto das
-   abas, numero grande sobre o verde e a bolinha do que esta liberado. Letra
-   sobre claro usa #C2360F. Letra pequena sobre escuro usa #FF5E3A no --g-900,
-   que da 4,8 de contraste (no #173E2C daria 3,9). Dentro da questao o laranja
+   O LARANJA da home entra como quebra, a pedido do dono, e so em: numero
+   grande sobre o verde e a bolinha do que esta liberado. O texto das abas ja
+   foi laranja e ele pediu o verde de volta. Letra sobre claro usa #C2360F, e
+   letra pequena sobre o #173E2C nunca (3,9). Dentro da questao o laranja
    quer dizer erro, e so isso: nao enfeite nada com ele la. */
 .q-ico,.qst-aba svg{ flex:none; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
 .q-link{ background:none; border:0; padding:0 2px; min-height:32px; font-family:inherit; font-size:.84rem; font-weight:600; color:#1C7A4B; cursor:pointer }
 .qst-cab{ display:flex; align-items:center; justify-content:space-between; gap:12px 24px; flex-wrap:wrap; margin-bottom:18px }
 .qst-abas{ display:grid; grid-template-columns:repeat(3,minmax(150px,1fr)); gap:4px; margin:0; padding:4px; border:0; border-radius:14px; background:var(--menta) }
-.qst-aba{ display:grid; grid-template-columns:18px auto; gap:0 9px; align-items:center; min-height:52px; padding:6px 16px 7px; border:0; border-radius:11px; text-align:left; background:none; cursor:pointer; color:#C2360F }
+.qst-aba{ display:grid; grid-template-columns:18px auto; gap:0 9px; align-items:center; min-height:52px; padding:6px 16px 7px; border:0; border-radius:11px; text-align:left; background:none; cursor:pointer; color:#1C7A4B }
 .qst-aba svg{ color:#173E2C } .qst-aba svg{ grid-row:1 / 3 }
 .qst-nome{ font-family:'Bricolage Grotesque',sans-serif; font-size:1rem; font-weight:700; line-height:1.2 }
 .qst-sub{ font-family:'Hanken Grotesk',sans-serif; font-size:.8rem; font-weight:500; line-height:1.25; white-space:nowrap; min-height:1em }
 .qst-sub.ha{ font-weight:700 }
-.qst-aba.on{ background:var(--g-900); color:#FF5E3A } .qst-aba.on svg{ color:#fff }
+.qst-aba.on,.qst-aba.on svg{ color:#E5F4B5 } .qst-aba.on{ background:#173E2C }
 .em-sessao > .qst-cab{ display:none }
 
 /* botoes sobre o verde fundo */
@@ -2228,39 +2215,52 @@ button.cr-cel{ cursor:pointer }
 }
 @media (prefers-reduced-motion:reduce){ .q-ico{ transition:none !important } }
 @media (max-width:340px){ .qst-sub{ white-space:normal } }
+/* === TELA HOJE (27/12/2026) ===
+   A tela orienta o dia: titulo direto no fundo, o recado do Coach e o caminho
+   em passos. O verde escuro ficou so num cartao pequeno, o da prova: um bloco
+   largo no topo virava mancha em tela grande, e o dono recusou.
+   Laranja so no numero da prova, no passo da vez e nas datas. */
+.hj-wrap{ max-width:1120px; margin:0 auto }
+.hj-topo{ margin:0 0 18px; scroll-margin-top:calc(var(--header-h) + 14px) }
+.hj-topo .hj-data{ margin:0 0 2px; font-size:.95rem; color:#43534B } .hj-data::first-letter{ text-transform:uppercase }
+.hj-topo h1{ display:flex; align-items:center; gap:12px; margin:0; font-family:'Bricolage Grotesque',sans-serif; font-size:2rem; font-weight:700; line-height:1.15; letter-spacing:-.02em; color:#173E2C; text-wrap:balance }
+.hj-topo .hj-fecho-ico{ width:38px; height:38px; background:#1C7A4B } .hj-topo .hj-fecho-ico svg{ stroke:#fff }
+.hj-cols{ display:grid; grid-template-columns:minmax(0,1fr) 336px; gap:18px; align-items:start } .hj-cols.uma{ grid-template-columns:minmax(0,1fr) } .hj-main,.hj-ao-lado{ display:grid; gap:16px; min-width:0 }
 
-/* === TELA HOJE, peso visual (27/12/2026) ===
-   Uma peca forte (.qh, a mesma de Questoes) com saudacao, Coach e o dia em
-   numero. A trilha de topicos e a aprovada antes: itens iguais, sem inflar o
-   da vez. Laranja so no numero, no topico da vez e nas datas. */
-.hj-wrap{ max-width:none }
-.hj-heroi,.hj-heroi.hj-fecho{ margin:0 0 16px; padding:22px 30px } .hj-heroi.so{ grid-template-columns:minmax(0,1fr) } .hj-heroi h1{ font-size:1.85rem; display:flex; align-items:center; gap:12px }
-.qh .hj-data{ font-size:.9rem; color:var(--g-200); margin:0 0 6px } .hj-data::first-letter{ text-transform:uppercase }
-.hj-heroi .hj-coach{ font-size:1.02rem; max-width:62ch } .hj-coach b{ color:#E5F4B5; font-weight:700; margin-right:2px } .hj-coach strong{ color:#fff }
-.hj-coach button{ border:0; background:none; padding:0; min-height:28px; font:inherit; font-size:.92rem; color:#E5F4B5; text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap }
-.hj-heroi .qh-lado{ gap:8px } .hj-heroi .qh-lado p:not(.qh-num){ font-size:.95rem } .hj-heroi .cr-segs i{ max-width:60px } .hj-linhas{ display:grid; gap:4px }
-.hj-heroi.hj-fecho{ align-items:center } .hj-heroi .hj-fecho-ico{ flex:none }
-.hj-cols{ display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:16px; align-items:start } .hj-cols.uma{ grid-template-columns:minmax(0,1fr) }
-.hj-dia,.hj-clareza{ margin:0; padding:20px 26px } .hj-dia h2{ font-size:1.3rem; margin-bottom:4px } .hj-mat-dia{ margin:0 0 14px; font-size:.95rem; font-weight:600; color:#1C7A4B }
+/* O Coach em balao, com o simbolo do app e a palavra "assistente": sem isso
+   ninguem entendia que era o sistema falando. */
+.hj-coach{ display:grid; grid-template-columns:52px minmax(0,1fr); gap:16px; align-items:start }
+.hj-coach-ico{ display:grid; place-items:center; width:52px; height:52px; margin-top:4px; border-radius:16px; background:#173E2C } .hj-coach-ico svg{ width:30px; height:30px; fill:none; stroke:#E5F4B5; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round } .hj-coach-ico path{ fill:#FF5E3A; stroke:none }
+.hj-coach > div{ position:relative; background:var(--g-100); border-radius:18px; padding:14px 20px 12px } .hj-coach > div::before{ content:""; position:absolute; left:-9px; top:22px; border:8px solid transparent; border-left:0; border-right:10px solid var(--g-100) }
+.hj-coach h2{ margin:0 0 3px; font-family:'Bricolage Grotesque',sans-serif; font-size:1.05rem; font-weight:700; color:#173E2C } .hj-coach h2 small{ margin-left:4px; font-family:'Hanken Grotesk',sans-serif; font-size:.84rem; font-weight:500; color:#43534B }
+.hj-coach p{ margin:0; max-width:72ch; font-size:1.02rem; line-height:1.5; color:#173E2C; text-wrap:pretty } .hj-coach .q-link{ min-height:30px; padding:0; font-size:.9rem; color:#173E2C; text-decoration:underline; text-underline-offset:3px }
+
+/* O caminho do dia. Todos os passos tem a mesma forma e o mesmo tamanho. */
+.hj-dia{ margin:0; padding:22px 26px } .hj-dia h2{ margin:0; font-size:1.3rem } .hj-dia .qc-cab{ margin-bottom:4px }
+.hj-dia .hj-mat-dia{ margin:0; font-size:.95rem; font-weight:600; color:#1C7A4B } .hj-como{ margin:2px 0 0; font-size:.92rem; color:#43534B } .hj-dia .hj-lista{ margin-top:16px }
 .hj-dia .hj-item{ grid-template-columns:32px minmax(0,1fr); gap:0 14px; padding-bottom:22px } .hj-dia .hj-item:last-child{ padding-bottom:4px } .hj-dia .hj-marca{ width:32px; height:32px; font-size:.95rem }
 .hj-dia .hj-item:not(:last-child)::before,.hj-dia .hj-item.feito:not(:last-child)::after{ left:15px; top:36px }
-.hj-dia .hj-item-topo{ min-height:32px; padding-top:5px } .hj-dia .hj-item-tit{ font-size:1.02rem } .hj-dia .hj-item-tempo{ font-size:.84rem }
-.hj-dia .hj-item-pe .cont-btn{ min-height:38px; padding:6px 16px; border:0; border-radius:10px; background:var(--g-100); color:#173E2C; font-size:.9rem } .hj-dia .hj-item.prox .cont-btn{ background:#1C7A4B; color:#fff }
-.hj-dia .hj-item.prox .hj-marca{ border:2.5px solid #FF5E3A; font-weight:700 } .hj-dia .ex-btn{ margin-top:6px }
-.hj-adianta{ font-size:1.05rem; font-weight:600; color:#173E2C; margin:-12px 0 14px } .hj-dia .hj-acoes{ align-items:center; gap:16px; margin:0 } .hj-dia .hj-acoes .ex-btn{ margin:0 }
-.hj-rever{ list-style:none; margin:10px 0 0; padding:0 } .hj-rever li{ display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 18px; align-items:center; padding:11px 0; border-top:1px solid var(--menta-borda) } .hj-rever li:first-child{ border:0 } .hj-rever b{ display:block; font-size:1rem; font-weight:600; line-height:1.35; color:#173E2C } .hj-rever small{ font-size:.84rem; color:var(--gray-600) }
-.hj-agenda{ background:var(--menta); border-radius:18px; padding:20px 22px 12px } .hj-agenda h2{ font-family:'Bricolage Grotesque',sans-serif; font-size:1.12rem; font-weight:700; color:#173E2C; margin:0 0 6px }
+.hj-dia .hj-item-topo{ min-height:32px; padding-top:5px } .hj-dia .hj-item-tit{ font-size:1.02rem } .hj-dia .hj-item-tempo{ font-size:.84rem } .hj-item-sub{ margin:1px 0 0; font-size:.92rem; line-height:1.45; color:#43534B } .hj-dia .hj-item-pe{ margin-top:9px }
+.hj-dia .hj-item-pe .cont-btn{ min-height:38px; padding:6px 16px; border:0; border-radius:10px; background:var(--g-100); color:#173E2C; font-size:.9rem } .hj-dia .hj-item:is(.prox,.forte):not(.feito) .cont-btn{ background:#1C7A4B; color:#fff }
+.hj-dia .hj-item.prox .hj-marca{ border:2.5px solid #FF5E3A; font-weight:700 }
+.hj-dia .hj-acoes{ align-items:center; gap:10px 16px; margin:14px 0 0 } .hj-dia .hj-acoes .ex-btn{ margin:0; min-height:44px } .hj-adianta{ margin:2px 0 0; font-size:1.05rem; font-weight:600; color:#173E2C }
+.hj-btn3{ min-height:44px; padding:8px 20px; border:0; border-radius:11px; background:var(--g-100); color:#173E2C; font:600 .95rem 'Hanken Grotesk',sans-serif; cursor:pointer }
+.hj-alem{ margin-top:18px; padding-top:16px; border-top:1px solid var(--menta-borda) } .hj-alem h3{ margin:0; font-size:1.02rem; font-weight:700; color:#173E2C } .hj-dia .hj-alem .hj-acoes{ margin-top:10px } .hj-alem .q-link{ font-size:.95rem }
+.hj-rever{ width:100%; list-style:none; margin:0; padding:0 } .hj-rever li{ display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 18px; align-items:center; padding:11px 0; border-top:1px solid var(--menta-borda) } .hj-rever li:first-child{ border:0 } .hj-rever b{ display:block; font-size:1rem; font-weight:600; line-height:1.35; color:#173E2C } .hj-rever small{ font-size:.84rem; color:var(--gray-600) }
+
+/* Ao lado: a prova e os proximos dias. */
+.hj-prova{ background:#173E2C; border-radius:18px; padding:20px 22px; color:var(--g-100) } .hj-prova p{ margin:0; font-size:.92rem; line-height:1.5 } .hj-prova .hj-prova-n{ font-size:1rem; color:#fff } .hj-prova-n b{ margin-right:4px; font-family:'Bricolage Grotesque',sans-serif; font-size:2.4rem; font-weight:700; line-height:1; color:#FF5E3A } .hj-prova .qf-regua{ height:8px; margin:14px 0 8px }
+.hj-agenda{ background:var(--menta); border-radius:18px; padding:20px 22px 12px } .hj-agenda h2{ margin:0 0 6px; font-family:'Bricolage Grotesque',sans-serif; font-size:1.12rem; font-weight:700; color:#173E2C }
 .hj-agenda ol{ list-style:none; margin:0; padding:0 } .hj-agenda li{ display:grid; grid-template-columns:40px minmax(0,1fr); gap:0 13px; align-items:center; padding:10px 0; border-top:1px solid var(--g-200); font-size:.94rem; line-height:1.35; color:#173E2C } .hj-agenda li:first-child{ border:0 }
-.hj-ag-dia{ display:grid; place-items:center; width:40px; height:40px; border-radius:11px; background:#fff; font-family:'Bricolage Grotesque',sans-serif; font-size:1.1rem; font-weight:700; color:#C2360F } .hj-agenda b{ display:block; font-size:.82rem; font-weight:600; color:#43534B } .hj-agenda small{ display:block; font-size:.82rem; color:#43534B } .hj-agenda .livre .hj-ag-dia{ background:none; color:#43534B; box-shadow:inset 0 0 0 1.5px var(--g-200) }
-.hj-cols.uma .hj-agenda ol{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 24px } .hj-cols.uma .hj-agenda li{ border:0; align-items:start }
-.hj-plano.pergunta{ background:var(--menta); border:0; border-radius:18px; padding:22px 26px 14px; margin:0 0 16px } .hj-plano.pergunta h2{ font-size:1.3rem } .hj-plano.pergunta p{ font-size:.95rem } .hj-saida{ border:1.5px solid transparent; border-radius:13px; padding:14px 16px } .hj-saida b{ font-size:.98rem } .hj-saida span{ font-size:.86rem }
-.hj-clareza .hj-passos{ background:none; border:0; border-radius:0; margin:16px 0 0; padding:16px 0 0; border-top:1px solid var(--menta-borda); list-style:none; display:grid; gap:10px } .hj-clareza .hj-passos li{ font-size:.95rem; align-items:center } .hj-clareza .hj-passos b{ width:28px; height:28px; border-color:var(--g-500) } .hj-clareza .hj-stars-row button{ font-size:1.9rem; min-width:44px; min-height:44px }
-@media (hover:hover) and (pointer:fine){ .hj-saida:hover{ border-color:#1C7A4B } .hj-dia .hj-item-pe .cont-btn:hover{ background:var(--g-200) } .hj-dia .hj-item.prox .cont-btn:hover{ background:#173E2C } }
-@media (max-width:1000px){ .hj-cols{ grid-template-columns:minmax(0,1fr) } }
+.hj-ag-dia{ display:grid; place-items:center; width:40px; height:40px; border-radius:11px; background:#fff; font-family:'Bricolage Grotesque',sans-serif; font-size:1.1rem; font-weight:700; color:#C2360F } .hj-agenda :is(b,small){ display:block; font-size:.82rem; color:#43534B } .hj-agenda b{ font-weight:600 } .hj-agenda .livre .hj-ag-dia{ background:none; color:#43534B; box-shadow:inset 0 0 0 1.5px var(--g-200) }
+.hj-plano.pergunta{ background:var(--menta); border:0; border-radius:18px; padding:22px 26px 14px; margin:0 } .hj-plano.pergunta h2{ font-size:1.3rem } .hj-plano.pergunta p{ font-size:.95rem } .hj-saida{ border:1.5px solid transparent; border-radius:13px; padding:14px 16px } .hj-saida b{ font-size:.98rem } .hj-saida span{ font-size:.86rem }
+.hj-btn3:active{ transform:scale(.98) } .hj-btn3:focus-visible{ outline:2px solid #B5791F; outline-offset:2px }
+@media (hover:hover) and (pointer:fine){ .hj-saida:hover{ border-color:#1C7A4B } .hj-btn3:hover,.hj-dia .hj-item-pe .cont-btn:hover{ background:var(--g-200) } .hj-dia .hj-item:is(.prox,.forte):not(.feito) .cont-btn:hover{ background:#173E2C } }
+@media (max-width:1100px){ .hj-cols{ grid-template-columns:minmax(0,1fr) } }
 @media (max-width:768px){
-  .hj-heroi,.hj-heroi.hj-fecho{ padding:16px 18px 14px; margin-bottom:12px } .hj-heroi h1{ font-size:1.5rem; margin-bottom:4px } .qh .hj-data{ margin-bottom:2px; font-size:.84rem } .hj-heroi .hj-coach{ font-size:.95rem; line-height:1.45 } .hj-heroi,.hj-heroi.hj-fecho{ gap:12px }
-  .hj-heroi .qh-lado{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 14px; align-items:center; padding-top:10px } .hj-heroi .qh-num{ font-size:.92rem } .hj-heroi .qh-num b{ font-size:1.6rem } .hj-heroi .cr-segs{ flex-wrap:nowrap } .hj-linhas{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:0 16px } .hj-heroi .hj-linhas p:not(.qh-num){ font-size:.86rem }
-  .hj-dia,.hj-clareza{ padding:14px 16px 16px } .hj-mat-dia{ margin-bottom:10px } .hj-dia h2{ font-size:1.2rem } .hj-agenda{ padding:18px 16px 10px } .hj-plano.pergunta{ padding:18px 16px 10px }
+  .hj-topo{ margin-bottom:12px } .hj-topo h1{ font-size:1.55rem; align-items:flex-start } .hj-topo h1 span span{ display:block } .hj-topo .hj-data{ font-size:.86rem } .hj-topo .hj-fecho-ico{ width:32px; height:32px } .hj-main,.hj-ao-lado,.hj-cols{ gap:12px }
+  .hj-coach{ position:relative; grid-template-columns:minmax(0,1fr) } .hj-coach > div{ padding:13px 16px 10px } .hj-coach > div::before{ display:none } .hj-coach-ico{ position:absolute; z-index:1; left:14px; top:12px; width:34px; height:34px; margin:0; border-radius:11px } .hj-coach-ico svg{ width:21px; height:21px } .hj-coach h2{ display:flex; align-items:center; gap:7px; min-height:34px; padding-left:44px } .hj-coach h2 small{ margin:0 } .hj-coach p{ margin-top:5px; font-size:.97rem }
+  .hj-dia{ padding:16px } .hj-dia h2{ font-size:1.2rem } .hj-dia .hj-lista{ margin-top:12px } .hj-agenda{ padding:18px 16px 10px } .hj-plano.pergunta{ padding:18px 16px 10px }
   .hj-dia .hj-item{ gap:0 11px } .hj-dia .hj-item-pe .cont-btn{ min-height:42px; padding:6px 14px } .hj-dia .hj-item-estrelas button{ min-width:27px; min-height:40px }
-  .hj-rever li{ grid-template-columns:minmax(0,1fr) auto } .hj-rever li > span:first-child{ grid-column:1 / -1 } .hj-cols.uma .hj-agenda ol{ grid-template-columns:minmax(0,1fr) } .hj-cols.uma .hj-agenda li + li{ border-top:1px solid var(--g-200) }
+  .hj-rever li{ grid-template-columns:minmax(0,1fr) auto } .hj-rever li > span:first-child{ grid-column:1 / -1 }
 }
