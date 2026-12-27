@@ -26,15 +26,9 @@ function setup(perc) {
     STATE: {inicio: '2026-09-01', prova: '2026-09-30', dias: {}},
     fmt: d => d.toISOString().slice(0, 10),
     parseDate: s => new Date(s + 'T00:00:00Z'),
-    getCicloPos: k => ciclo[k] != null ? ciclo[k] : 0,
-    getTopicosFracos: seg => {
-      const dom = new Date(seg);
-      for (let i = 0; i < 7; i++) {
-        const k = new Date(dom.getTime() + i * 86400000).toISOString().slice(0, 10);
-        if (previstos[k]) return previstos[k].map(t => Object.assign({}, t, {perc: perc[t.key] || null}));
-      }
-      return [];
-    },
+    // a data de cada ciclo e os tópicos dele vêm do motor (engine.ciclosDoPlano)
+    ciclosDoPlano: () => Object.keys(ciclo).map((k, i) => ({num: i + 1, key: k, rid: k,
+      topicos: previstos[k].map(t => Object.assign({}, t, {perc: perc[t.key] || null}))})),
     Date: class extends Date {
       constructor(...a) { super(...(a.length ? a : ['2026-09-20T00:00:00Z'])); }
     },

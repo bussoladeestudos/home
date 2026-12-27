@@ -55,6 +55,6 @@ test("zero handlers inline residuais (onclick= etc.)",()=>{
 });
 
 test("esc() aplicado nos pontos alimentados por backup (B10)",()=>{
-  for(const probe of ["esc(primeiro)","esc(nomeUsuario)","esc(e.mat)","esc(f.text)"])
+  for(const probe of ["esc(primeiro)","esc(nomeUsuario)","esc(e.mat)","esc(f.top)"])
     assert.ok(ui.includes(probe),`escape ausente: ${probe}`);
 });

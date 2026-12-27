@@ -276,18 +276,18 @@ test("RT, simulado e revisão geral contam como dia cumprido",()=>{
   assert.equal(s.atual,11);                          // 05..10 + 12..16 (11 é domingo livre)
 });
 
-test("calcRumo: agulha aponta o Norte em dia e desvia conforme a aderência cai",()=>{
-  const E=freshEngine(baseState(),FIX_EDITAIS);
-  assert.equal(E.calcRumo(100,true).angulo,0);
-  assert.equal(E.calcRumo(100,true).nivel,"norte");
-  assert.equal(E.calcRumo(50,true).angulo,45);
-  assert.equal(E.calcRumo(0,true).angulo,90);
-  assert.equal(E.calcRumo(0,true).nivel,"perdido");
-  assert.equal(E.calcRumo(90,true).nivel,"rota");
-  assert.equal(E.calcRumo(70,true).nivel,"desvio");
-  const semDados=E.calcRumo(0,false);
-  assert.equal(semDados.angulo,null);
-  assert.equal(semDados.nivel,"calibrando");
+test("calcRumo: a agulha segue o prazo do plano, e não os dias perdidos",()=>{
+  const E=freshEngine(baseState(),FIX_EDITAIS), base={faltam:0,total:100,antes:30,fim:"2026-05-10",estudados:20};
+  const em=o=>E.calcRumo(Object.assign({},base,o),true);
+  assert.equal(em({}).nivel,"norte"); assert.equal(em({}).angulo,0); assert.match(em({}).frase,/30 dias antes da prova/);
+  assert.equal(em({antes:5}).nivel,"rota"); assert.match(em({antes:1}).frase,/1 dia antes/);
+  assert.equal(em({faltam:5,antes:null}).nivel,"desvio"); assert.equal(em({faltam:40,antes:null}).nivel,"fora");
+  assert.ok(em({faltam:40,antes:null}).angulo>em({faltam:5,antes:null}).angulo); assert.ok(em({faltam:100,antes:null}).angulo<=90);
+  assert.match(em({auto:true}).frase,/10\/05/,"sem data marcada, diz quando o conteúdo termina");
+  assert.match(em({faltam:12,antes:null,aceito:true}).frase,/12 tópicos/); assert.doesNotMatch(em({faltam:12,antes:null,aceito:true}).frase,/tela Hoje/,"quem já decidiu não é perguntado de novo");
+  assert.match(em({retomando:true}).frase,/a partir de hoje/,"quem faltou bastante lê a condição, e não uma promessa");
+  assert.equal(em({estudados:100}).tag,"Edital Concluído"); assert.equal(em({encerrado:true}).tag,"Ciclo Encerrado");
+  const sem=E.calcRumo(base,false); assert.equal(sem.angulo,null); assert.equal(sem.nivel,"calibrando");
 });
 
 test("calcMesConsistencia: grade do mês, estados e comparação com o anterior",()=>{
@@ -315,7 +315,10 @@ test("calcMesConsistencia: crédito vai para o dia do registro, não o planejado
   const mc=E.calcMesConsistencia(0,"2026-01-15");
   const dias={};
   mc.celulas.forEach(c=>{ if(!c.vazio) dias[c.key]=c; });
-  assert.equal(dias["2026-01-11"].estado,"feito");   // domingo livre, mas estudou
+  /* Desde 29/11/2026 o domingo estudado tem estado próprio, "bonus", em vez
+     de "feito": ele conta como estudo e soma na ofensiva, mas nunca foi dia
+     previsto e por isso não entra em `previstos`. Ver dia-livre-bonus.test.js. */
+  assert.equal(dias["2026-01-11"].estado,"bonus");   // domingo livre, mas estudou
   assert.equal(dias["2026-01-06"].estado,"falha");   // planejado, sem estudo naquele dia
   assert.equal(dias["2026-01-05"].estado,"feito");   // registrado no próprio dia
   assert.equal(mc.resumo.estudados,6);               // 05,09,11,12,13,14
@@ -338,7 +341,7 @@ test("calcMesConsistencia: comparação usa o MESMO período do mês anterior",(
   assert.equal(dez.resumo.estudados,3);
 });
 
-test("calcMedalhas: conquistas, XP e patente",()=>{
+test("calcMedalhas: conquistas e próxima meta",()=>{
   const st=stateHabito();                    // 8 dias de estudo, todos 5 estrelas
   st.dias["2026-01-10"]={rtFeito:true};
   st.dias["2026-01-12"].rev7feito=true;
@@ -351,15 +354,10 @@ test("calcMedalhas: conquistas, XP e patente",()=>{
   assert.equal(por("cob25").ok,true);        // cobertura 30% >= 25%
   assert.equal(por("cob50").ok,false);
   assert.equal(por("sim1").ok,true);
-  assert.equal(por("dom10").ok,false);       // 8 tópicos com 5 estrelas
+  assert.equal(por("dom10").valor,0);        // estrela não conta: domínio vem do acerto
   assert.equal(por("seq21").falta,12);   // recorde vira 9: o RT do sábado emenda a sequência
   assert.equal(m.total,20);
   assert.ok(m.conquistadas>=3);
-  // 9 dias (90) + 8 tópicos 5★ (120) + 1 revisão (8) + 1 simulado (25)
-  // + 1 RT (12) + 3 medalhas (150) = 405 XP -> Bronze (faixa 300)
-  assert.equal(m.xp,405);
-  assert.equal(m.patente.nome,"Bronze");
-  assert.equal(m.patente.proxNome,"Prata");
   assert.ok(m.proxima);                      // sempre sugere a próxima meta
 });
 
@@ -402,20 +400,13 @@ test("calcDominio: limiar de amostra parcial é o DOMINIO_MIN_AMOSTRA",()=>{
 
 /* Etiqueta de status da bússola: cada nível tem tag e ícone, e a frase
    não pode repetir o que o badge já diz. */
-test("calcRumo: todo nível devolve tag e ícone, e a frase não repete o badge",()=>{
-  const E=freshEngine({},FIX_EDITAIS);
-  const casos=[[100,"norte","No Ritmo"],[90,"rota","Rota Firme"],[70,"desvio","Pequeno Desvio"],
-               [40,"fora","Rota Desviada"],[0,"perdido","Fora de Rota"]];
-  casos.forEach(([pct,nivel,tag])=>{
-    const r=E.calcRumo(pct,true);
-    assert.strictEqual(r.nivel,nivel);
-    assert.strictEqual(r.tag,tag);
-    assert.ok(r.icone&&r.icone.length>0,"sem ícone em "+nivel);
-    assert.ok(!r.frase.toLowerCase().startsWith(tag.toLowerCase()),"frase repete o badge em "+nivel);
+test("calcRumo: toda situação tem etiqueta, e a frase não repete o título nem cobra",()=>{
+  const E=freshEngine({},FIX_EDITAIS), base={faltam:0,total:100,antes:30,fim:"2026-05-10",estudados:20};
+  [{},{antes:3},{faltam:5},{faltam:60},{auto:true},{estudados:100},{encerrado:true},{retomando:true}].forEach(o=>{
+    const r=E.calcRumo(Object.assign({},base,o),true);
+    assert.ok(r.tag&&r.frase); assert.ok(!r.frase.toLowerCase().startsWith(r.tag.toLowerCase()));
+    assert.doesNotMatch(r.frase+r.tag,/—|atras|perdid|fora de rota|aderência/i);
   });
-  const cal=E.calcRumo(0,false);
-  assert.strictEqual(cal.tag,"Calibrando");
-  assert.strictEqual(cal.angulo,null);
 });
 
 /* ── Aulas dos cursinhos (catálogo + vínculos) ───────────────────
@@ -791,61 +782,6 @@ test("calcPrazoConteudo: menos horas por dia adiam a data da prova",()=>{
 test("calcPrazoConteudo: devolve null sem início e sem dia de estudo",()=>{
   assert.strictEqual(freshEngine(baseState({inicio:""}),FIX_EDITAIS).calcPrazoConteudo(),null);
   assert.strictEqual(freshEngine(baseState({diasLivres:[0,1,2,3,4,5,6]}),FIX_EDITAIS).calcPrazoConteudo(),null);
-});
-
-/* ── calcAdiamentoProva: quanto a prova precisa andar para o perdido caber ── */
-
-test("calcAdiamentoProva: cabendo no prazo, a prova não muda",()=>{
-  // 15 tópicos, 4 por dia (2h/dia na base de 30 min). Perdeu só a terça 06/01
-  // (4 tópicos) e a prova é longe.
-  const E=freshEngine(baseState({horasDia:2,prova:"2026-04-01"}),FIX_EDITAIS);
-  const r=E.calcAdiamentoProva(["2026-01-06"],"2026-01-08");
-  assert.strictEqual(r.topicos,4);
-  assert.strictEqual(r.cabe,true);
-  assert.strictEqual(r.dias,0);
-  assert.strictEqual(r.provaNova,"2026-04-01");
-});
-
-test("calcAdiamentoProva: sem vaga suficiente, empurra a prova e diz quantos dias",()=>{
-  // Prova colada: a Revisão Geral cai em 09/01, sobrando quase nenhuma vaga.
-  const E=freshEngine(baseState({horasDia:2,prova:"2026-01-16"}),FIX_EDITAIS);
-  const r=E.calcAdiamentoProva(["2026-01-06","2026-01-07"],"2026-01-08");
-  assert.strictEqual(r.topicos,8);
-  assert.strictEqual(r.cabe,false);
-  assert.ok(r.dias>0,"deveria adiar");
-  assert.ok(r.provaNova>r.provaAtual);
-  // a nova prova respeita a Revisão Geral: último conteúdo + 8
-  const oito=E.parseDate(r.ultimoConteudo); oito.setDate(oito.getDate()+8);
-  assert.strictEqual(r.provaNova,E.fmt(oito));
-});
-
-test("calcAdiamentoProva: mais dias perdidos empurram mais a prova",()=>{
-  const base={horasDia:3,prova:"2026-01-16"};
-  const um=freshEngine(baseState(base),FIX_EDITAIS).calcAdiamentoProva(["2026-01-06"],"2026-01-08");
-  const dois=freshEngine(baseState(base),FIX_EDITAIS).calcAdiamentoProva(["2026-01-06","2026-01-07"],"2026-01-08");
-  assert.ok(dois.dias>=um.dias);
-  assert.ok(dois.topicos>um.topicos);
-});
-
-test("calcAdiamentoProva: pula dia já estudado e dia que já tem extra",()=>{
-  // 08 e 09/01 são conteúdo (posições 3 e 4); 13 e 14/01 reabrem o ciclo.
-  // Ocupando 08 e 13, o quarto tópico é empurrado para o dia seguinte livre.
-  const livre=freshEngine(baseState({horasDia:2,prova:"2026-01-30"}),FIX_EDITAIS)
-    .calcAdiamentoProva(["2026-01-06"],"2026-01-08");
-  const ocupado=freshEngine(baseState({horasDia:2,prova:"2026-01-30",
-      dias:{"2026-01-08":{percepcao:"alta"}},
-      extrasPorDia:{"2026-01-13":[{mat:"Mat A",top:"A1"}]}}),FIX_EDITAIS)
-    .calcAdiamentoProva(["2026-01-06"],"2026-01-08");
-  assert.strictEqual(livre.ultimoConteudo,"2026-01-14");
-  assert.ok(ocupado.ultimoConteudo>livre.ultimoConteudo,
-    `dia ocupado não podia virar vaga: ${livre.ultimoConteudo} -> ${ocupado.ultimoConteudo}`);
-});
-
-test("calcAdiamentoProva: devolve null sem prova e sem tópico a recuperar",()=>{
-  assert.strictEqual(freshEngine(baseState({prova:null}),FIX_EDITAIS).calcAdiamentoProva(["2026-01-06"]),null);
-  assert.strictEqual(freshEngine(baseState({prova:"2026-04-01"}),FIX_EDITAIS).calcAdiamentoProva([]),null);
-  // 05/01 é o dia de Orientações do Coach: não carrega tópico
-  assert.strictEqual(freshEngine(baseState({prova:"2026-04-01"}),FIX_EDITAIS).calcAdiamentoProva(["2026-01-05"]),null);
 });
 
 /* ── calcExercicios: base do Painel de Exercícios do dashboard ── */

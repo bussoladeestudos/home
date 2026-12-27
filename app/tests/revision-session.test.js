@@ -4,7 +4,7 @@ const code=ui.slice(ui.indexOf('/* Revisão guiada:'));
 function setup(){
  const bloco={num:1,key:'2026-09-09',topicos:[{mat:'A',top:'a'},{mat:'B',top:'b'}]};
  const chamadas=[],toasts=[],campos=[{value:'2',focus(){}},{value:'1',focus(){}}];
- const c=vm.createContext({STATE:{prefeitura:'demo',inicio:'2026-09-01',dias:{'2026-09-02':{percepcao:'alta'},'2026-09-03':{percepcao:'alta'}}},getTopicosDoDia:k=>({'2026-09-02':[{mat:'A',top:'a'}],'2026-09-03':[{mat:'B',top:'b'}]})[k]||[],fmt:()=> '2026-09-09',esc:s=>String(s).replace(/</g,'&lt;'),buildBlocosRevisao:()=>[bloco],listarQuestoes:(ed,f)=>{chamadas.push(f);return Array.from({length:3},(_,i)=>({mat:f.materia,top:f.topicos[0].top,q:{id:f.materia+i,gabarito:'a'}}));},_embaralhar:a=>a.slice(),document:{getElementById:id=>campos[0]},showToast:s=>toasts.push(s),confirm:()=>true,navTo:p=>{c.pagina=p},window:{scrollTo(){}},hist:{},statusQuestao:id=>c.hist[id]||null});
+ const c=vm.createContext({diaDoRegistro:k=>k,planoMudou(){},_carimbarRegistro(){},minisDoPlano:()=>[{num:1,key:'2026-09-09',rid:'2026-09-09',revNums:[1,2,3]},{num:2,key:'2026-09-10',rid:'2026-09-10',revNums:[1]},{num:3,key:'2026-09-20',rid:'2026-09-20',revNums:[4,5,6]}].concat(c.minisExtra||[]),STATE:{prefeitura:'demo',inicio:'2026-09-01',dias:{'2026-09-02':{percepcao:'alta'},'2026-09-03':{percepcao:'alta'}}},getTopicosDoDia:k=>({'2026-09-02':[{mat:'A',top:'a'}],'2026-09-03':[{mat:'B',top:'b'}]})[k]||[],fmt:()=> '2026-09-09',esc:s=>String(s).replace(/</g,'&lt;'),buildBlocosRevisao:()=>[bloco],listarQuestoes:(ed,f)=>{chamadas.push(f);return Array.from({length:3},(_,i)=>({mat:f.materia,top:f.topicos[0].top,q:{id:f.materia+i,gabarito:'a'}}));},_embaralhar:a=>a.slice(),document:{getElementById:id=>campos[0]},showToast:s=>toasts.push(s),confirm:()=>true,navTo:p=>{c.pagina=p},window:{scrollTo(){}},hist:{},statusQuestao:id=>c.hist[id]||null});
  vm.runInContext('let _exSessao=null;',c);vm.runInContext(code,c);
  return {c,bloco,campos,chamadas,toasts,run:s=>vm.runInContext(s,c)};
 }
@@ -102,7 +102,7 @@ test('tópico sem banco é informado e não recebe questões de outro assunto',(
 });
 
 test('mini simulado é montado pelo sistema, sem escolha de quantidade',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
+ const h=setup();h.c.STATE.prova='2026-10-01';h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.run('miniIniciarQuestoes("2026-09-09")');
  assert.equal(h.run('_exSessao.itens.length'),6);
  h.run('_exSessao.itens.forEach(it=>_exSessao.respostas[it.q.id]="a");revSalvarResultado(_exSessao)');
@@ -115,7 +115,7 @@ test('mini simulado é montado pelo sistema, sem escolha de quantidade',()=>{
  assert.ok(html.includes('12 minutos'));
 });
 test('mini simulado corta em 30 questões e reveza entre os tópicos',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
+ const h=setup();h.c.STATE.prova='2026-10-01';h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.c.listarQuestoes=(ed,f)=>Array.from({length:40},(_,i)=>({mat:f.materia,top:f.topicos[0].top,q:{id:f.materia+i,gabarito:'a'}}));
  h.run('miniIniciarQuestoes("2026-09-09")');
  assert.equal(h.run('_exSessao.itens.length'),30);
@@ -124,7 +124,7 @@ test('mini simulado corta em 30 questões e reveza entre os tópicos',()=>{
  assert.equal(h.run('new Set(_exSessao.itens.map(it=>it.q.id)).size'),30);
 });
 test('banco menor que o limite entra inteiro e a tela avisa o tamanho',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
+ const h=setup();h.c.STATE.prova='2026-10-01';h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.c.listarQuestoes=(ed,f)=>f.materia==='A'?[{mat:'A',top:'a',q:{id:'a1',gabarito:'a'}}]:[];
  const html=h.run('miniConfiguracaoHtml("2026-09-09")');
  assert.ok(html.includes('1 questão'));
@@ -133,7 +133,7 @@ test('banco menor que o limite entra inteiro e a tela avisa o tamanho',()=>{
  assert.equal(h.run('_exSessao.itens.length'),1);
 });
 test('simulado sem banco nenhum não inicia e explica o registro manual',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
+ const h=setup();h.c.STATE.prova='2026-10-01';h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.c.listarQuestoes=()=>[];
  const html=h.run('miniConfiguracaoHtml("2026-09-09")');
  assert.ok(html.includes('Ainda não há questões publicadas'));assert.ok(html.includes(' disabled'));
@@ -154,14 +154,14 @@ test('revisão geral sorteia de todo o edital, limita em 50 e grava no dia',()=>
  assert.equal(dia.simuladoFeito,undefined);
 });
 test('revisão geral e mini do mesmo dia não dividem a mesma nota',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
+ const h=setup();h.c.STATE.prova='2026-10-01';h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.c.getMaterias=()=>[{nome:'A'},{nome:'B'}];h.c.getTopicos=()=>({A:['a'],B:['b']});
  const idMini=h.run('revResultadoId(miniBloco("2026-09-09"))');
  const idGeral=h.run('revResultadoId(rgBloco("2026-09-09"))');
  assert.notEqual(idMini,idGeral);
 });
 test('simulado futuro com revisão pendente não inicia e mostra só o que está previsto',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.bloco.isFutura=true;
+ const h=setup();h.c.STATE.prova='2026-10-01';h.bloco.isFutura=true;
  h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos,revNums:[1]});
  h.c.getMaterias=()=>[{nome:'A'},{nome:'B'}];h.c.getTopicos=()=>({A:['a'],B:['b']});
  h.run('miniIniciarQuestoes("2026-09-10")');assert.equal(h.run('_exSessao'),null);
@@ -171,7 +171,7 @@ test('simulado futuro com revisão pendente não inicia e mostra só o que está
  assert.ok(!html.includes('data-action="rgIniciarQuestoes"'));
 });
 test('simulado futuro abre antes da data quando as revisões que ele cobre já estão liberadas',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.bloco.isFutura=false;
+ const h=setup();h.c.STATE.prova='2026-10-01';h.bloco.isFutura=false;
  h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos,revNums:[1]});
  h.c.getMaterias=()=>[{nome:'A'},{nome:'B'}];h.c.getTopicos=()=>({A:['a'],B:['b']});
  h.run('miniIniciarQuestoes("2026-09-10")');assert.equal(h.run('_exSessao.itens.length'),6);
@@ -179,7 +179,7 @@ test('simulado futuro abre antes da data quando as revisões que ele cobre já e
  assert.ok(h.run('miniConfiguracaoHtml("2026-09-10")').includes('data-action="miniIniciarQuestoes"'));
 });
 test('sem revisão nenhuma identificada, o simulado futuro continua preso à data',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;h.bloco.isFutura=false;
+ const h=setup();h.c.STATE.prova='2026-10-01';h.bloco.isFutura=false;
  h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos});
  h.run('miniIniciarQuestoes("2026-09-10")');assert.equal(h.run('_exSessao'),null);
 });
@@ -189,7 +189,7 @@ test('excluir histórico remove nota automática de mini mas preserva registro e
  assert.equal(c.STATE.dias.automatico.simuladoFeito,undefined);assert.equal(c.STATE.dias.automatico.lido,true);assert.equal(c.STATE.dias.externo.simuladoScore,70);
 });
 test('tópico não avaliado não entra no simulado',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;
+ const h=setup();h.c.STATE.prova='2026-10-01';
  h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos,revNums:[1]});
  delete h.c.STATE.dias['2026-09-03'];
  h.run('miniIniciarQuestoes("2026-09-09")');
@@ -197,7 +197,7 @@ test('tópico não avaliado não entra no simulado',()=>{
  assert.equal(h.run('_exSessao.itens.every(x=>x.mat==="A")'),true);
 });
 test('sem nenhum tópico avaliado, o simulado explica o que falta e não inicia',()=>{
- const h=setup();h.c.STATE.prova='2026-10-01';h.c.isSimuladoDay=()=>true;
+ const h=setup();h.c.STATE.prova='2026-10-01';
  h.c.getSimuladoInfo=()=>({topicos:h.bloco.topicos,revNums:[1]});
  h.c.STATE.dias={};
  const html=h.run('miniConfiguracaoHtml("2026-09-09")');

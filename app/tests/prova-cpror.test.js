@@ -74,6 +74,7 @@ test('reabertura no dia seguinte registra o resultado na data do prazo',()=>{
 test('menu libera Revisão Geral sem cronograma e também em cronograma sem minis',()=>{
   const h=setup();
   vm.runInContext(ui.slice(ui.indexOf('function renderSimuladoPage(){'),ui.indexOf('function renderRevisoesPage(){')),h.c);
+  h.c._diaRG=()=>'2026-09-17';h.c.minisDoPlano=()=>[];h.c._faltaParaProva=()=>7;
   h.run('renderSimuladoPage()');assert.ok(h.el.innerHTML.includes('Iniciar simulado'));
   h.c.STATE.inicio='2026-09-23';h.c.STATE.prova='2026-09-24';h.c.isSimuladoDay=()=>false;
   h.run('renderSimuladoPage()');assert.ok(h.el.innerHTML.includes('Iniciar simulado'));

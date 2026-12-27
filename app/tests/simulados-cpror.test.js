@@ -12,7 +12,7 @@ function setup(){
  const banco=MATS.flatMap((m,mi)=>Array.from({length:40},(_,i)=>({mat:m.mat,top:'T'+i,q:{id:'m'+mi+'q'+i,nivel:2,usar_em:['simulado'],enunciado:'Enunciado',alternativas:{a:'A',b:'B',c:'C',d:'D'},gabarito:'a',comentario:'Comentário'}})));
  const el={innerHTML:'',textContent:''},registros=[],cardOpts=[];
  const c=vm.createContext({Date:Clock,setInterval:()=>0,window:{scrollTo(){},addEventListener(){}},document:{addEventListener(){},getElementById:()=>el},
-  STATE:{prefeitura:'cproRAnbima',dias:{},revisoesResultados:{}},PROVA_CPROR_MATERIAS:MATS,provaBanco:()=>banco,
+  STATE:{prefeitura:'cproRAnbima',dias:{},revisoesResultados:{}},_diaRG:()=>null,_faltaParaProva:()=>7,minisDoPlano:()=>[],_registrarSimulado:(k,p,id)=>{ const d=c.STATE.dias[k]||(c.STATE.dias[k]={}); d.simuladoFeito=true; d.simuladoScore=p; d.simuladoResultadoId=id; return k; },PROVA_CPROR_MATERIAS:MATS,provaBanco:()=>banco,
   _embaralhar:a=>a.slice(),esc:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;'),_exNivelLabel:()=> 'Médio',provaTexto:s=>String(s),
   revResultadoHtml:()=>'',buildStatusCard:o=>{cardOpts.push(o);return `<section>${o.titulo}${o.bodyHtml}</section>`;},showToast(){},confirm:()=>true,save(){},navTo(){},renderSimuladoPage(){},_provaAberta:false,
   fmt:d=>d.toISOString().slice(0,10),registrarResposta:(...x)=>registros.push(x),_carimbarRegistro(){},

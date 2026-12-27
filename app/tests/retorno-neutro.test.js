@@ -4,7 +4,7 @@ function setup(){
  class Hoje extends Date{constructor(...a){super(...(a.length?a:['2026-09-09T12:00:00']));}}
  const c=vm.createContext({Date:Hoje,STATE:{inicio:'2026-09-07',prova:'2026-09-30',dias:{'2026-09-07':{percepcao:'alta'},'2026-09-08':{percepcao:'alta'}}},getCicloPos:k=>k==='2026-09-09'?5:0,isSimuladoDay:()=>false,isRevisaoGeralDay:()=>false,isProvaDay:()=>false,_diaFeito:()=>false,isDiaEstudo:()=>true,parseDate:k=>new Hoje(k+'T00:00:00'),fmt:d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),getTopicosFracos:()=>[{key:'2026-09-08'}]});
  vm.runInContext(engine.match(/function retornoTecnicoSemPendencia\([^]*?^}/m)[0],c);
- for(const fn of ['calcProgresso','calcProgressoDetalhado'])vm.runInContext(ui.match(new RegExp('function '+fn+'\\([^]*?^}', 'm'))[0],c);
+ c._vivo=()=>false; for(const fn of ['_diaCobrado','calcProgresso','calcProgressoDetalhado'])vm.runInContext(ui.match(new RegExp('function '+fn+'\\([^]*?^}', 'm'))[0],c);
  return {c,run:s=>vm.runInContext(s,c)};
 }
 test('retorno vazio é neutro na aderência e não cria registro',()=>{const h=setup();assert.equal(h.run('calcProgresso()'),100);assert.equal(h.run('calcProgressoDetalhado().total'),2);assert.equal(h.c.STATE.dias['2026-09-09'],undefined);});
