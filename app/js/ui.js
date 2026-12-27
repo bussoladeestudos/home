@@ -3188,9 +3188,14 @@ function renderHoje(){
     const extras=getExtrasDoDia(hojeKey);
     const nAtiv=topicos.length+extras.length;
     tipoChip="📗 Conteúdo novo";
-    fraseDia=nAtiv>1?`Hoje são ${nAtiv} tópicos.`:"Hoje é dia de conteúdo novo.";
-    resumoDia=`${nAtiv} ${nAtiv===1?"atividade":"atividades"} · ${fmtHoras(STATE.horasDia||1)} previstas`;
-    titulo=topicos.length>1?`${topicos.length} tópicos para hoje`:topicos.length?esc(topicos[0].mat):"Conteúdo de hoje";
+    /* A contagem parava de informar e passava a se repetir: "Hoje são 3
+       tópicos" na saudacao, "3 tópicos para hoje" no titulo e "3 atividades"
+       no resumo, tres vezes em quatro linhas. Quem conta agora e o cartao do
+       passo, com "Agora · 1 de 3". (27/12/2026) */
+    const _multiTop=topicos.length>1;
+    fraseDia=_multiTop?"":"Hoje é dia de conteúdo novo.";
+    resumoDia="";
+    titulo=_multiTop?"":(topicos.length?esc(topicos[0].mat):"Conteúdo de hoje");
     sub=renderTopicosHoje(hojeKey,topicos);
     if(extras.length) sub+=`<section class="hoje-topico"><strong>Recuperação</strong>${extras.map(t=>`<div><p>${esc(t.mat)}: ${esc(t.top)}</p>${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}</div>`).join("")}</section>`;
     isContent=true;
@@ -3284,7 +3289,7 @@ function renderHoje(){
     :"Você concluiu o que estava previsto para hoje.";
   const corpoRotina=emDia
     ?`<div class="hj-emdia"><span class="hj-emdia-ico">✓</span><div><div class="hj-emdia-tit">Você está em dia!</div><div class="hj-emdia-sub">${emDiaTxt}</div></div></div>`
-    :`<div class="hj-rot-tit">${titulo}</div>${resumoDia?`<div class="hj-rot-resumo">${resumoDia}</div>`:""}<div class="hj-rot-sub">${sub}</div>`;
+    :`${titulo?`<div class="hj-rot-tit">${titulo}</div>`:""}${resumoDia?`<div class="hj-rot-resumo">${resumoDia}</div>`:""}<div class="hj-rot-sub">${sub}</div>`;
   const blocoExtra=extra
     ?`<div class="hj-extra">
         <div class="hj-extra-rot">${esc(extra.rot)}</div>
@@ -3294,12 +3299,18 @@ function renderHoje(){
         ${links?`<div class="hj-links">${links}</div>`:""}
       </div>`
     :`<div class="hj-acoes">${botoes}</div>${links?`<div class="hj-links">${links}</div>`:""}`;
+  /* Sem progresso, nada de barra zerada (27/12/2026). Uma barra vazia com
+     "Edital concluído 0%" ocupava o cartao inteiro para dizer que o aluno
+     ainda nao fez nada. Um sistema de apoio nao abre mostrando um zero: ele
+     diz o que vale o proximo passo. A barra volta sozinha no primeiro %. */
   const prepHtml=dias===null?""
     :`<div class="hj-bloco">
         <div class="hj-bloco-head">Preparação para a prova</div>
         <div class="hj-prep-num">${dias}<span>dias restantes</span></div>
-        <div class="hj-barra"><i style="width:${Math.max(2,Math.min(100,cob.pct))}%"></i></div>
-        <div class="hj-prep-pe">Edital concluído <strong>${cob.pct}%</strong></div>
+        ${cob.pct>0
+          ?`<div class="hj-barra"><i style="width:${Math.max(2,Math.min(100,cob.pct))}%"></i></div>
+            <div class="hj-prep-pe">Edital concluído <strong>${cob.pct}%</strong></div>`
+          :`<div class="hj-prep-vazio">Você ainda não concluiu nenhum tópico. O primeiro já conta.</div>`}
       </div>`;
 
   el.innerHTML = `
@@ -3308,10 +3319,17 @@ function renderHoje(){
       <div class="hj-saud">
         <div class="hj-data">${dataExt}</div>
         <div class="hj-titulo">${saud}, ${esc(primeiro)}.</div>
-        <div class="hj-subtitulo">${fraseDia}</div>
+        ${fraseDia?`<div class="hj-subtitulo">${fraseDia}</div>`:""}
       </div>
     </header>
 
+    <!-- O Coach abre a tela (27/12/2026). Ele morava depois da secao da
+         rotina e, num dia de tres topicos, caia mais de mil pixels abaixo da
+         dobra: apoio que precisa de rolagem para aparecer nao e apoio. -->
+    <div class="hj-coachtopo">
+      <span class="tag">✦ Coach</span>
+      <p class="txt">${coachCurto}</p>
+    </div>
     <section class="hj-rotina">
       <div class="hj-rot-main">
         <div class="hj-rot-head">
@@ -3325,17 +3343,12 @@ function renderHoje(){
       <aside class="hj-lado">
         ${prepHtml}
         <div class="hj-bloco">
-          <div class="hj-bloco-head">Próximo encontro</div>
+          <div class="hj-bloco-head">Próximo dia de estudo</div>
           ${proxHtml}
           <button type="button" class="hj-link hj-link-forte" data-action="irParaHojeCronograma">Ver planejamento →</button>
         </div>
       </aside>
     </section>
-
-    <div class="hj-coach">
-      <span class="hj-coach-tag">✦ Orientação do Coach</span>
-      <span class="hj-coach-txt">${coachCurto}</span>
-    </div>
 
     ${primeiroAcesso?`
     <div style="background:#FDF9F0;border:1px dashed #E5D9C2;border-radius:16px;padding:16px 18px;margin-bottom:14px;">
@@ -6890,19 +6903,45 @@ if(typeof window!=="undefined"&&typeof window.addEventListener==="function"){
   document.addEventListener("visibilitychange",provaTick);
 }
 
+/* A LISTA DO DIA, EQUILIBRADA (27/12/2026)
+   Duas tentativas antes desta, as duas recusadas pelo dono, e por bons
+   motivos: a primeira listava os topicos com espacamento e numeracao
+   repetida; a segunda inflou um deles num cartao com botao de 50px e
+   escondeu os outros atras de um recolhivel, o que ficou desproporcional.
+   O pedido final foi claro: lista equilibrada, botao menor, com as
+   avaliacoes e as demais informacoes a vista.
+   Entao: uma linha por topico, cada uma com materia, tempo estimado,
+   titulo, o botao no tamanho padrao do app e as estrelas na mesma linha.
+   A unica hierarquia e discreta: a classe "prox" marca o primeiro topico
+   ainda sem confianca, e "feito" marca os ja avaliados.
+   A fiacao das estrelas nunca mudou em nenhuma das versoes: multi em
+   setStarHojeTopico com data-ti, dia de topico unico em setStarHoje. */
 function renderTopicosHoje(key,topicos){
   if(!topicos.length) return "Nenhum conteúdo novo previsto. Consulte o cronograma para a atividade do dia.";
-  const est=STATE.dias[key]||{},multi=topicos.length>1;
-  return topicos.map((t,i)=>{
-    const n=multi?((est.estrelasList||{})[i]||0):(est.estrelas||nivelToStars(est.percepcao||""));
-    return `<section class="hoje-topico" aria-label="${esc(t.mat+": "+t.top)}">
-      ${multi?`<div class="hoje-topico-materia">${esc(i+1)}. ${esc(t.mat)}</div>`:""}
-      <h3>${esc(t.top)}</h3>
-      ${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}
-      <p class="hoje-topico-avaliar">${n?"Sua confiança neste tópico:":"Concluiu este tópico? Avalie sua confiança:"}</p>
-      <div class="hoje-topico-estrelas">${[1,2,3,4,5].map(v=>`<button type="button" ${multi?'data-action="setStarHojeTopico"':'data-action="setStarHoje"'} data-key="${esc(key)}" data-ti="${esc(i)}" data-n="${v}" aria-label="${v} de 5 estrelas para ${esc(t.top)}" aria-pressed="${n===v}" class="${v<=n?"on":""}">★</button>`).join("")}</div>
-    </section>`;
-  }).join("");
+  const est=STATE.dias[key]||{}, multi=topicos.length>1;
+  const nota=i=>multi?((est.estrelasList||{})[i]||0):(est.estrelas||nivelToStars(est.percepcao||""));
+  const mins=Math.round(((STATE.horasDia||1)*60)/topicos.length);
+  const h=Math.floor(mins/60), m=mins%60;
+  const tempo=mins>=60?(m?`${h}h${String(m).padStart(2,"0")}`:`${h}h`):`${mins} min`;
+  const proximo=topicos.findIndex((t,i)=>!nota(i));   // o primeiro ainda sem confianca
+  return `<div class="hj-lista">`+topicos.map((t,i)=>{
+    const n=nota(i);
+    const estrelas=[1,2,3,4,5].map(v=>`<button type="button" ${multi?'data-action="setStarHojeTopico"':'data-action="setStarHoje"'} data-key="${esc(key)}" data-ti="${i}" data-n="${v}" aria-label="${v} de 5 estrelas para ${esc(t.top)}" aria-pressed="${n===v}" class="${v<=n?"on":""}">★</button>`).join("");
+    return `<article class="hj-item${i===proximo?" prox":""}${n?" feito":""}" aria-label="${esc(t.mat+": "+t.top)}">
+        <div class="hj-item-topo">
+          <span class="hj-item-mat">${multi?`${i+1}. `:""}${esc(t.mat)}</span>
+          <span class="hj-item-tempo">cerca de ${tempo}</span>
+        </div>
+        <h3 class="hj-item-tit">${esc(t.top)}</h3>
+        <div class="hj-item-pe">
+          ${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}
+          <div class="hj-item-conf">
+            <span class="hj-item-conf-lbl">${n?"Sua confiança:":"Avalie sua confiança:"}</span>
+            <span class="hj-item-estrelas">${estrelas}</span>
+          </div>
+        </div>
+      </article>`;
+  }).join("")+`</div>`;
 }
 function setStarHojeTopico(key,ti,n){
   if(!Number.isInteger(ti)||ti<0||ti>=getTopicosDiaBase(key).length||!Number.isInteger(n)||n<1||n>5) return;
