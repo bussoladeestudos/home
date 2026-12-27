@@ -13,11 +13,11 @@
 <meta name="apple-mobile-web-app-title" content="Bússola">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Caveat:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- ?v= força o navegador a buscar a versão nova a cada publicação.
      Sem isso o GitHub Pages entrega o arquivo do cache por até 10 minutos,
      e o aluno vê o HTML novo com o CSS velho, que é tela quebrada. -->
-<link rel="stylesheet" href="css/app.css?v=20261227-peso">
+<link rel="stylesheet" href="css/app.css?v=20261227-hoje2">
 <!-- Firebase Auth SDK (compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -430,8 +430,6 @@ function fazerLogout() {
 
   <!-- PAGE: HOJE -->
   <div class="page active" id="page-hoje">
-    <div class="page-title" id="hojeTitulo">🎯 Foco de Hoje</div>
-    <div class="page-sub" id="hojeSub">Sua missão do dia.</div>
     <div id="hojeConteudo"></div>
   </div>
 
@@ -514,47 +512,17 @@ function fazerLogout() {
        cada um continua sendo alcancado por navTo("exercicios"), ("revisoes")
        e ("simulado"), como os 15 caminhos internos do app ja faziam. -->
   <div class="page" id="page-questoes">
-    <div class="qst-abas" role="tablist" aria-label="Formas de praticar">
-      <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="exercicios">&#9999;&#65039; Treinar</button>
-      <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="revisoes">&#128260; Revis&otilde;es</button>
-      <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="simulado">&#128221; Mini Simulados<span class="qst-badge blue" id="simBadge" style="display:none"></span></button>
-    </div>
-    <div class="page" id="page-exercicios">
-      <div class="pg-faixa">
-        <span class="pg-faixa-icone" aria-hidden="true">✏️</span>
-        <div class="pg-faixa-txt">
-          <h2 class="pg-faixa-tit">Exercícios</h2>
-          <p class="pg-faixa-sub">Busque e marque os tópicos que quer treinar, responda e leia o comentário de cada questão.</p>
-        </div>
-        <div class="pg-faixa-marca" aria-hidden="true">
-          <span class="pg-faixa-lema">Disciplina hoje, resultados amanhã.</span>
-          <span class="pg-faixa-selo">
-            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4">
-              <path d="M24 3 L27.2 20.8 L45 24 L27.2 27.2 L24 45 L20.8 27.2 L3 24 L20.8 20.8 Z" stroke-linejoin="round"/>
-              <circle cx="24" cy="24" r="3.1"/>
-              <path d="M36.7 11.3 L30.4 17.6 M11.3 36.7 L17.6 30.4 M36.7 36.7 L30.4 30.4 M11.3 11.3 L17.6 17.6" stroke-linecap="round" opacity=".55"/>
-            </svg>
-            <span class="pg-faixa-rumo">Rumo<br>à aprovação</span>
-          </span>
-        </div>
+    <div class="qst-cab">
+      <h1 class="cr-tit">Questões</h1>
+      <div class="qst-abas" role="tablist" aria-label="Formas de praticar">
+        <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="exercicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg><span class="qst-nome">Treinar</span><span class="qst-sub" id="qstSubEx"></span></button>
+        <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="revisoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="qst-nome">Revisões</span><span class="qst-sub" id="qstSubRev"></span></button>
+        <button type="button" class="qst-aba" role="tab" data-action="navTo" data-page="simulado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/></svg><span class="qst-nome">Simulados</span><span class="qst-sub" id="qstSubSim"></span></button>
       </div>
-      <div id="exercicioConteudo"></div>
     </div>
-    <div class="page" id="page-revisoes">
-      <div class="page-title">🔄 Revisões</div>
-      <div id="revBanner" style="margin-bottom:1.15rem"></div>
-      <div id="revTabsEl"></div>
-      <div class="page-sub" style="margin-top:.5rem;margin-bottom:1.1rem">Revise fazendo exercícios dos conteúdos estudados na semana.</div>
-      <div id="exerciciosConteudo"></div>
-      <div id="revResumo" style="display:none;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.25rem"></div>
-      <div style="display:none;align-items:center;gap:.5rem;margin-bottom:.85rem;flex-wrap:wrap" id="revFiltros"></div>
-      <div id="revisoesConteudo" style="display:none"></div>
-    </div>
-    <div class="page" id="page-simulado">
-      <div class="page-title">📝 Simulados</div>
-      <div class="page-sub">A cada 3 ciclos de revisão, um mini simulado integrado.</div>
-      <div id="simuladoConteudo"></div>
-    </div>
+    <div class="page" id="page-exercicios"><div id="exercicioConteudo"></div></div>
+    <div class="page" id="page-revisoes"><div id="exerciciosConteudo"></div></div>
+    <div class="page" id="page-simulado"><div id="simuladoConteudo"></div></div>
   </div>
   <!-- FIM: QUESTOES -->
 
@@ -714,8 +682,8 @@ function fazerLogout() {
 <script src="js/engine.js?v=20261227-rumo"></script>
 <script src="conteudo/atendimentos-cpror.js?v=20260924-caso5"></script>
 
-<script src="js/ui.js?v=20261227-peso"></script>
-<script src="js/simulados-cpror.js?v=20261227-vivo"></script>
+<script src="js/ui.js?v=20261227-hoje2"></script>
+<script src="js/simulados-cpror.js?v=20261227-questoes2"></script>
 <script src="js/pomodoro.js?v=20260911"></script>
 
 <script>
