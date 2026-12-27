@@ -88,7 +88,8 @@ const ACTIONS={
   cancelarReinicio:()=>cancelarReinicio(),
   // onboarding / tour
   iniciarConfiguracao:()=>iniciarConfiguracao(),
-  endTour:()=>endTour(true),
+  endTour:()=>endTour(),
+  reverTour:()=>reverTour(),
   tourPrev:()=>tourPrev(),
   tourNext:()=>tourNext(),
   // recuperação
@@ -687,7 +688,6 @@ window.addEventListener("DOMContentLoaded",async ()=>{
     if(!onboardDone()) showWelcome();
     else openSetupModal();
   }
-  setTopbarDate();
   // Fechar modal Revisão Geral com Escape
   document.addEventListener("keydown",e=>{
     if(e.key==="Escape"){
@@ -1332,76 +1332,80 @@ function iniciarConfiguracao(){
 }
 
 const TOUR_STEPS=[
-  {id:"nav-hoje",       t:"Hoje",                   d:"Seu ponto de partida diário: a Bússola mostra exatamente a tarefa de estudo do dia."},
-  {id:"nav-cronograma", t:"Cronograma",             d:"Seu plano completo da semana, que se ajusta sozinho quando você falta ou se adianta."},
-  {id:"nav-revisoes",   t:"Revisões",               d:"As revisões espaçadas aparecem aqui no momento certo de revisar cada matéria."},
-  {id:"nav-simulado",   t:"Simulados",              d:"Registre seus simulados e acompanhe a evolução do seu desempenho."},
-  {id:"nav-exercicios", t:"Exercícios",             d:"Questões por matéria e por tópico, com comentário liberado depois que você responde."},
-  {id:"nav-materias",   t:"Conteúdo programático",  d:"Todo o conteúdo do edital organizado, com seu progresso em cada tópico."},
+  {alvo:".hj-coach", rola:true, t:"O Coach orienta o seu dia", d:"Ele acompanha o seu ritmo e diz o que fazer agora. Comece sempre lendo este recado."},
+  {alvo:".hj-item.prox, .hj-dia", rola:true, t:"Siga os passos na ordem", d:"O passo da vez tem o anel laranja e o botão verde. Terminou um, siga para o próximo."},
+  {alvo:"#nav-cronograma", menu:true, t:"Veja a semana inteira", d:"O cronograma mostra o que vem até a prova. Se você faltar ou se adiantar, ele se ajusta sozinho."},
+  {alvo:"#nav-questoes", menu:true, t:"Pratique o que estudou", d:"Treinos, revisões e simulados, com comentário em cada resposta. Um número aqui avisa que há revisão liberada."},
+  {alvo:"#nav-materias", menu:true, t:"Consulte qualquer aula", d:"Todas as matérias do edital ficam aqui, com o seu progresso em cada tópico."},
+  {alvo:"#pomoPill", t:"Estude com tempo marcado", d:"O Modo Foco conta o tempo de estudo e avisa a hora da pausa."},
+  {alvo:".nav-mais-btn", menu:true, t:"Mude quando precisar", d:"Aqui você ajusta a data da prova e as horas de estudo, instala o app e revê este tour."}
 ];
-let _tourI=0, _tourMobile=false;
+let _tourI=0, _tour=[], _tourVolta=null;
+const _tourEl=s=>[...document.querySelectorAll(s.alvo)].find(e=>e.getClientRects().length)||null;
+/* So entram passos cujo alvo existe. Em 27/12/2026 tres apontavam para itens
+   que tinham saido do menu: o tour anunciava seis passos e mostrava tres. */
 function startTour(){
   if(document.getElementById("welcomeOverlay").classList.contains("open")) return;
   if(document.getElementById("setupModal").classList.contains("open")) return;
-  _tourMobile = window.innerWidth<=768;
-  if(_tourMobile){ document.getElementById("sidebar").classList.add("open"); }
-  document.getElementById("tourDots").innerHTML=TOUR_STEPS.map(()=>`<span class="tour-dot"></span>`).join("");
-  document.getElementById("tourRing").style.display="block";
-  document.getElementById("tourCard").style.display="block";
-  window.addEventListener("resize", _tourReposition);
+  if(STATE.pagina!=="hoje") navTo("hoje");
+  _tour=TOUR_STEPS.filter(_tourEl); if(!_tour.length) return;
+  _tourVolta=document.activeElement;
+  document.body.classList.add("tour-on");
+  ["tourFundo","tourRing","tourCard"].forEach(id=>document.getElementById(id).style.display="block");
+  window.addEventListener("resize",_tourPosicionar); document.addEventListener("keydown",_tourTecla);
   showTourStep(0);
 }
 function showTourStep(i){
   _tourI=i;
-  const step=TOUR_STEPS[i];
-  const el=document.getElementById(step.id);
-  if(!el){ tourNext(); return; }
-  try{ el.scrollIntoView({block:"nearest"}); }catch(e){}
-  const r=el.getBoundingClientRect();
-  const pad=6;
-  const ring=document.getElementById("tourRing");
-  ring.style.top=(r.top-pad)+"px";
-  ring.style.left=(r.left-pad)+"px";
-  ring.style.width=(r.width+pad*2)+"px";
-  ring.style.height=(r.height+pad*2)+"px";
-  document.getElementById("tourStepLabel").textContent=`Passo ${i+1} de ${TOUR_STEPS.length}`;
-  document.getElementById("tourTitle").textContent=step.t;
-  document.getElementById("tourText").textContent=step.d;
-  document.getElementById("tourPrevBtn").style.visibility = i===0?"hidden":"visible";
-  document.getElementById("tourNextBtn").textContent = i===TOUR_STEPS.length-1?"Concluir ✓":"Próximo";
-  document.querySelectorAll("#tourDots .tour-dot").forEach((d,idx)=>d.classList.toggle("on",idx===i));
-  // posiciona o card: à direita do item se couber, senão abaixo
-  const card=document.getElementById("tourCard");
-  const arrow=document.getElementById("tourArrow");
-  const cw=card.offsetWidth, ch=card.offsetHeight, gap=16;
+  const s=_tour[i], ultimo=i===_tour.length-1, celular=window.innerWidth<=768;
+  if(celular){ ["sidebar","sidebarOverlay"].forEach(id=>document.getElementById(id).classList.toggle("open",!!s.menu)); }
+  document.getElementById("tourTitle").textContent=s.t;
+  document.getElementById("tourText").textContent=s.d;
+  document.getElementById("tourSegs").innerHTML=_tour.map((_,n)=>`<i class="${n<=i?"on":""}"></i>`).join("");
+  document.getElementById("tourStepLabel").textContent=`${i+1} de ${_tour.length}`;
+  document.getElementById("tourPrevBtn").style.display=i?"":"none";
+  document.getElementById("tourSairBtn").style.display=ultimo?"none":"";
+  const prox=document.getElementById("tourNextBtn"); prox.textContent=ultimo?"Começar":"Próximo";
+  /* Alvo da pagina sobe para logo abaixo da barra, para sobrar lugar ao cartao. */
+  const el=_tourEl(s); if(s.rola&&el) window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-(i?84:200)),behavior:"instant"});
+  _tourPosicionar(); prox.focus({preventScroll:true});
+}
+/* O cartao fica ao lado do alvo; sem espaco, embaixo; sem espaco, em cima. */
+function _tourPosicionar(){
+  const el=_tourEl(_tour[_tourI]||{alvo:"body"}); if(!el) return;
+  const r=el.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight, p=6, v=14;
+  const topo=Math.max(4,r.top-p), esq=Math.max(4,r.left-p), dir=Math.min(W-4,r.right+p); let base=Math.min(H-4,r.bottom+p);
+  const c=document.getElementById("tourCard"), w=c.offsetWidth, h=c.offsetHeight, cabe=(x,min,max)=>Math.min(Math.max(min,x),max);
   let left, top;
-  if(r.right+gap+cw < window.innerWidth-8){
-    left=r.right+gap;
-    top=Math.min(Math.max(8, r.top + r.height/2 - ch/2), window.innerHeight-ch-8);
-    arrow.style.display="block";
-    arrow.style.left="-7px";
-    arrow.style.top=Math.min(Math.max(12, (r.top+r.height/2)-top-7), ch-22)+"px";
-  } else {
-    top=Math.min(r.bottom+gap, window.innerHeight-ch-8);
-    left=Math.min(Math.max(8, r.left), window.innerWidth-cw-8);
-    arrow.style.display="block";
-    arrow.style.top="-7px";
-    arrow.style.left=Math.min(Math.max(12, (r.left+r.width/2)-left-7), cw-22)+"px";
+  if(dir+v+w<=W-12){ left=dir+v; top=cabe(topo,12,H-h-12); }
+  else {
+    left=cabe(r.left,12,W-w-12);
+    if(base+v+h<=H-12) top=base+v;
+    else if(topo-v-h>=12) top=topo-v-h;
+    else { top=H-h-12; base=Math.max(topo+60,top-v); }   // alvo mais alto que a tela: o destaque encurta
   }
-  card.style.left=left+"px";
-  card.style.top=top+"px";
+  Object.assign(document.getElementById("tourRing").style,{top:topo+"px",left:esq+"px",width:(dir-esq)+"px",height:(base-topo)+"px"});
+  c.style.left=left+"px"; c.style.top=top+"px";
 }
-function tourNext(){ if(_tourI>=TOUR_STEPS.length-1){ endTour(false); } else { showTourStep(_tourI+1); } }
+function _tourTecla(e){
+  if(e.key==="Escape"){ e.preventDefault(); endTour(); return; }
+  if(e.key==="ArrowRight") tourNext();
+  else if(e.key==="ArrowLeft") tourPrev();
+  else if(e.key==="Tab"){
+    const b=[...document.querySelectorAll("#tourCard button")].filter(x=>x.offsetParent), n=b.indexOf(document.activeElement);
+    e.preventDefault(); b[(n+(e.shiftKey?-1:1)+b.length)%b.length].focus();
+  }
+}
+function tourNext(){ if(_tourI>=_tour.length-1) endTour(); else showTourStep(_tourI+1); }
 function tourPrev(){ if(_tourI>0) showTourStep(_tourI-1); }
-function _tourReposition(){ showTourStep(_tourI); }
-function endTour(skipped){
-  document.getElementById("tourRing").style.display="none";
-  document.getElementById("tourCard").style.display="none";
-  window.removeEventListener("resize", _tourReposition);
-  if(_tourMobile){ document.getElementById("sidebar").classList.remove("open"); }
+function endTour(){
+  ["tourFundo","tourRing","tourCard"].forEach(id=>document.getElementById(id).style.display="none");
+  window.removeEventListener("resize",_tourPosicionar); document.removeEventListener("keydown",_tourTecla);
+  document.body.classList.remove("tour-on"); closeSidebarMobile(); window.scrollTo({top:0,behavior:"instant"});
+  if(_tourVolta&&_tourVolta.focus) _tourVolta.focus({preventScroll:true});
   markOnboardDone();
-  if(!skipped) showToast("🧭 Tudo pronto! Bons estudos.");
 }
+function reverTour(){ document.querySelector(".nav-mais").open=false; closeSidebarMobile(); startTour(); }
 
 /* ── ANÁLISE DO EDITAL (PDF servido como arquivo) ──
    A análise é escolhida em 3 níveis: primeiro por CHAVE de edital (override,
@@ -1702,14 +1706,16 @@ function alvoNavegacao(pg){
   const modo=!!({exercicios:1,revisoes:1,simulado:1})[pg];
   return { painel:"page-"+pg,
            pagina: modo?"page-questoes":"page-"+pg,
-           nav:    "nav-"+(modo?"questoes":pg),
+           nav:    "nav-"+(modo?"questoes":({conteudo:"materias",edital:"materias",coach:"hoje"})[pg]||pg),
            aba:    modo?pg:null };
 }
 function navTo(pg){
+  /* Tela nova comeca do alto. Antes herdava a rolagem da anterior. */
+  if(STATE.pagina!==pg) window.scrollTo({top:0,behavior:"instant"});
   STATE.pagina=pg; save();
   const alvo=alvoNavegacao(pg);
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n=>{ n.classList.remove("active"); n.removeAttribute("aria-current"); });
   /* Em Questoes sao duas camadas: a pagina que contem as abas e o painel do
      modo. Fora dela as duas apontam para o mesmo elemento. */
   const pageEl=document.getElementById(alvo.pagina);
@@ -1717,7 +1723,8 @@ function navTo(pg){
   const navEl=document.getElementById(alvo.nav);
   if(pageEl)   pageEl.classList.add("active");
   if(painelEl) painelEl.classList.add("active");
-  if(navEl)    navEl.classList.add("active");
+  if(navEl){   navEl.classList.add("active"); navEl.setAttribute("aria-current","page"); }
+  const conta=document.querySelector(".nav-mais"); if(conta) conta.open=false;
   document.querySelectorAll(".qst-aba").forEach(b=>{
     const on=b.dataset.page===alvo.aba;
     b.classList.toggle("on",on);
@@ -1770,36 +1777,11 @@ function updateNavBadges(){
   const hojeFeito=!(tipoHoje in feitoHoje)||feitoHoje[tipoHoje];
   const hojeBadgeEl=document.getElementById("hojeBadge");
   if(hojeBadgeEl) hojeBadgeEl.style.display=hojeFeito?"none":"inline-block";
-  // coachNavBadge — leitura diária da Palavra do Coach
-  const coachPendente=!!STATE.inicio&&STATE.coachLidoEm!==hojeKey;
-  const coachNavEl=document.getElementById("coachNavBadge");
-  if(coachNavEl) coachNavEl.style.display=coachPendente?"inline-block":"none";
   // revBadge — só conta blocos com tópicos disponíveis
   const _bl=buildBlocosRevisao();
   const _revDisp=_bl.filter(b=>b.estado==="disponivel"&&b.total>0).length;
   const revBadgeEl=document.getElementById("revBadge");
   if(revBadgeEl){ revBadgeEl.textContent=_revDisp; revBadgeEl.style.display=_revDisp>0?"inline-block":"none"; }
-  // simulado pendente: percorre do inicio até hoje, minis e revisão geral
-  /* Vai até a prova, não até hoje: simulado liberado antes da data por
-     conteúdo concluído também é pendência, e era justamente esse que não
-     avisava. Data futura só conta quando o simulado já abriu e tem tópico
-     estudado, senão o menu ficaria com aviso permanente. */
-  let simPendente=false;
-  if(STATE.inicio){
-    simPendente=minisDoPlano().some(m=>{
-      if((STATE.dias[m.key]||{}).simuladoFeito) return false;
-      if(m.key<=hojeKey) return true;
-      const bl=miniBloco(m.key); return !!bl&&!bl.isFutura&&(bl.topicos||[]).length>0;
-    });
-    const rgk=_diaRG();
-    if(!simPendente&&rgk&&!(STATE.dias[rgk]||{}).revisaoGeralFeita){
-      const rb=rgBloco(rgk);
-      simPendente=rgk<=hojeKey||(!!rb&&!rb.isFutura&&(rb.topicos||[]).length>0);
-    }
-  }
-  // notifDot
-  const notifDotEl=document.getElementById("notifDot");
-  if(notifDotEl) notifDotEl.style.display=(_revDisp>0||simPendente||!hojeFeito||coachPendente)?"block":"none";
 }
 
 /* O plano vira o dia aqui. O app pode ficar aberto de um dia para o outro, no
@@ -1821,20 +1803,15 @@ function renderTudo(){
   virarDia();
   const ed=EDITAIS[STATE.prefeitura];
   const partes=STATE.concurso.split("—");
-  document.getElementById("tbNome").textContent=partes[0]?.trim()||"Bússola";
-  document.getElementById("tbCargo").textContent=partes[1]?.trim()||"Configure";
-  // Avatar iniciais
-  const iniciais=STATE.nome.split(" ").map(w=>w[0]||"").slice(0,2).join("").toUpperCase()||"🧭";
-  document.getElementById("topbarAvatar").textContent=iniciais;
-  // Dias para prova
-  const dias=calcDiasRestantes();
-  document.getElementById("diasCount").textContent=dias!==null?dias:"—";
-  const provaDate=STATE.prova?parseDate(STATE.prova):null;
-  document.getElementById("diasSub").textContent=STATE.prova&&STATE.prova<fmt(new Date())?`A prova foi em ${_dm(STATE.prova)}`:dias===0?"Hoje é o dia! 🎯":STATE.provaAuto&&provaDate?`Data prevista: ${_dm(STATE.prova)}`:provaDate?`${nomeDiaSemana(provaDate)} · ${provaDate.toLocaleDateString("pt-BR")}`:"Configure o concurso";
-  // Streak
-  const streak=calcStreak();
-  document.getElementById("streakCount").textContent=streak;
-  const elDias=document.querySelector(".streak-label"); if(elDias) elDias.textContent=streak===1?"dia de estudo":"dias consecutivos";
+  /* "C-Pro R - Certificacao Profissional..." cabe no computador; no celular fica so a sigla. */
+  const [sigla,...resto]=(partes[0]||"").trim().split(" - "), vencida=STATE.prova&&STATE.prova<fmt(new Date());
+  document.getElementById("tbNome").innerHTML=sigla?`${esc(sigla)}${resto.length?`<span class="tb-longo"> ${esc(resto.join(" - "))}</span>`:""}`:"Bússola de Estudos";
+  document.getElementById("tbCargo").textContent=!STATE.inicio?"Configure sua certificação":!STATE.prova?"Escolha a data da prova"
+    :`${vencida?"A prova foi em":STATE.provaAuto?"Data prevista:":"Prova em"} ${window.innerWidth<=768?_dm(STATE.prova):parseDate(STATE.prova).toLocaleDateString("pt-BR")}`;
+  /* Conta, no pe do menu */
+  const nomes=(STATE.nome||"").trim().split(/\s+/).filter(Boolean);
+  document.getElementById("topbarAvatar").textContent=(nomes.length>1?nomes[0][0]+nomes[nomes.length-1][0]:(nomes[0]||"B")[0]).toUpperCase();
+  document.getElementById("contaNome").textContent=nomes.length?nomes[0]+(nomes.length>1?" "+nomes[nomes.length-1]:""):"Minha conta";
   // Saudação
   const hr=new Date().getHours();
   const saud=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite";
@@ -4843,8 +4820,6 @@ function semanaStart(){
 /* getTopicosFracos movida para js/engine.js (correção do limite de dias) */
 
 function nomeDiaSemana(d){ return["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]; }
-function setTopbarDate(){ const d=new Date(); document.getElementById("topbarDate").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"}); }
-setInterval(setTopbarDate,60000);
 /* Descarta sessão transitória de exercícios ao trocar a identidade. */
 function resetAccountUI(){
   _provaAberta=false;

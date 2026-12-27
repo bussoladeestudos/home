@@ -84,7 +84,7 @@ function _pomoRender(){
   // Pílula âmbar na topbar — cor exclusiva do Modo Foco
   const pill=_pomoPillEl();
   pill.className="pomo-pill"+(running?(foco?" run-foco":" run-pausa"):"");
-  pill.innerHTML=`<span class="pomo-pill-ic">⏱</span><span class="pomo-pill-lbl">${running?(foco?"Foco":"Pausa"):(foco?"Modo Foco":"Pausa")}</span><span id="pomoPillTime" class="pomo-pill-time">${t}</span>`;
+  pill.innerHTML=`<svg class="pomo-pill-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.6v3.8l2.4 1.6"/><path d="M9.4 2.4h5.2"/></svg><span class="pomo-pill-lbl">${running?(foco?"Foco":"Pausa"):(foco?"Modo Foco":"Pausa")}</span><span id="pomoPillTime" class="pomo-pill-time">${t}</span>`;
   // Painel flutuante (abre logo abaixo da topbar)
   const el=_pomoWidgetEl();
   if(!_pomoOpen){
@@ -175,7 +175,6 @@ function pomodoroAvaliarTopico(){
 if(typeof ACTIONS!=="undefined"){
   Object.assign(ACTIONS,{
     pomodoroWidget:()=>{ _pomoOpen=!_pomoOpen; _pomoRender(); },
-    pomodoroAbrir:()=>{ _pomoOpen=true; _pomoRender(); if(typeof closeSidebarMobile==="function") closeSidebarMobile(); },
     pomodoroSetFoco:d=>{ STATE.pomoFoco=+d.min; save(); if(!_pomoTimer&&_pomoPhase==="foco") _pomoRestante=_focoDur(); _pomoRender(); },
     pomodoroSetPausa:d=>{ STATE.pomoPausa=+d.min; save(); if(!_pomoTimer&&_pomoPhase==="pausa") _pomoRestante=_pausaDur(); _pomoRender(); },
     pomodoroStart:()=>pomodoroStart(),

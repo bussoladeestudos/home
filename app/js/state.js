@@ -244,7 +244,9 @@ function _syncStatus(st,title){
     tr.insertBefore(el,tr.firstChild);
   }
   el.className="sync-dot "+st;
-  el.textContent=st==="ok"?"☁️":st==="sync"?"⟳":"⚠";
+  const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.2a4.2 4.2 0 0 1-.6 8.3z"/>${d}</svg>`;
+  el.innerHTML=st==="err"?ico('<path d="M12 11v3"/><path d="M12 16.4v.1"/>')+"<span>Não salvou</span>":ico(st==="ok"?'<path d="m9.4 14 1.9 1.9 3.6-3.7"/>':"");
+  el.setAttribute("role","status"); el.setAttribute("aria-label",st==="ok"?"Progresso salvo":st==="sync"?"Salvando":"Não salvou na nuvem");
   el.title=title||(st==="ok"?"Progresso sincronizado na nuvem"
     :st==="sync"?"Sincronizando…"
     :"Não foi possível salvar na nuvem. Seus dados estão guardados neste aparelho. Clique para ver o motivo.");
