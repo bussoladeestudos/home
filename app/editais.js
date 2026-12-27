@@ -5,11 +5,11 @@
    ════════════════════════════════════════════ */
 window.EDITAIS_DATA = {
   "cpaAnbima": {
-    "nome": "CPA — Certificado Profissional Anbima",
+    "nome": "CPA - Certificado Profissional Anbima",
     "estado": "BR",
     "_info": "Certificação CPA concedida pela Anbima, requisito de entrada no mercado financeiro. Programa detalhado versão 1.2, vigência a partir de 01/01/2026, com 4 módulos. Sem data de prova fixa — defina a data do seu exame ao configurar.",
     "cargos": [
-      "CPA Anbima — Certificado Profissional"
+      "CPA Anbima - Certificado Profissional"
     ],
     "materias": [
       {
@@ -151,13 +151,13 @@ window.EDITAIS_DATA = {
     "id": "cpaAnbima"
   },
   "pldftLgpdAssban": {
-    "nome": "PLDFT + LGPD — Microcertificação ASSBAN",
+    "nome": "PLDFT + LGPD - Microcertificação ASSBAN",
     "estado": "BR",
     "_info": "Microcertificação ASSBAN de PLDFT + LGPD. Plano editorial com 36 tópicos em cinco matérias. Prioridade de estudo igual entre matérias; os percentuais não são pesos oficiais de prova. Escopo LGPD sujeito à confirmação do programa combinado. Vinte e seis aulas disponíveis: quatro primeiras matérias completas; LGPD e análise estratégica em preparação. Defina a data do seu exame ao configurar.",
     "tipo": "microcertificacao",
     "pesoTipo": "planejamento",
     "cargos": [
-      "Mercado Financeiro — PLDFT + LGPD (ASSBAN)"
+      "Mercado Financeiro - PLDFT + LGPD (ASSBAN)"
     ],
     "materias": [
       {
