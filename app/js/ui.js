@@ -58,7 +58,6 @@ const ACTIONS={
   navegarSemana:d=>navegarSemana(+d.dir),
   navegarMes:d=>navegarMes(+d.dir),
   toggleSidebar:()=>toggleSidebar(),
-  togglePainel:()=>togglePainel(),
   toggleDashView:()=>toggleDashView(),
   toggleRail:()=>toggleRail(),
   irEtapa:d=>irEtapaSetup(+d.etapa),
@@ -76,21 +75,14 @@ const ACTIONS={
   toggleConcursoDropdown:()=>toggleConcursoDropdown(),
   selecionarEdital:d=>selecionarEdital(d.key),
   toggleDow:d=>toggleDow(+d.i),
-  usarPrazoSugerido:()=>usarPrazoSugerido(),
   avisoConfianca:d=>avisoConfianca(d.mat,d.top),
   confirmarTrocaCurso:()=>confirmarTrocaCurso(),
   cancelarTrocaCurso:()=>cancelarTrocaCurso(),
   treinarErradas:d=>treinarErradas(d.mat,d.top),
-  inicioHoje:()=>inicioHoje(),
-  usarHorasSugeridas:d=>usarHorasSugeridas(d.h),
-  zerarDiasDescanso:()=>zerarDiasDescanso(),
   exSetPeriodo:d=>exSetPeriodo(d.p),
   limparFilaRecuperacao:()=>limparFilaRecuperacao(),
   iniciarBussola:()=>iniciarBússola(),
   marcarTreinoFeito:d=>marcarTreinoFeito(d.key),
-  ajustarCronograma:()=>ajustarCronograma(),
-  confirmarCronogramaParcial:()=>confirmarCronogramaParcial(),
-  reprocessarFaltantes:()=>reprocessarFaltantes(),
   confirmarReinicio:()=>confirmarReinicio(),
   reiniciarCompleto:()=>reiniciarCompleto(),
   cancelarReinicio:()=>cancelarReinicio(),
@@ -100,8 +92,11 @@ const ACTIONS={
   tourPrev:()=>tourPrev(),
   tourNext:()=>tourNext(),
   // recuperação
-  selectRecovery:d=>selectRecovery(d.opt),
-  applyRecovery:()=>applyRecovery(),
+  escolherHoras:d=>escolherHoras(+d.h),
+  setupSaida:d=>setupSaida(d.tipo),
+  planoSaida:d=>planoSaida(d.tipo),
+  cicloResultado:d=>cicloResultado(d.r),
+  abrirConfiguracao:()=>openSetupModal(),
   // dia a dia / cronograma
   toggleDia:d=>toggleDia(d.key),
   toggleCheck:d=>toggleCheck(d.key,d.campo),
@@ -113,14 +108,12 @@ const ACTIONS={
   toggleSabMais:d=>toggleSabMais(d.key),
   popupSegundaAgenda:()=>popupSegundaAgenda(),
   fecharPopupSegunda:()=>fecharPopupSegunda(),
-  fecharBannerMetodo:()=>fecharBannerMetodo(),
+  irParaDia:d=>scrollAteCard(d.key),
   instalarPwa:()=>instalarPwa(),
   adiarPwa:()=>adiarPwa(),
   menuInstalarApp:()=>menuInstalarApp(),
   toggleMapaTudo:()=>toggleMapaTudo(),
-  toggleMedalhas:()=>toggleMedalhas(),
   verMedalha:d=>verMedalha(d.id),
-  verPatente:()=>verPatente(),
   fecharMedalhaPopup:()=>fecharMedalhaPopup(),
   navegarMesHabito:d=>navegarMesHabito(+d.dir),
   limparDia:(d,el,e)=>{e.stopPropagation();limparDia(d.key);},
@@ -154,6 +147,8 @@ const ACTIONS={
   contSetStar:d=>contSetStar(+d.n),
   contPraticar:()=>contPraticar(),
   contProximo:()=>contProximo(),
+  contIr:d=>contIr(d.alvo),
+  hojePraticar:()=>hojePraticar(),
   limparBuscaConteudo:()=>limparBuscaConteudo(),
   toggleMateria:d=>toggleMateria(d.i),
   toggleTodasMaterias:()=>toggleTodasMaterias(),
@@ -207,8 +202,7 @@ document.addEventListener("change",e=>{
     renderHoje&&renderHoje();
   }
   else if(e.target.dataset.change==="exMateria"){ window._bussolaUserActed=true; exSetMateria(e.target.value); }
-  else if(e.target.dataset.change==="recalcularPlano"){ recalcularPlano(); }
-  else if(e.target.dataset.change==="provaManual"){ provaManual(); }
+  else if(e.target.dataset.change==="provaManual"){ renderPlanoSetup(); }
   else if(e.target.dataset.change==="agendaHora"){
     window._bussolaUserActed=true;
     STATE.agendaHora=e.target.value||"19:00";
@@ -468,6 +462,12 @@ function calcMateriasStats(){
 }
 
 /* ── CÁLCULOS DINÂMICOS ── */
+/* Dia que entra na conta de aderência. No plano vivo vale o que o dia era
+   quando foi vivido, para mudar a rotina hoje não criar falta no passado. */
+function _diaCobrado(d,dow){
+  const k=fmt(d);
+  return (_vivo()?_diaPrevisto(k)&&k!==STATE.prova:isDiaEstudo(dow))&&!retornoTecnicoSemPendencia(k);
+}
 function calcProgresso(){
   if(!STATE.inicio||!STATE.prova) return 0;
   const ini=parseDate(STATE.inicio); ini.setHours(0,0,0,0);
@@ -487,7 +487,7 @@ function calcProgresso(){
   let total=0;
   for(let d=new Date(ini);d<=fimRef;d.setDate(d.getDate()+1)){
     const dow=d.getDay();
-    if(isDiaEstudo(dow)&&!retornoTecnicoSemPendencia(fmt(d))) total++;
+    if(_diaCobrado(d,dow)) total++;
   }
 
   const base=Math.max(total, done, 1);
@@ -508,13 +508,13 @@ function calcProgressoDetalhado(){
   let total=0;
   for(let d=new Date(ini);d<=fimRef;d.setDate(d.getDate()+1)){
     const dow=d.getDay();
-    if(isDiaEstudo(dow)&&!retornoTecnicoSemPendencia(fmt(d))) total++;
+    if(_diaCobrado(d,dow)) total++;
   }
   // total previsto até a prova
   let totalProva=0;
   for(let d=new Date(ini);d<=pro;d.setDate(d.getDate()+1)){
     const dow=d.getDay();
-    if(isDiaEstudo(dow)&&!retornoTecnicoSemPendencia(fmt(d))) totalProva++;
+    if(_diaCobrado(d,dow)) totalProva++;
   }
   const base=Math.max(total,done,1);
   return {pct:Math.min(100,Math.round((done/base)*100)), done, total:Math.max(total,done), totalProva};
@@ -530,8 +530,11 @@ function calcCobertura(){
   if(totalTopicos===0) return {pct:0, cobertos:0, total:0};
   const cobertos=new Set();
   Object.entries(STATE.dias).forEach(([k,v])=>{
-    if(!v.percepcao) return;
-    getTopicosDiaBase(k).forEach(td=>{ if(td&&td.mat&&td.top) cobertos.add(td.mat+'|'+td.top); });
+    /* Conta por tópico. Esperar o dia inteiro fechar escondia o que o aluno já
+       tinha concluído hoje. */
+    const porTopico=v.percepcoes&&Object.keys(v.percepcoes).length>0;
+    if(!v.percepcao&&!porTopico) return;
+    getTopicosDiaBase(k).forEach((td,i)=>{ if(td&&td.mat&&td.top&&(!porTopico||v.percepcoes[i])) cobertos.add(td.mat+'|'+td.top); });
   });
   const pct=Math.min(100,Math.round((cobertos.size/totalTopicos)*100));
   return {pct, cobertos:cobertos.size, total:totalTopicos};
@@ -545,39 +548,27 @@ function calcConfiancaMedia(){
   return Math.round(l.reduce((a,e)=>a+e.valor,0)/l.length);
 }
 
-function calcHorasEstudadas(){
-  // cada dia com lido=true conta horasDia, exercicios=true conta +0.5 extra
-  return Object.values(STATE.dias).reduce((acc,d)=>{
-    if(d.lido) acc+=STATE.horasDia;
-    if(d.exercicios&&!d.lido) acc+=STATE.horasDia;
-    return acc;
-  },0);
-}
 
 function calcDiasConcluidos(){
   return Object.values(STATE.dias).filter(d=>d.percepcao).length;
 }
 
-function calcStreak(){
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
-  let streak=0;
-  for(let i=0;i<365;i++){
-    const d=new Date(hoje); d.setDate(d.getDate()-i);
-    const dow=d.getDay();
-    const k=fmt(d);
-    /* Dia livre não cobra nada, mas se o aluno estudou nele vira bônus. */
-    if(isDiaLivre(dow)){ if(STATE.dias[k]?.bonusLivre||STATE.dias[k]?.percepcao) streak++; continue; }
-    if(STATE.dias[k]?.percepcao) streak++;
-    else if(i>0) break; // só quebra depois do primeiro dia
-  }
-  return streak;
-}
-
-
+/* Um contador só. Este olhava apenas a nota do dia, então Retorno Técnico,
+   exercícios e simulado zeravam a sequência na tela Hoje e na lateral, enquanto
+   o Dashboard, que usa o motor, seguia contando. */
+function calcStreak(){ return calcStreaks().atual; }
 
 function calcRitmo(){
   const prog=calcProgresso();
   if(!STATE.inicio||!STATE.prova) return{label:"⏳ Configure a certificação",emoji:"⏳",curto:"Configure a certificação"};
+  /* No plano vivo o ritmo é uma pergunta só: no passo da rotina atual, o
+     conteúdo termina antes da prova? Dia perdido já foi absorvido. */
+  if(_vivo()){
+    const v=resumoDoPlano();
+    if(v.faltam) return{label:"🔴 Prazo curto",emoji:"🔴",curto:"Prazo curto para o edital"};
+    if(v.auto||v.antes==null||v.antes>=14) return{label:"🟢 Ritmo Confortável",emoji:"🟢",curto:"No ritmo para aprovação"};
+    return{label:"🟡 Ritmo Moderado",emoji:"🟡",curto:"Ritmo moderado"};
+  }
   const hoje=new Date(); hoje.setHours(0,0,0,0);
   const ini=parseDate(STATE.inicio); ini.setHours(0,0,0,0);
   const pro=parseDate(STATE.prova);  pro.setHours(0,0,0,0);
@@ -598,6 +589,7 @@ function calcDiasRestantes(){
 
 function calcProjecao(){
   // Quantos dias antes da prova o aluno terminará se mantiver o ritmo
+  if(_vivo()){ const v=resumoDoPlano(); return v.faltam?-v.faltam:v.antes; }
   const prog=calcProgresso();
   if(!prog||!STATE.inicio||!STATE.prova) return null;
   const hoje=new Date(); hoje.setHours(0,0,0,0);
@@ -626,41 +618,30 @@ function renderRetaFinal(){
   const el=document.getElementById("retaFinalBanner");
   if(!el) return;
   const rf=isRetaFinal();
-  if(!rf.active){el.style.display="none";return;}
+  /* calcDiasRestantes para em zero: sem isto, a semana seguinte dizia "A prova e hoje". */
+  if(!rf.active||_dashSemRegistro()||STATE.prova<fmt(new Date())){ el.style.display="none"; return; }
   el.style.display="block";
-  const stats=calcMateriasStats();
-  const fracas=stats.filter(m=>m.prog>0&&m.dominio<70).sort((a,b)=>a.dominio-b.dominio).slice(0,3);
-  const dias=rf.diasRestantes;
-  const cob=rf.cobertura;
-  const urgencia=dias<=7?"🔴 Urgente:":dias<=14?"🟡 Atenção:":"🟢";
-  let reforcoHtml=fracas.length
-    ?fracas.map(m=>`<div class="rf-col-item"><strong>${m.nome}</strong> · domínio ${m.dominio}% (conf ${m.conf}% em ${m.avaliados}/${m.totalTop})</div>`).join("")
-    :`<div class="rf-col-empty">Cobertura sólida! Foque em simulados.</div>`;
-  let simHtml=`<div class="rf-col-item">Faça ${Math.max(1,Math.min(dias,5))} simulados cronometrados</div>`;
-  if(dias>=3) simHtml+=`<div class="rf-col-item">Corrija cada erro imediatamente</div>`;
-  if(dias>=7) simHtml+=`<div class="rf-col-item">Simule o ambiente real da prova</div>`;
-  let descHtml=`<div class="rf-col-item">Dia anterior à prova: descanso total</div>`;
-  if(dias>3) descHtml+=`<div class="rf-col-item">Durma bem nos 3 dias antes da prova</div>`;
-  const sub=cob>=90
-    ?`Você cobriu ${cob}% do edital. Hora de consolidar, simular e afiar os pontos fracos.`
-    :`Com ${dias} dias restantes e ${cob}% do edital coberto — priorize revisões e simulados.`;
-  el.innerHTML=`
-    <div class="rf-header">
-      <span class="rf-badge">🏁 Reta Final</span>
-      <div class="rf-dias-pill">
-        <div class="rf-dias-num">${dias}</div>
-        <div class="rf-dias-label">dias para<br>a prova</div>
-      </div>
-    </div>
-    <div class="rf-sub">${urgencia} ${sub}</div>
-    <div class="rf-cols">
-      <div class="rf-col"><div class="rf-col-title">🎯 Reforçar</div>${reforcoHtml}</div>
-      <div class="rf-col"><div class="rf-col-title">📝 Simular</div>${simHtml}</div>
-      <div class="rf-col"><div class="rf-col-title">😴 Descansar</div>${descHtml}</div>
-    </div>`;
-  // Update coach badge when reta final active
-  const badge=document.getElementById("coachBadge");
-  if(badge) badge.textContent="🏁 Análise — Reta Final";
+  /* Na vespera e no dia, "faca um simulado" ao lado de "nao estude" se
+     contradiz. Sobra uma orientacao so. */
+  if(rf.diasRestantes<=1){
+    el.innerHTML=`<section class="ds-card ds-reta"><div class="ds-head"><h2>${rf.diasRestantes?"A prova é amanhã":"A prova é hoje"}</h2></div>
+      <p class="ds-nota" style="margin-bottom:0">${rf.diasRestantes?"Não estude hoje. Separe o documento, confira o horário e o local, e durma cedo.":"Leve o documento e chegue com antecedência. Boa prova."}</p></section>`;
+    return;
+  }
+  const fracas=calcMateriasStats().filter(m=>m.prog>0&&m.dominio<70).sort((a,b)=>a.dominio-b.dominio).slice(0,3);
+  const dias=rf.diasRestantes, lista=xs=>`<ul>${xs.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  const nSim=Math.min(dias-1,5), simular=[`Faça ${nSim} ${nSim===1?"simulado":"simulados"} com o tempo da prova`];
+  simular.push("Corrija cada erro na hora");
+  const descansar=["Na véspera, não estude"];
+  if(dias>3) descansar.push("Durma bem nas 3 noites antes da prova");
+  el.innerHTML=`<section class="ds-card ds-reta">
+    <div class="ds-head"><h2>Reta final</h2></div>
+    <p class="ds-nota">${rf.cobertura>=90?`Você já estudou ${rf.cobertura}% do edital. Agora é revisar e simular.`:"Priorize revisões e simulados daqui até a prova."}</p>
+    <div class="ds-reta-cols">
+      <div><h3>Reforçar</h3>${fracas.length?lista(fracas.map(m=>`${esc(m.nome)}, ${m.dominio}% de domínio`)):lista(["Nenhuma matéria estudada está fraca"])}</div>
+      <div><h3>Simular</h3>${lista(simular)}</div>
+      <div><h3>Descansar</h3>${lista(descansar)}</div>
+    </div></section>`;
 }
 
 /* ── INIT ── */
@@ -672,14 +653,9 @@ window.addEventListener("DOMContentLoaded",async ()=>{
   }
   if(!EDITAIS[_prefSelecionada]) _prefSelecionada=Object.keys(EDITAIS)[0];
   renderPrefButtons();
-  const hoje=new Date();
-  // Campo em branco de proposito: data pre-preenchida induz o aluno a aceitar
-  // um inicio que nao e o dele. Decisao do dono em 31/08/2026.
-  document.getElementById("inputInicio").value="";
   load();
-  try{ if(!localStorage.getItem("bussola_metodo_fechado")) toggleInfo511(true); }catch(e){}
   _dowSelected=[...(STATE.diasLivres||[])];
-  renderDowGrid();
+  renderRotinaSetup();
   // Se a prefeitura salva não existe mais no EDITAIS, reseta para campinas
   if(!EDITAIS[STATE.prefeitura]) STATE.prefeitura=Object.keys(EDITAIS)[0];
   if(STATE.inicio){
@@ -699,7 +675,6 @@ window.addEventListener("DOMContentLoaded",async ()=>{
        piscava 1,2s depois. Com a abertura certa a piscada saiu junto. */
     navTo("hoje");
     selecionarPref(STATE.prefeitura, false);
-    setTimeout(checkRecovery, 800);
     // Usuário já configurado, mas que ainda não viu o tour (ex.: novidade): roda uma vez
     if(!onboardDone()) setTimeout(()=>startTour(), 1600);
   } else {
@@ -767,8 +742,7 @@ function _setupCargoOnChange(){
     _prefSelecionada=this.value;
     const ed=EDITAIS[_prefSelecionada];
     const isCert=!ed||!ed.dataProva;
-    if(ed&&ed.dataProva) document.getElementById("inputProva").value=ed.dataProva;
-    else { document.getElementById("inputProva").value=""; _provaAuto=true; }
+    document.getElementById("inputProva").value=(ed&&ed.dataProva)||"";
     atualizarModoProva(isCert);
   };
 }
@@ -781,196 +755,81 @@ function atualizarModoProva(isCert){
     provaEl.removeAttribute("readonly");
     provaEl.classList.remove("travado");
     provaEl.title="Defina a data do seu exame";
-    if(lockSpan) lockSpan.textContent="você define";
+    if(lockSpan) lockSpan.textContent="se já tiver marcado";
   } else {
     provaEl.setAttribute("readonly","");
     provaEl.classList.add("travado");
     provaEl.title="Data fixada pelo edital";
     if(lockSpan) lockSpan.textContent="fixada pelo edital";
   }
-  atualizarPrazoSetup();
+  renderPlanoSetup();
 }
 
-/* ── PRAZO ESTIMADO E DATA DA PROVA SUGERIDA ────────────────────
-   Antes o aluno tinha de adivinhar a data do exame antes de saber quanto
-   tempo o conteudo leva. Agora ele informa inicio e horas por dia, ve o
-   prazo na hora e a Bussola preenche a data. Continua podendo trocar:
-   quem ja agendou o exame digita a data e o campo para de ser sugerido. */
-let _provaAuto=true;
-
-function _fmtPrazo(dias){
-  if(dias<14) return dias+" dias";
-  if(dias<70) return Math.round(dias/7)+" semanas";
-  const m=Math.round(dias/30);
-  return m+(m===1?" mes":" meses");
+/* ── ETAPA 3: O PLANO MONTADO (27/12/2026) ───────────────────────
+   A ordem é do dono: primeiro o que vai estudar, depois os dias e o tempo, e
+   por último o plano pronto. A data de início saiu do formulário, porque
+   plano que começa no passado já nascia atrasado. A data da prova é opcional:
+   sem ela o app mostra a partir de quando dá para marcar, e a previsão anda
+   junto com o plano.
+   Nada é gravado aqui: simularPlano mede com um STATE temporário e desfaz. */
+function _provaDoFormulario(){
+  return STATE.prova&&!STATE.provaAuto&&STATE.prova>fmt(new Date())?STATE.prova:"";
 }
-function _dataBR(iso){
-  if(!iso) return "";
-  try{ return parseDate(iso).toLocaleDateString("pt-BR"); }catch(e){ return iso; }
+function _editalDoFormulario(){
+  const c=document.getElementById("inputCargo");
+  return (c&&c.value)||_prefSelecionada;
 }
-
-/* Le os CAMPOS do formulario, e nao o STATE: aqui o aluno ainda esta
-   decidindo, e nada foi salvo. Mede com um STATE temporario e desfaz. */
-function calcPrazoDoFormulario(){
-  const inicioEl=document.getElementById("inputInicio");
-  const horasEl=document.getElementById("inputHoras");
-  const cargoEl=document.getElementById("inputCargo");
-  if(!inicioEl||!horasEl) return null;
-  const inicio=inicioEl.value;
-  if(!inicio) return null;
-  if(!horasEl.value) return null;   // horas em branco: não há prazo a calcular
-  const editKey=(cargoEl&&cargoEl.value)||_prefSelecionada;
-  if(!editKey||!EDITAIS[editKey]) return null;
-  const _prev={inicio:STATE.inicio,horasDia:STATE.horasDia,
-               diasLivres:STATE.diasLivres,prefeitura:STATE.prefeitura};
-  STATE.inicio=inicio;
-  STATE.horasDia=parseFloat(horasEl.value)||3;
-  STATE.diasLivres=[..._dowSelected].sort((a,b)=>a-b);
-  STATE.prefeitura=editKey;
-  let r=null; try{ r=calcPrazoConteudo(); }catch(e){}
-  Object.assign(STATE,_prev);
-  return r;
+function _simularFormulario(prova){
+  const key=_editalDoFormulario();
+  if(!key||!EDITAIS[key]||!_horasSel||_dowSelected.length>4) return null;
+  return simularPlano({novo:!STATE.inicio||key!==STATE.prefeitura,prefeitura:key,
+    diasLivres:[..._dowSelected].sort((a,b)=>a-b),horasDia:_horasSel,prova:prova||null});
 }
-
-/* O diagnóstico de prazo mora na etapa 3, mas quem mexe nas horas está
-   na etapa 2 e precisa ver o efeito na hora. A etapa 2 recebe só a
-   frase curta, "6 tópicos por dia"; a conta inteira fica na 3. */
-function espelharPrazoRotina(hintEl){
-  const eco=document.getElementById("prazoHintRotina");
-  if(!eco) return;
-  if(!hintEl||hintEl.hidden){ eco.hidden=true; ajustarAlturaSetup(); return; }
-  const forte=hintEl.querySelector("strong");
-  if(!forte){ eco.hidden=true; ajustarAlturaSetup(); return; }
-  eco.className=hintEl.className;
-  // o <strong> da etapa 3 termina em ponto ("6 tópicos por dia."); aqui a
-  // frase continua, então o ponto sai
-  const nucleo=forte.textContent.replace(/\.\s*$/,"");
-  eco.innerHTML='<span class="ph-ic">'+(hintEl.classList.contains("alerta")?"⏳":"⚡")+'</span>'
-    +"<span><strong>"+nucleo+"</strong> nesse ritmo.</span>";
-  eco.hidden=false;
-  ajustarAlturaSetup();
+function _dataPlano(iso){
+  const h=fmt(new Date()), n=Math.round((parseDate(iso)-parseDate(h))/86400000), dm=_dm(iso);
+  if(n===0) return "hoje, "+dm;
+  if(n===1) return "amanhã, "+dm;
+  if(n>0&&n<7) return parseDate(iso).toLocaleDateString("pt-BR",{weekday:"short"}).replace(/\.$/,"")+"., "+dm;
+  return n>330?dm+"/"+iso.slice(0,4):dm;
 }
-
-function atualizarPrazoSetup(){
-  const hintEl=document.getElementById("prazoHint");
-  const provaEl=document.getElementById("inputProva");
-  const provaHint=document.getElementById("provaHint");
-  const lockSpan=document.getElementById("provaLockSpan");
-  if(!hintEl||!provaEl||!provaHint) return;
-  const cargoEl=document.getElementById("inputCargo");
-  const ed=EDITAIS[(cargoEl&&cargoEl.value)||_prefSelecionada];
-  // Concurso com data fixada pelo edital: nao ha o que sugerir.
-  if(ed&&ed.dataProva){ hintEl.hidden=true; provaHint.hidden=true; espelharPrazoRotina(null); return; }
-  const r=calcPrazoDoFormulario();
-  if(!r){ hintEl.hidden=true; provaHint.hidden=true; espelharPrazoRotina(null); return; }
-
-  const longo=r.diasCorridos>120;   // acima de ~4 meses vale sugerir mais horas
-  hintEl.className="prazo-hint"+(longo?" alerta":"");
-  hintEl.innerHTML=`<span class="ph-ic">${longo?"⏳":"⚡"}</span><span>`
-    +`<strong>${r.density} tópico${r.density>1?"s":""} por dia.</strong> `
-    +`Você fecha os ${r.total} tópicos do edital em cerca de `
-    +`<strong>${_fmtPrazo(r.diasCorridos)}</strong> e fica pronto para o exame em `
-    +`<strong>${_dataBR(r.provaSugerida)}</strong>.`
-    +(longo?" Aumentar as horas por dia encurta bastante esse prazo.":"")
-    +`</span>`;
-  hintEl.hidden=false;
-  espelharPrazoRotina(hintEl);
-
-  if(_provaAuto){
-    provaEl.value=r.provaSugerida;
-    if(lockSpan) lockSpan.textContent="sugerida";
-    provaHint.innerHTML="Já tem data marcada? Troque aqui e o ritmo se reajusta.";
-    provaHint.hidden=false;
-    return;
-  }
-
-  if(lockSpan) lockSpan.textContent="você definiu";
-  const escolhida=provaEl.value;
-  const btn=`<button type="button" class="btn-prazo" data-action="usarPrazoSugerido">usar ${_dataBR(r.provaSugerida)}</button>`;
-  if(escolhida&&escolhida<r.provaSugerida){
-    /* Prazo mais curto que a projecao nao e erro: e uma escolha do aluno.
-       Entao a dica oferece primeiro as saidas que MANTEM a data dele,
-       mais carga ou menos descanso, e so depois a de adiar. */
-    const faltam=Math.round((parseDate(r.provaSugerida)-parseDate(escolhida))/86400000);
-    const cob=calcCoberturaDoFormulario();
-    const sg=(cob&&cob.sugestoes)||{};
+function renderPlanoSetup(){
+  const el=document.getElementById("setupPlano"), campo=document.getElementById("inputProva");
+  if(!el||!campo) return;
+  const btn=document.getElementById("btnIniciarBússola"), jaTem=!!STATE.inicio&&_editalDoFormulario()===STATE.prefeitura;
+  const prova=campo.value, h=fmt(new Date());
+  const s=_simularFormulario(prova>h?prova:null);
+  if(btn) btn.textContent=jaTem?"Salvar":"Começar";
+  if(!s){ el.innerHTML=""; ajustarAlturaSetup(); return; }
+  const li=(t,v,c)=>`<li${c?` class="${c}"`:""}><span>${t}</span><b>${v}</b></li>`;
+  const cartao=(tit,corpo)=>`<div class="su-plano"><h2>${tit}</h2>${corpo}</div>`;
+  if(prova&&prova<=h){
+    el.innerHTML=cartao("Essa data já passou",`<p>Escolha uma data de prova depois de hoje, ou deixe em branco se ainda não marcou.</p>`);
+  } else if(s.faltam){
     const saidas=[];
-    if(sg.horas&&sg.horas.basta&&cob.horasNecessarias<=6)
-      saidas.push(`<button type="button" class="btn-prazo" data-action="usarHorasSugeridas" data-h="${cob.horasNecessarias}">estudar ${fmtHoras(cob.horasNecessarias)} por dia</button>`);
-    if(sg.diasLivres&&sg.diasLivres.atuais>0&&sg.diasLivres.resolve)
-      saidas.push(`<button type="button" class="btn-prazo" data-action="zerarDiasDescanso">estudar ${sg.diasLivres.atuais>1?`nos ${sg.diasLivres.atuais} dias`:"no dia"} de descanso</button>`);
-    saidas.push(btn);
-    const quanto=cob&&cob.total
-      ? `cabem <b>${cob.agendados} de ${cob.total}</b> tópicos`
-      : `faltam <b>${faltam} dia${faltam>1?"s":""}</b>`;
-    provaHint.innerHTML=`⚠️ Nesse prazo o conteúdo não fecha inteiro: ${quanto}. `
-      +`Para fechar até ${_dataBR(escolhida)}: ${saidas.join(" ")}`;
-  } else if(escolhida&&escolhida>r.provaSugerida){
-    const folga=Math.round((parseDate(escolhida)-parseDate(r.provaSugerida))/86400000);
-    provaHint.innerHTML=`O conteúdo fecha bem antes: sobram <b>${folga} dia${folga>1?"s":""}</b> para revisar e treinar. ${btn}`;
+    if(s.horasQueCobrem) saidas.push(`<button type="button" class="su-saida" data-action="setupSaida" data-tipo="horas">Estudar ${_rotuloHoras(s.horasQueCobrem)} por dia<span>cabe tudo</span></button>`);
+    saidas.push(`<button type="button" class="su-saida" data-action="setupSaida" data-tipo="prova">Mudar a prova para ${_dataPlano(s.previsao)}<span>cabe tudo</span></button>`);
+    el.innerHTML=cartao(`Até ${_dm(prova)} cabem ${s.cabem} dos ${s.total} tópicos`,
+      `<p>Com ${_rotuloHoras(_horasSel)} por dia, ${s.faltam===1?"1 fica":s.faltam+" ficam"} de fora. Escolha como resolver:</p>${saidas.join("")}`);
+    if(btn) btn.textContent=jaTem?"Salvar mesmo assim":"Começar mesmo assim";
   } else {
-    provaHint.innerHTML=`A Bússola sugere <b>${_dataBR(r.provaSugerida)}</b>. ${btn}`;
+    const feitos=s.total-s.restantes, n=s.antes;
+    const linhas=[jaTem?(feitos?li("Tópicos já estudados",`${feitos} de ${s.total}`):""):li("Você começa",_dataPlano(s.inicio)),
+      s.restantes?li(feitos&&jaTem?`Termina os ${s.restantes} que faltam`:`Termina os ${s.total} tópicos`,_dataPlano(s.fim)):"",
+      s.rg?li("Revisão Geral",_dataPlano(s.rg)):"",
+      prova?li(s.restantes&&n>0?`Prova, ${n} ${n===1?"dia":"dias"} depois do conteúdo`:"Prova",_dataPlano(prova),"fim")
+        :li("Pronto para a prova a partir de",_dataPlano(s.previsao),"fim")].join("");
+    el.innerHTML=cartao(jaTem?"Seu plano, de hoje em diante":"Seu plano está montado",`<ul>${linhas}</ul>`);
   }
-  provaHint.hidden=false;
   ajustarAlturaSetup();
 }
-
-/* Mudou inicio ou horas: recalcula. Nao mexe no _provaAuto. */
-function recalcularPlano(){ atualizarPrazoSetup(); }
-
-/* O aluno digitou a propria data: a Bussola para de sobrescrever. */
-function provaManual(){ _provaAuto=false; atualizarPrazoSetup(); }
-
-/* Volta para a data calculada pela Bussola. */
-function usarPrazoSugerido(){ _provaAuto=true; atualizarPrazoSetup(); }
-
-/* Joga o inicio para hoje em um toque. Existe porque quem ja tem plano ve
-   a data antiga no campo, e o seletor de data abria meses atras. */
-function inicioHoje(){
-  const el=document.getElementById("inputInicio");
-  if(!el) return;
-  el.value=fmt(new Date());
-  const b=document.getElementById("btnInicioHoje"); if(b) b.hidden=true;
-  recalcularPlano();
+/* Aplica a saída no formulário e mostra o plano de novo, já resolvido. */
+function setupSaida(tipo){
+  const campo=document.getElementById("inputProva"), s=_simularFormulario(campo.value);
+  if(!s) return;
+  if(tipo==="horas"&&s.horasQueCobrem){ _horasSel=s.horasQueCobrem; renderRotinaSetup(); }
+  if(tipo==="prova") campo.value=s.previsao;
+  renderPlanoSetup();
 }
-
-/* Aplica a carga que faz o conteudo caber no prazo que o aluno escolheu. */
-function usarHorasSugeridas(h){
-  const el=document.getElementById("inputHoras");
-  if(!el||!h) return;
-  const alvo=String(h);
-  if(![...el.options].some(o=>o.value===alvo)) return;
-  el.value=alvo;
-  recalcularPlano();
-}
-
-/* Abre mao dos dias de descanso, quando e isso que fecha a conta. */
-function zerarDiasDescanso(){
-  _dowSelected=[];
-  renderDowGrid();
-  recalcularPlano();
-}
-
-/* Cobertura medida com os valores do FORMULARIO, sem gravar nada. Mesmo
-   truque do iniciarBussola: aplica no STATE, mede e desfaz. Sem isto, a
-   dica do prazo so saberia dizer 'mude a data', que e a saida que o aluno
-   justamente nao quer quando ja tem a data na cabeca. */
-function calcCoberturaDoFormulario(){
-  if(typeof calcCoberturaEdital!=="function") return null;
-  const i=document.getElementById("inputInicio"), h=document.getElementById("inputHoras"),
-        pr=document.getElementById("inputProva"), c=document.getElementById("inputCargo");
-  if(!i||!h||!pr||!i.value||!h.value||!pr.value) return null;
-  const key=(c&&c.value)||_prefSelecionada;
-  if(!key||typeof EDITAIS==="undefined"||!EDITAIS[key]) return null;
-  const prev={inicio:STATE.inicio,prova:STATE.prova,horasDia:STATE.horasDia,
-              diasLivres:STATE.diasLivres,prefeitura:STATE.prefeitura};
-  STATE.inicio=i.value; STATE.prova=pr.value; STATE.horasDia=parseFloat(h.value)||3;
-  STATE.diasLivres=[..._dowSelected].sort((a,b)=>a-b); STATE.prefeitura=key;
-  let r=null; try{ r=calcCoberturaEdital(); }catch(e){}
-  Object.assign(STATE,prev);
-  return r;
-}
-
 
 /* backward-compat: dado key do edital, restaura grupo+cargo corretos */
 function selecionarPref(key, userAction){
@@ -996,7 +855,7 @@ function selecionarPref(key, userAction){
   });
   const isCertPref=!ed.dataProva;
   if(ed.dataProva) document.getElementById("inputProva").value=ed.dataProva;
-  else document.getElementById("inputProva").value=STATE.prova||"";
+  else document.getElementById("inputProva").value=_provaDoFormulario();
   atualizarModoProva(isCertPref);
   // o exame já aparece no próprio seletor: a linha extra seria repetição
   document.getElementById("cargoRow").style.display="none";
@@ -1035,38 +894,14 @@ document.addEventListener("click",function(e){
 
 
 /* ── BACKUP: EXPORTAR / IMPORTAR ── */
-/* Banner "Como funciona o Método Bússola": aberto por padrão até o aluno
-   fechá-lo uma vez (preferência lembrada no navegador). */
-function fecharBannerMetodo(){
-  STATE.bannerMetodoFechado=true; save();
-  const b=document.getElementById("info511"); if(b) b.style.display="none";
-  showToast("👍 Guia do método ocultado. Qualquer dúvida, ele está na Palavra do Coach.");
-}
 function toggleInfo511(forcar){
-  const body=document.getElementById("info511Body");
-  const tog=document.getElementById("info511Toggle");
+  const body=document.getElementById("info511Body"), cx=document.getElementById("info511");
   if(!body) return;
   const abrir=forcar!==undefined?forcar:body.style.display==="none";
   body.style.display=abrir?"block":"none";
-  if(tog) tog.textContent=abrir?"▾ fechar":"▸ ver o método";
-  if(forcar===undefined){ try{ localStorage.setItem("bussola_metodo_fechado",abrir?"":"1"); }catch(e){} }
+  if(cx){ cx.classList.toggle("aberto",abrir); cx.querySelector("button").setAttribute("aria-expanded",String(abrir)); }
 }
 
-
-function reprocessarFaltantes(){
-  if(!STATE.inicio){ alert("Nenhum cronograma ativo."); return; }
-  // Manter dias com percepcao definida, limpar o resto
-  const novosDias={};
-  Object.entries(STATE.dias).forEach(([k,v])=>{
-    if(v&&v.percepcao) novosDias[k]={percepcao:v.percepcao,estrelas:v.estrelas};
-    else if(v&&(v.skipped||v.transferido||v.recuperado)) novosDias[k]={skipped:v.skipped,transferido:v.transferido,recuperado:v.recuperado};
-  });
-  STATE.dias=novosDias;
-  STATE.semanaOffset=0;
-  save(); renderTudo(); navTo("hoje");
-  document.getElementById("setupModal").classList.remove("open");
-  alert("Cronograma reprocessado. Histórico de progresso mantido.");
-}
 
 let _confirmReinicio=false;
 /* ══ APAGAR TAMBÉM O HISTÓRICO DE EXERCÍCIOS ═══════════════════════
@@ -1132,43 +967,52 @@ function reiniciarCompleto(){
      cronograma; quem quiser apagar exercício apaga em outro lugar. */
   _confirmReinicio=false;
   const apagou=_apagarHistoricoSeMarcado("chkApagarHist");
-  STATE.dias={};
-  STATE.extrasPorDia={};
-  STATE.recuperacao=[];
-  delete STATE.recuperacaoData;
-  delete STATE.redistribuindo; delete STATE.diasRedistribuir;
-  /* Com o cronograma zerado e a data de início no passado, todos os dias
-     anteriores viram "sem registro" na hora. Segurar o aviso pelo resto do dia
-     evita o modal de dias perdidos abrir em cima do clique de reiniciar. */
-  STATE.recoveryShownDate=fmt(new Date());
+  _zerarPlano();
   STATE.semanaOffset=0; STATE.mesOffset=0;
   save(); renderTudo(); navTo("hoje");
   document.getElementById("setupModal").classList.remove("open");
   cancelarReinicio();
-  alert(apagou?"Cronograma reiniciado e histórico de exercícios apagado."
-              :"Cronograma reiniciado completamente.");
+  showToast(apagou?"Plano recomeçado e histórico de exercícios apagado.":"Plano recomeçado do zero.");
+}
+/* Plano novo em folha, começando no próximo dia de estudo. Usado por quem
+   recomeça e por quem troca de curso. Os resultados das revisões vão junto:
+   a chave deles é o número do ciclo, e o ciclo 1 agora é outro. */
+function _zerarPlano(){
+  STATE.dias={}; STATE.agenda={}; STATE.lidos={}; STATE.extrasPorDia={}; STATE.recuperacao=[]; STATE.revisoesResultados={};
+  ["recuperacaoData","redistribuindo","diasRedistribuir","recoveryShownDate","avisoPlano","deixarPorUltimo","prazoAceito","avisoAdiado","cicloEncerrado"].forEach(c=>delete STATE[c]);
+  const hoje=fmt(new Date());
+  STATE.plano="vivo"; STATE.ordemPlano="recomendada"; STATE.inicio=primeiroDiaDeEstudo(hoje,STATE.diasLivres||[]);
+  if(STATE.provaAuto||!STATE.prova||STATE.prova<=STATE.inicio){ STATE.provaAuto=true; STATE.prova=null; }
+  replanejar();
 }
 
-let _dowSelected=[]; // dias de DESCANSO (não estudo)
-
-function renderDowGrid(){
-  const nomes=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
-  document.getElementById("dowGrid").innerHTML=nomes.map((n,i)=>{
-    const isLivre=_dowSelected.includes(i);
-    return`<div class="dow-btn${isLivre?" dow-livre":""}" data-action="toggleDow" data-i="${i}" role="button" tabindex="0" aria-pressed="${isLivre}" title="${isLivre?n+' (descanso)':n}">${n}</div>`;
-  }).join("");
+/* ── ETAPA 2: ROTINA ──
+   O aluno marca os dias em que ESTUDA. O estado continua guardando os de
+   descanso (STATE.diasLivres), que é a língua do motor. */
+let _dowSelected=[], _horasSel=0;
+const _SETUP_HORAS=[.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6];   // sempre de 30 em 30, porque um tópico leva 30 minutos
+function _rotuloHoras(v){ const h=Math.floor(v); return !h?"30 min":h+"h"+(v>h?"30":""); }
+function renderRotinaSetup(){
+  const dias=document.getElementById("dowGrid"), tempo=document.getElementById("horasGrid"), nota=document.getElementById("rotinaNota");
+  if(!dias||!tempo) return;
+  const nomes=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"], longos=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+  dias.innerHTML=[1,2,3,4,5,6,0].map(i=>{ const on=!_dowSelected.includes(i);
+    return `<button type="button" class="su-op${on?" on":""}" data-action="toggleDow" data-i="${i}" aria-pressed="${on}" aria-label="${longos[i]}">${nomes[i]}</button>`; }).join("");
+  tempo.innerHTML=_SETUP_HORAS.map(v=>`<button type="button" class="su-op${v===_horasSel?" on":""}" data-action="escolherHoras" data-h="${v}" aria-pressed="${v===_horasSel}">${_rotuloHoras(v)}</button>`).join("");
+  if(nota){
+    const n=Math.max(1,Math.floor(_horasSel/MIN_POR_TOPICO_H));
+    nota.innerHTML=_horasSel?`<b>${n===1?"1 tópico":n+" tópicos"} por dia.</b> Cada um leva 30 minutos, com leitura e exercícios.`
+      :"Cada tópico leva 30 minutos, com leitura e exercícios.";
+  }
+  ajustarAlturaSetup();
 }
+function _refocar(sel){ const e=document.querySelector(sel); if(e) e.focus({preventScroll:true}); }
 function toggleDow(i){
   const idx=_dowSelected.indexOf(i);
-  // Mínimo de 3 dias de estudo por semana (até 4 dias livres).
-  // O ciclo 5+1+1 conta dias de ESTUDO, então continua íntegro — apenas
-  // se distribui por mais dias de calendário; a densidade de tópicos/dia
-  // se ajusta sozinha (getTopicosDiaBase).
-  if(idx>=0) _dowSelected.splice(idx,1);
-  else{ if(_dowSelected.length>=4){ alert("Máximo de 4 dias de descanso. O plano precisa de pelo menos 3 dias de estudo por semana."); return; } _dowSelected.push(i); }
-  renderDowGrid();
-  atualizarPrazoSetup();   // dia de descanso muda o prazo e a data sugerida
+  if(idx>=0) _dowSelected.splice(idx,1); else _dowSelected.push(i);
+  renderRotinaSetup(); _refocar(`#dowGrid [data-i="${i}"]`);
 }
+function escolherHoras(h){ _horasSel=h; renderRotinaSetup(); _refocar(`#horasGrid [data-h="${h}"]`); }
 
 /* ── MEU CURSINHO ──────────────────────────────────────────────
    O aluno informa o curso que já assina e os tópicos passam a
@@ -1282,8 +1126,8 @@ function irEtapaSetup(n,semFoco){
     });
   }
   pintarTrilhaSetup();
-  // a etapa 3 é a conta: recalcula antes de medir, senão a altura sai errada
-  if(n===SETUP_ETAPAS) atualizarPrazoSetup();
+  // a etapa 3 é a conta: monta o plano antes de medir, senão a altura sai errada
+  if(n===SETUP_ETAPAS) renderPlanoSetup();
   ajustarAlturaSetup();
   const voltar=document.getElementById("btnSetupVoltar");
   const avancar=document.getElementById("btnSetupAvancar");
@@ -1320,10 +1164,8 @@ function validarEtapaSetup(n){
     }
   }
   if(n===2){
-    const i=document.getElementById("inputInicio");
-    if(!i||!i.value){ showToast("Informe o dia em que você começa."); return false; }
-    const h=document.getElementById("inputHoras");
-    if(!h||!h.value){ showToast("Escolha quantas horas por dia você tem."); return false; }
+    if(_dowSelected.length>4){ showToast("Escolha pelo menos 3 dias de estudo por semana."); return false; }
+    if(!_horasSel){ showToast("Escolha quanto tempo por dia você tem."); return false; }
   }
   return true;
 }
@@ -1351,37 +1193,17 @@ function toggleGerenciar(){
 }
 
 function openSetupModal(){
-  // Sem data salva = primeira configuracao, a Bussola sugere. Com data salva =
-  // decisao do aluno, e ela so muda se ele pedir. Precisa vir ANTES de popular
-  // o formulario: selecionarPref chama atualizarModoProva, que ja recalcula.
-  _provaAuto=!STATE.prova;
-  // Só restaura dias salvos se o cronograma já foi configurado; caso contrário começa vazio
-  _dowSelected=STATE.inicio?[...(STATE.diasLivres||[])]:[]; 
-  /* fmt() e nao toISOString(): o segundo devolve a data em UTC e, depois
-     das 21h no Brasil, daria o dia seguinte. */
-  const _hoje=fmt(new Date());
-  document.getElementById("inputNome").value=STATE.nome||"";
-  /* Quem nunca configurou comeca com HOJE no campo: o seletor de data
-     abre no mes certo e ninguem precisa navegar meses para tras. Quem ja
-     tem plano continua vendo a data que salvou, porque o vinculo entre dia
-     e topico e posicional: mudar o inicio remonta o cronograma inteiro e
-     esvazia todo dia anterior a data nova. Para esse caso existe o botao
-     'comecar hoje' ao lado, que torna a troca uma decisao e nao um
-     descuido. Decisao do dono em 28/11/2026. */
-  document.getElementById("inputInicio").value=STATE.inicio||_hoje;
-  const _edAtual=EDITAIS[STATE.prefeitura]||EDITAIS[_prefSelecionada];
-  const _isCertAtual=_edAtual&&!_edAtual.dataProva;
-  document.getElementById("inputProva").value=(_edAtual&&_edAtual.dataProva)||(STATE.prova&&!_isCertAtual?STATE.prova:"")||"";
-  atualizarModoProva(_isCertAtual);
-  if(STATE.prefeitura&&EDITAIS[STATE.prefeitura]) selecionarPref(STATE.prefeitura,false);
   const hasInicio=!!STATE.inicio;
-  /* Campo em branco para quem nunca configurou (decisão do dono em
-     29/09/2026). Valor pré-preenchido faz o aluno aceitar uma rotina que
-     não é a dele, e o plano inteiro sai da rotina. Quem já tem cronograma
-     vê o que salvou. */
-  document.getElementById("inputHoras").value=hasInicio?String(STATE.horasDia||3):"";
-  const btnHoje=document.getElementById("btnInicioHoje");
-  if(btnHoje) btnHoje.hidden=!(hasInicio&&STATE.inicio!==_hoje);
+  /* Tudo em branco para quem nunca configurou (decisão do dono em
+     29/09/2026). Valor pré-preenchido faz o aluno aceitar uma rotina que não
+     é a dele, e o plano inteiro sai da rotina. */
+  _dowSelected=hasInicio?[...(STATE.diasLivres||[])]:[0,1,2,3,4,5,6];
+  _horasSel=hasInicio?(STATE.horasDia||3):0;
+  document.getElementById("inputNome").value=STATE.nome||"";
+  const _edAtual=EDITAIS[STATE.prefeitura]||EDITAIS[_prefSelecionada];
+  document.getElementById("inputProva").value=(_edAtual&&_edAtual.dataProva)||_provaDoFormulario();
+  atualizarModoProva(!(_edAtual&&_edAtual.dataProva));
+  if(STATE.prefeitura&&EDITAIS[STATE.prefeitura]) selecionarPref(STATE.prefeitura,false);
   document.getElementById("btnFecharModal").style.display=hasInicio?"block":"none";
   const btnSalvar=document.getElementById("btnIniciarBússola");
   btnSalvar.textContent=hasInicio?"Salvar":"Começar";
@@ -1389,9 +1211,9 @@ function openSetupModal(){
   // certificação só conta como escolhida quando o plano já existe
   _prefEscolhida=hasInicio&&!!EDITAIS[STATE.prefeitura];
   if(!_prefEscolhida) limparSelecaoPref();
-  renderDowGrid();
+  renderRotinaSetup();
   renderCursinhoSelect();
-  atualizarPrazoSetup();
+  renderPlanoSetup();
   // Já configurado: a trilha vira atalho e abre na etapa 1 mesmo assim,
   // porque o aluno pode ter vindo por qualquer motivo. Novo: trilha travada.
   _setupNavegavel=hasInicio;
@@ -1407,131 +1229,74 @@ function fecharModal(){
   document.getElementById("setupModal").classList.remove("open");
 }
 
-/* Abre o aviso de cobertura como POP-UP, antes de distribuir.
-   Antes o alerta so aparecia depois de tudo definido, e discreto demais:
-   o aluno ficava sabendo quando ja nao havia o que decidir. */
-function abrirModalCobertura(c){
-  const el=document.getElementById("coberturaBody");
-  if(el) el.innerHTML=getAvisoCoberturaHtml(c,true);
-  const m=document.getElementById("coberturaModal");
-  if(m) m.classList.add("open");
-}
-function fecharModalCobertura(){
-  const m=document.getElementById("coberturaModal");
-  if(m) m.classList.remove("open");
-}
-function ajustarCronograma(){
-  fecharModalCobertura();
-  document.getElementById("setupModal").classList.add("open");
-  // o que não coube foi a rotina, e é nela que o aluno tem o que mexer
-  _setupNavegavel=true;
-  irEtapaSetup(2,true);
-  requestAnimationFrame(()=>ajustarAlturaSetup());
-}
-function confirmarCronogramaParcial(){
-  fecharModalCobertura();
-  iniciarBússola(true);
-}
-
-function iniciarBússola(forcar){
+function iniciarBússola(){
   const nome=document.getElementById("inputNome").value.trim()||"Candidato";
-  const editKey=document.getElementById("inputCargo").value||_prefSelecionada;
+  const editKey=_editalDoFormulario();
   const ed=EDITAIS[editKey];
   const cargoText=ed&&ed.cargos&&ed.cargos[0]?ed.cargos[0]:editKey;
-  const i=document.getElementById("inputInicio").value;
-  const p=document.getElementById("inputProva").value;
-  const h=parseFloat(document.getElementById("inputHoras").value)||3;
-  if(!i||!p){ showToast("⚠️ Preencha as datas de início e da prova!"); return; }
-  if(i>=p){ showToast("⚠️ A data da prova deve ser posterior ao início!"); return; }
-  /* TROCA DE CURSO. O vínculo entre dia e tópico é POSICIONAL: o dia 11 do
-     plano mostra o 11º tópico da lista, qualquer que seja a lista. Trocar de
-     curso sem zerar os dias faz o curso novo começar no meio, porque as
-     posições já foram gastas pelo curso antigo. Medido em 28/11/2026: com 10
-     dias registrados da C-Pro R, a Formação pulava 22 dos seus 28 tópicos, em
-     silêncio. Dia já concluído mantém os tópicos congelados de propósito (ver
-     topicosFix), então o aluno também via conteúdo do curso anterior. */
+  const p=document.getElementById("inputProva").value, hoje=fmt(new Date());
+  /* Quem já tem plano salta de etapa pela trilha, então a rotina é conferida
+     aqui também. */
+  if(!validarEtapaSetup(2)){ _setupNavegavel=true; irEtapaSetup(2,true); return; }
+  if(p&&p<=hoje){ showToast("Escolha uma data de prova depois de hoje, ou deixe em branco."); return; }
+  /* TROCA DE CURSO: as notas e revisões pertencem a um curso só. */
   if(!_trocaCursoOk && STATE.prefeitura && editKey!==STATE.prefeitura
      && Object.keys(STATE.dias||{}).length){
     document.getElementById("setupModal").classList.remove("open");
     abrirModalTrocaCurso(editKey);
     return;
   }
-  const btn=document.getElementById("btnIniciarBússola");
-  if(btn){ btn.disabled=true; btn.textContent="⏳ Salvando..."; }
-  // Mede a cobertura com os valores do FORMULARIO, antes de gravar qualquer
-  // coisa. Nao cobrindo, devolve a decisao ao aluno em vez de distribuir calado.
-  if(!forcar){
-    const _prev={inicio:STATE.inicio,prova:STATE.prova,horasDia:STATE.horasDia,
-                 diasLivres:STATE.diasLivres,prefeitura:STATE.prefeitura};
-    STATE.inicio=i; STATE.prova=p; STATE.horasDia=h;
-    STATE.diasLivres=[..._dowSelected].sort((a,b)=>a-b); STATE.prefeitura=editKey;
-    let _c=null; try{ _c=calcCoberturaEdital(); }catch(e){}
-    Object.assign(STATE,_prev);           // desfaz ate o aluno decidir
-    if(_c&&!_c.cobre&&_c.total){
-      if(btn){ btn.disabled=false; btn.textContent="💾 Salvar Configurações"; }
-      document.getElementById("setupModal").classList.remove("open");
-      abrirModalCobertura(_c);
-      return;
-    }
-  }
+  const novo=!STATE.inicio||editKey!==STATE.prefeitura;
+  const s=_simularFormulario(p);
+  if(!novo&&STATE.prova&&STATE.prova<hoje) comecarNovoCiclo();
   _prefSelecionada=editKey;
   STATE.nome=nome; STATE.prefeitura=editKey; STATE.cargo=cargoText;
   STATE.concurso=ed?`${ed.nome.replace("Prefeitura de ","")} — ${cargoText}`:editKey;
-  STATE.inicio=i; STATE.prova=p; STATE.horasDia=h;
+  STATE.horasDia=_horasSel;
   STATE.diasLivres=[..._dowSelected].sort((a,b)=>a-b);
-  /* Plano criado ou reconfigurado a partir de 14/09/2026 segue a ordem de
-     estudo publicada na Análise do Edital. Plano antigo continua na ordem
-     antiga de propósito: trocar a ordem no meio do caminho embaralharia o
-     histórico, porque o vínculo entre dia e tópico é posicional. */
-  STATE.ordemPlano="recomendada";
+  STATE.provaAuto=!p; STATE.prova=p||null;
+  if(novo){
+    _zerarPlano();
+  } else {
+    if(STATE.inicio>hoje) STATE.inicio=primeiroDiaDeEstudo(hoje,STATE.diasLivres);
+    delete STATE.cicloEncerrado; delete STATE.avisoAdiado; delete STATE.avisoPlano;
+    _aceitarPrazo(s&&p?s.faltam:0);
+    replanejar();
+  }
+  if(novo) _aceitarPrazo(s&&p?s.faltam:0);
   STATE.semanaOffset=0; save();
-  if(btn){ btn.disabled=false; btn.textContent="💾 Salvar Configurações"; }
   document.getElementById("setupModal").classList.remove("open");
   renderTudo();
   navTo("hoje");
-  // Alerta no ato de salvar: e aqui que o aluno decide o prazo, e era aqui que
-  // o sistema ficava calado quando o edital nao cabia.
-  let _cob=null; try{ _cob=calcCoberturaEdital(); }catch(e){}
-  if(_cob&&!_cob.cobre&&_cob.total){
-    showToast(`⚠️ Cobre só ${_cob.agendados} de ${_cob.total} tópicos. Precisaria de ${fmtHoras(_cob.horasNecessarias)} por dia.`);
-  } else {
-    showToast("🧭 Cronograma criado! Comece por aqui.");
-  }
+  showToast(novo?"🧭 Plano criado! Comece por aqui.":"Plano atualizado.");
   // Logo após configurar, inicia o tour guiado (apenas no primeiro acesso)
   if(!onboardDone()) setTimeout(()=>startTour(), 650);
 }
+/* O aluno viu que o prazo não cobre tudo e decidiu seguir. O app não pergunta
+   de novo enquanto a conta não piorar, e deixa por último os tópicos das
+   matérias em que ele mais acerta. */
+function _aceitarPrazo(faltam){
+  if(faltam>0){ STATE.prazoAceito=faltam; STATE.deixarPorUltimo=materiasMaisFortes(); }
+  else { delete STATE.prazoAceito; delete STATE.deixarPorUltimo; }
+}
 
 /* ══ TROCA DE CURSO ════════════════════════════════════════════════
-   Cronograma pertence a UM curso. O STATE guarda um plano por conta, e o
-   vínculo dia/tópico é posicional, então levar os dias de um curso para
-   outro faz o novo começar no meio. Por isso a troca pede confirmação e
-   zera o cronograma, como faz o "Reiniciar cronograma completo".
-
-   Também move o início para hoje quando a data no campo já passou: zerar
-   os dias sem mexer no início deixaria os primeiros tópicos em datas
-   passadas, e o aluno abriria o curso novo já no quinto tópico. */
+   O STATE guarda um plano por conta, com notas e revisões de um curso só.
+   Levar isso para outro curso misturaria os dois, então a troca pede
+   confirmação e começa um plano novo. */
 let _trocaCursoOk=false;
 function abrirModalTrocaCurso(editKey){
   const nome=ed=>((ed&&ed.cargos&&ed.cargos[0])||(ed&&ed.nome)||"");
   const novo=nome(EDITAIS[editKey])||editKey;
   const atual=nome(EDITAIS[STATE.prefeitura])||STATE.prefeitura;
   const n=Object.keys(STATE.dias||{}).length;
-  const hoje=fmt(new Date());
-  const campo=(document.getElementById("inputInicio")||{}).value||"";
-  const moveInicio=campo&&campo<hoje;
   const el=document.getElementById("trocaCursoBody");
   if(el) el.innerHTML=
     `<p style="margin:0 0 .6rem;font-size:.86rem;line-height:1.5">Seu cronograma atual é de`
     +` <strong>${esc(atual)}</strong> e tem <strong>${n} dia${n>1?"s":""}</strong> com registro.`
     +` Para começar <strong>${esc(novo)}</strong>, ele precisa ser refeito do zero.</p>`
-    +`<p style="margin:0 0 .6rem;font-size:.86rem;line-height:1.5">O motivo não é burocracia:`
-    +` cada dia do plano guarda uma posição na lista de tópicos. Aproveitar os dias do curso`
-    +` anterior faria o curso novo <strong>começar no meio</strong>, pulando os primeiros tópicos.</p>`
     +`<p style="margin:0;font-size:.86rem;line-height:1.5">Seguindo, você perde as`
-    +` <strong>estrelas, os dias marcados e a fila de recuperação</strong> do curso anterior.`
-    +(moveInicio?` O início também passa para <strong>hoje</strong>, senão os primeiros tópicos`
-      +` cairiam em datas que já passaram.`:"")
-    +`</p>`
+    +` <strong>estrelas e os dias marcados</strong> do curso anterior. O plano novo começa no seu próximo dia de estudo.</p>`
     +(_temHistorico()
       ?`<label class="apagar-hist"><input type="checkbox" id="chkApagarHistTroca">`
         +` Apagar também o histórico de exercícios ${_rotuloHistorico()}</label>`
@@ -1545,16 +1310,7 @@ function cancelarTrocaCurso(){
   openSetupModal();
 }
 function confirmarTrocaCurso(){
-  const hoje=fmt(new Date());
-  _apagarHistoricoSeMarcado("chkApagarHistTroca");
-  const el=document.getElementById("inputInicio");
-  if(el&&el.value&&el.value<hoje) el.value=hoje;
-  STATE.dias={};
-  STATE.extrasPorDia={};
-  STATE.recuperacao=[];
-  delete STATE.recuperacaoData;
-  delete STATE.redistribuindo; delete STATE.diasRedistribuir;
-  STATE.recoveryShownDate=hoje;
+  _apagarHistoricoSeMarcado("chkApagarHistTroca");   // o plano novo sai de iniciarBússola, que vê o curso diferente
   STATE.semanaOffset=0; STATE.mesOffset=0;
   const m=document.getElementById("trocaCursoModal");
   if(m) m.classList.remove("open");
@@ -1578,7 +1334,7 @@ function iniciarConfiguracao(){
 
 const TOUR_STEPS=[
   {id:"nav-hoje",       t:"Hoje",                   d:"Seu ponto de partida diário: a Bússola mostra exatamente a tarefa de estudo do dia."},
-  {id:"nav-cronograma", t:"Cronograma",             d:"Seu plano completo da semana, distribuído automaticamente até a data da prova."},
+  {id:"nav-cronograma", t:"Cronograma",             d:"Seu plano completo da semana, que se ajusta sozinho quando você falta ou se adianta."},
   {id:"nav-revisoes",   t:"Revisões",               d:"As revisões espaçadas aparecem aqui no momento certo de revisar cada matéria."},
   {id:"nav-simulado",   t:"Simulados",              d:"Registre seus simulados e acompanhe a evolução do seu desempenho."},
   {id:"nav-exercicios", t:"Exercícios",             d:"Questões por matéria e por tópico, com comentário liberado depois que você responde."},
@@ -1970,8 +1726,6 @@ function navTo(pg){
   });
   if(pg==="cronograma"){
     setCronView(STATE.cronView||"semana");
-    const b511=document.getElementById("info511");
-    if(b511) b511.style.display=STATE.bannerMetodoFechado?"none":"flex";
     // Mobile: aluno cai direto no card de hoje (visão semanal, semana atual)
     if(window.innerWidth<=768&&(STATE.cronView||"semana")==="semana"&&!STATE.semanaOffset) scrollAteCardHoje();
   }
@@ -2008,21 +1762,13 @@ function closeSidebarMobile(){
 }
 
 /* ── RENDER GERAL ── */
+function _diaRG(){ const l=getLimiteConteudo(); return l?fmt(l):null; }
 function updateNavBadges(){
   const hojeKey=fmt(new Date());
   // hojeBadge
-  let hojeFeito=true;
-  if(STATE.inicio){
-    const hojeDow=new Date().getDay();
-    if(!isDiaLivre(hojeDow)&&!isProvaDay(hojeKey)&&(!STATE.prova||hojeKey<=STATE.prova)){
-      const posHoje=getCicloPos(hojeKey);
-      if(posHoje>=0){
-        if(isSimuladoDay(hojeKey)){ hojeFeito=!!STATE.dias[hojeKey]?.simuladoFeito; }
-        else if(isRetaFinalDay(hojeKey)||isRevisaoGeralDay(hojeKey)){ hojeFeito=true; }
-        else { hojeFeito=!!(getDayPercepcao(hojeKey)||STATE.dias[hojeKey]?.percepcao); }
-      }
-    }
-  }
+  const est=STATE.dias[hojeKey]||{}, tipoHoje=STATE.inicio?tipoDoDia(hojeKey):"antes";
+  const feitoHoje={conteudo:!!getDayPercepcao(hojeKey),coach:!!est.percepcao,rt:!!est.rtFeito||!!est.percepcao,ex:!!est.revisaoFeita||!!est.percepcao,mini:!!est.simuladoFeito};
+  const hojeFeito=!(tipoHoje in feitoHoje)||feitoHoje[tipoHoje];
   const hojeBadgeEl=document.getElementById("hojeBadge");
   if(hojeBadgeEl) hojeBadgeEl.style.display=hojeFeito?"none":"inline-block";
   // coachNavBadge — leitura diária da Palavra do Coach
@@ -2041,21 +1787,15 @@ function updateNavBadges(){
      estudado, senão o menu ficaria com aviso permanente. */
   let simPendente=false;
   if(STATE.inicio){
-    const fimSim=STATE.prova||hojeKey;
-    let d=parseDate(STATE.inicio);
-    while(fmt(d)<=fimSim){
-      const dk=fmt(d);
-      if(isSimuladoDay(dk)&&!STATE.dias[dk]?.simuladoFeito){
-        if(dk<=hojeKey){ simPendente=true; break; }
-        const bl=miniBloco(dk);
-        if(bl&&!bl.isFutura&&(bl.topicos||[]).length){ simPendente=true; break; }
-      }
-      if(isRevisaoGeralDay(dk)&&!STATE.dias[dk]?.revisaoGeralFeita){
-        if(dk<=hojeKey){ simPendente=true; break; }
-        const rb=rgBloco(dk);
-        if(rb&&!rb.isFutura&&(rb.topicos||[]).length){ simPendente=true; break; }
-      }
-      d.setDate(d.getDate()+1);
+    simPendente=minisDoPlano().some(m=>{
+      if((STATE.dias[m.key]||{}).simuladoFeito) return false;
+      if(m.key<=hojeKey) return true;
+      const bl=miniBloco(m.key); return !!bl&&!bl.isFutura&&(bl.topicos||[]).length>0;
+    });
+    const rgk=_diaRG();
+    if(!simPendente&&rgk&&!(STATE.dias[rgk]||{}).revisaoGeralFeita){
+      const rb=rgBloco(rgk);
+      simPendente=rgk<=hojeKey||(!!rb&&!rb.isFutura&&(rb.topicos||[]).length>0);
     }
   }
   const simBadgeEl=document.getElementById("simBadge");
@@ -2065,7 +1805,23 @@ function updateNavBadges(){
   if(notifDotEl) notifDotEl.style.display=(_revDisp>0||simPendente||!hojeFeito||coachPendente)?"block":"none";
 }
 
+/* O plano vira o dia aqui. O app pode ficar aberto de um dia para o outro, no
+   celular principalmente: voltar para ele também precisa virar. */
+let _diaAberto="";
+function virarDia(){
+  const h=fmt(new Date());
+  if(STATE.inicio&&garantirPlanoVivo()) save();
+  _diaAberto=h;
+}
+function _conferirVirada(){
+  if(document.hidden||!STATE.inicio||!_diaAberto||_diaAberto===fmt(new Date())) return;
+  if(["hoje","cronograma","dashboard"].includes(STATE.pagina)){ renderTudo(); navTo(STATE.pagina); }
+}
+document.addEventListener("visibilitychange",_conferirVirada);
+setInterval(_conferirVirada,60000);
+
 function renderTudo(){
+  virarDia();
   const ed=EDITAIS[STATE.prefeitura];
   const partes=STATE.concurso.split("—");
   document.getElementById("tbNome").textContent=partes[0]?.trim()||"Bússola";
@@ -2077,7 +1833,7 @@ function renderTudo(){
   const dias=calcDiasRestantes();
   document.getElementById("diasCount").textContent=dias!==null?dias:"—";
   const provaDate=STATE.prova?parseDate(STATE.prova):null;
-  document.getElementById("diasSub").textContent=dias===0?"Hoje é o dia! 🎯":provaDate?`${nomeDiaSemana(provaDate)} · ${provaDate.toLocaleDateString("pt-BR")}`:"Configure o concurso";
+  document.getElementById("diasSub").textContent=STATE.prova&&STATE.prova<fmt(new Date())?`A prova foi em ${_dm(STATE.prova)}`:dias===0?"Hoje é o dia! 🎯":STATE.provaAuto&&provaDate?`Data prevista: ${_dm(STATE.prova)}`:provaDate?`${nomeDiaSemana(provaDate)} · ${provaDate.toLocaleDateString("pt-BR")}`:"Configure o concurso";
   // Streak
   const streak=calcStreak();
   document.getElementById("streakCount").textContent=streak;
@@ -2096,87 +1852,23 @@ function renderTudo(){
 function renderDashboard(){
   const prog=calcProgresso();
   const conf=calcConfiancaMedia();
-  const horas=calcHorasEstudadas();
-  const dias=calcDiasConcluidos();
-  const ritmo=calcRitmo();
-  const totalRev=revisoesPendentes();
-  const projecao=calcProjecao();
-
-  // Painel collapsed stats
-  const det=calcProgressoDetalhado();
-  document.getElementById("pcsRitmo").textContent=ritmo.emoji+" "+ritmo.curto;
-  // Mostrar x/total dias para dar contexto real ao percentual
-  const progLabel=det.total>0?`📊 Plano: ${det.done}/${det.total} dias (${prog}%)`:`📊 ${det.done} dia${det.done!==1?"s":""} concluído${det.done!==1?"s":""}`;
-  document.getElementById("pcsProg").textContent=progLabel;
-  // Mensagem de confiança com orientação
-  let confTxt, confOrient="";
-  if(!conf){ confTxt="🧠 — confiança"; }
-  else if(conf>=80){ confTxt=`🧠 ${conf}% confiança`; confOrient="· Foque em simulados"; }
-  else if(conf>=60){ confTxt=`🧠 ${conf}% confiança`; confOrient="· Pratique mais exercícios"; }
-  else if(conf>=40){ confTxt=`🧠 ${conf}% confiança`; confOrient="· Reforce os pontos fracos"; }
-  else { confTxt=`🧠 ${conf}% confiança`; confOrient="· Revise o conteúdo básico"; }
-  document.getElementById("pcsConf").textContent=confOrient?`${confTxt} ${confOrient}`:confTxt;
-
-  // Barra de jornada — cobertura de conteúdo (tópicos estudados / total)
-  const cob=calcCobertura();
-  document.getElementById("jornadaFill").style.width=cob.pct+"%";
-  document.getElementById("jornadaMeta").textContent=STATE.inicio
-    ?`Cobertura do edital: ${cob.cobertos} de ${cob.total} tópicos (${cob.pct}%)`:"sem dados";
-  document.getElementById("jornadaInfo").innerHTML=STATE.inicio
-    ?(cob.cobertos>0
-      ?`📚 <span>${cob.cobertos} tópico${cob.cobertos!==1?"s":""} coberto${cob.cobertos!==1?"s":""}</span> &nbsp;•&nbsp; 🎯 <span>${cob.total-cob.cobertos} restantes no edital</span> &nbsp;•&nbsp; 🔄 <span>${totalRev} revisões pendentes</span>`
-      :`📌 Estude e avalie tópicos no Cronograma para ver a cobertura do edital.`)
-    :"Configure sua certificação para começar.";
-
-  // Mini cards
-  document.getElementById("mcHoras").textContent=horas+"h";
-  document.getElementById("mcDias").textContent=dias;
-  document.getElementById("mcRevisoes").textContent=totalRev;
-  document.getElementById("mcConf").textContent=conf?conf+"%":"—";
-  if(totalRev>0){ document.getElementById("mcRevDelta").textContent="Pendentes"; document.getElementById("mcRevDelta").style.display="inline-block"; }
-  if(conf){ document.getElementById("mcConfDelta").textContent=conf>=70?"🟢 Boa":conf>=50?"🟡 Média":"🔴 Baixa"; document.getElementById("mcConfDelta").style.display="inline-block"; }
-
-  // Hero estilo Bússola (resumo no topo)
-  const streak=calcStreak();
-  const diasR=calcDiasRestantes();
-  const heroEl=document.getElementById("dashHero");
-  if(heroEl && STATE.inicio){
-    const rp = ritmo.emoji==="🟢"?{bg:"#E4F4EA",c:"#1C7A4B",t:"▲ adiantado"}:ritmo.emoji==="🟡"?{bg:"#FBF1D7",c:"#8A6212",t:"● no ritmo"}:{bg:"#FBE8E4",c:"#B5483F",t:"▼ atrasado"};
-    /* Hero enxuto: só o card de aderência (sequência migrou para o card de
-       Consistência e revisões viraram o chip clicável abaixo). */
-    heroEl.innerHTML=`
-    <div class="hero-card">
-      <div class="hero-top">
-        <span class="hero-lbl">Aderência ao plano de estudos</span>
-        <span class="hero-badge" style="background:${rp.bg};color:${rp.c}">${rp.t}</span>
-      </div>
-      <div class="hero-mid">
-        <div class="hero-num">${prog}%<span class="hero-num-sub">dos dias previstos</span></div>
-        <div class="hero-barcol">
-          <div class="hero-bar"><div class="hero-bar-fill" style="width:${prog}%"></div></div>
-          <div class="hero-legend"><span>${det.done} de ${Math.max(det.total,det.done)} dias previstos até hoje</span><span>${diasR!==null?"Prova em "+diasR+" dias":""}</span></div>
-        </div>
-      </div>
-      <div class="hero-foot">
-        <span class="hero-cob" title="Aderência mede se você está seguindo o plano; cobertura mede quanto do edital já foi estudado.">📚 Cobertura do edital: <strong>${cob.pct}%</strong> (${cob.cobertos}/${cob.total} tópicos)</span>
-        <span class="hero-chips">
-          <span class="dash-chip ${totalRev>0?"dc-alerta":"dc-ok"}" data-action="navTo" data-page="revisoes" role="button" tabindex="0">🔄 ${totalRev>0?totalRev+(totalRev!==1?" revisões pendentes":" revisão pendente"):"Revisões em dia"} →</span>
-          <span class="dash-chip dc-neutro" data-action="navTo" data-page="cronograma" role="button" tabindex="0">🔥 ${streak} dia${streak!==1?"s":""}</span>
-        </span>
-      </div>
-    </div>`;
-  } else if(heroEl){ heroEl.innerHTML=""; }
-
-  // Coach
-  renderCoach(prog, conf, ritmo, projecao, totalRev);
-  renderHabito();
-  renderPainelExercicios();
   renderBussola(prog);
+  renderPainelExercicios();
+  renderMapaCalorPage("mapaGrid");
+  renderHabito();
   renderMedalhas();
+  renderRetaFinal();
+  /* O texto do Coach mora na pagina dele. Aqui fica so o pedido da analise do
+     dia, que roda em segundo plano e e guardada para quando ele abrir. */
+  atualizarCoachIA(montarCoachDiagnostico(prog,conf,calcRitmo(),calcProjecao(),revisoesPendentes()));
   setTimeout(checarPopupSegunda,600);
   setTimeout(checarBalaoPwa,2500);
-  renderRetaFinal();
-  renderMapaCalorPage("mapaGrid");
+}
+/* Antes do primeiro registro o Dashboard nao tem o que medir. Em vez de cinco
+   cartoes zerados, mostra o rumo, as materias que vem pela frente e uma linha
+   dizendo o que aparece depois. */
+function _dashSemRegistro(){
+  return !Object.keys(STATE.dias||{}).some(k=>_diaFeito(k))&&!Object.keys(STATE.questoes||{}).length;
 }
 
 /* Carimba a data REAL do registro (base do gráfico "quando você estuda").
@@ -2188,40 +1880,7 @@ function _carimbarRegistro(key){
 
 /* ── DASHBOARD: HÁBITO (consistência + ritmo semanal) ──
    SVG desenhado à mão (sem libs, sem build). Os cálculos vivem no engine. */
-const _DOW_CURTO=["D","S","T","Q","Q","S","S"];
 const _DOW_PLURAL=["domingos","segundas","terças","quartas","quintas","sextas","sábados"];
-const _MES_CURTO=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-/* Chama viva: o fogo cresce com a sequência (0 apagado -> 4 fogueira). */
-function _nivelChama(n){ return n<=0?0:n<7?1:n<14?2:n<30?3:4; }
-function _blocoGamificacao(r){
-  const mk=calcMarcos(r.sequencia,r.recorde);
-  const alvo=r.recordeAnterior||0;
-  const batendo=r.sequencia>0&&r.sequencia>=alvo;
-  const pctRec=alvo>0?Math.min(100,Math.round(r.sequencia/alvo*100)):(r.sequencia?100:0);
-  const linha=!r.sequencia
-    ? "Comece hoje: um dia registrado já inicia sua sequência."
-    : batendo
-      ? `🏆 <strong>Seu melhor momento!</strong> ${r.sequencia} dia${r.sequencia!==1?"s":""} seguidos, nunca chegou tão longe.`
-      : `Faltam <strong>${alvo-r.sequencia+1} dia${alvo-r.sequencia+1!==1?"s":""}</strong> para bater seu recorde de ${alvo}.`;
-  const medalhas=mk.lista.map(function(m){
-    const ok=mk.conquistados.indexOf(m)>=0;
-    const prox=m===mk.proximo;
-    return `<span class="gm-medalha${ok?" gm-on":""}${prox?" gm-next":""}" title="${ok?"Conquistada: ":"Marca de "}${m} dias seguidos">${m}</span>`;
-  }).join("");
-  const escudo=r.escudoUsado
-    ? `<span class="gm-escudo gm-esc-usado" title="Seu escudo deste mês já perdoou uma falha. Ele volta no próximo mês.">🛡️ escudo usado</span>`
-    : `<span class="gm-escudo" title="Uma falha por mês é perdoada e não zera sua sequência.">🛡️ escudo ativo</span>`;
-  return `<div class="gm-bloco">
-    <div class="gm-topo">
-      <span class="gm-chama" data-nivel="${_nivelChama(r.sequencia)}">🔥</span>
-      <div class="gm-num"><b>${r.sequencia}</b><span>dia${r.sequencia!==1?"s":""} seguidos</span></div>
-      ${escudo}
-    </div>
-    <div class="gm-barra"><div class="gm-barra-fill${batendo?" gm-recorde":""}" style="width:${pctRec}%"></div></div>
-    <div class="gm-linha">${linha}</div>
-    <div class="gm-medalhas">${medalhas}${mk.proximo?`<span class="gm-faltam">próxima em ${mk.faltam} dia${mk.faltam!==1?"s":""}</span>`:`<span class="gm-faltam">todas conquistadas 🎖️</span>`}</div>
-  </div>`;
-}
 /* Celebra uma única vez cada marca atingida (STATE.marcosVistos sincroniza). */
 function _celebrarMarco(seq){
   if(!seq) return;
@@ -2230,17 +1889,8 @@ function _celebrarMarco(seq){
   if(vistos.indexOf(seq)>=0) return;
   STATE.marcosVistos=vistos.concat([seq]); save();
   setTimeout(function(){
-    showToast(`🏅 ${seq} dias seguidos! Marca desbloqueada — sua consistência está virando hábito.`);
-    const el=document.querySelector(".gm-bloco");
-    if(el){ el.classList.remove("gm-pop"); void el.offsetWidth; el.classList.add("gm-pop"); }
+    showToast(`${seq} dias seguidos de estudo.`);
   },400);
-}
-function _corHeat(c){
-  if(c.estado==="bonus") return "#2B7A9B";   // descanso aproveitado
-  if(c.estado==="livre") return "#E6E1D6";
-  if(c.estado==="falha") return "#F0E4D2";
-  const n=c.estrelas||3;
-  return n>=5?"#173E2C":n>=4?"#2FB374":n>=3?"#5FD79A":"#A9DCC2";
 }
 const _MES_LONGO=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 let _habMesOffset=0;
@@ -2249,127 +1899,66 @@ function navegarMesHabito(dir){
   if(novo>0) return;                     // não navega para o futuro
   _habMesOffset=novo; renderHabito();
 }
-/* Grade mensal do dashboard: leitura de ritmo (cheio x buraco), não de
-   conteúdo. Clicar num dia abre o Cronograma. Cores sólidas, sem gradiente. */
+/* Grade do mes. Tres leituras: estudou, faltou e o resto. Descanso, futuro e
+   fora do plano ficam so com o numero, porque nenhum deles pede atencao. */
 function _htmlMes(mc){
-  const r=mc.resumo;
-  const dows=["D","S","T","Q","Q","S","S"];
-  let cels=dows.map(function(d){return `<span class="cm-dow">${d}</span>`;}).join("");
-  mc.celulas.forEach(function(c){
-    if(c.vazio){ cels+=`<span class="cm-cel cm-vazio"></span>`; return; }
-    const cls=["cm-cel","cm-"+c.estado];
-    if(c.marco) cls.push("cm-marco");
-    if(c.hoje) cls.push("cm-hoje");
-    const tit=c.dia+"/"+String(mc.mes+1).padStart(2,"0")+" · "+
-      (c.estado==="feito"?"você estudou":c.estado==="bonus"?"descanso, e você estudou":c.estado==="falha"?"sem registro":c.estado==="livre"?"descanso":c.estado==="futuro"?"a fazer":"fora do plano");
-    const clicavel=c.estado!=="fora"?` data-action="calCellClick" data-key="${c.key}" role="button" tabindex="0"`:"";
-    cels+=`<span class="${cls.join(" ")}" title="${esc(tit)}"${clicavel}>${c.dia}</span>`;
+  let cels=["D","S","T","Q","Q","S","S"].map(d=>`<span class="dow">${d}</span>`).join("");
+  mc.celulas.forEach(c=>{
+    if(c.vazio){ cels+="<span></span>"; return; }
+    const oque={feito:"você estudou",bonus:"descanso, e você estudou",falha:"sem registro",livre:"descanso",futuro:"a fazer"}[c.estado]||"fora do plano";
+    const tit=c.dia+"/"+String(mc.mes+1).padStart(2,"0")+": "+oque;
+    cels+=`<span class="${esc(c.estado)}${c.hoje?" hoje":""}" title="${esc(tit)}"${c.estado!=="fora"?` data-action="calCellClick" data-key="${esc(c.key)}" role="button" tabindex="0" aria-label="${esc(tit)}"`:""}>${c.dia}</span>`;
   });
-  return `<div class="cm-head">
-      <button class="cm-nav" data-action="navegarMesHabito" data-dir="-1" aria-label="Mês anterior">◀</button>
-      <span class="cm-mes">${_MES_LONGO[mc.mes]} ${mc.ano}</span>
-      <button class="cm-nav" data-action="navegarMesHabito" data-dir="1" aria-label="Próximo mês"${_habMesOffset>=0?" disabled":""}>▶</button>
-    </div>
-    <div class="cm-grid">${cels}</div>
-    <div class="cm-leg">
-      <span><i class="cm-sw-feito"></i>estudou</span>
-      <span><i class="cm-sw-falha"></i>previsto, sem registro</span>
-      <span><i class="cm-sw-livre"></i>descanso</span>
-      <span><i class="cm-sw-bonus"></i>descanso aproveitado</span>
-      <span><i class="cm-sw-marco"></i>simulado ou retorno técnico</span>
-      <span><i class="cm-sw-hoje"></i>hoje</span>
-    </div>`;
+  return `<div class="ds-cal">${cels}</div>
+    <div class="ds-cal-leg"><span><i class="a"></i>estudou</span><span><i class="b"></i>previsto, sem registro</span></div>`;
 }
-/* Resumo abaixo do calendário: sem caixas, tipografia uniforme.
-   Destaque é quanto o aluno estudou; comparação usa o MESMO período do mês
-   anterior (percentual só com o mês fechado, senão todo mês "despenca"). */
-function _htmlMesResumo(mc,hmResumo){
-  const r=mc.resumo;
-  const mesNome=_MES_LONGO[mc.mes], mesAnt=_MES_LONGO[(mc.mes+11)%12];
-  let comparacao="";
-  if(r.mesFechado&&r.variacao!=null){
-    comparacao=`<em>(${r.variacao>=0?`<span class="cm-up">+${r.variacao}%</span>`:`<span class="cm-down">${r.variacao}%</span>`} que em ${mesAnt})</em>`;
-  } else if(r.mesAnterior){
-    comparacao=`<em>(vs. ${r.mesAnterior} no mesmo período de ${mesAnt})</em>`;
-  }
-  const _d=function(n){return n===1?"dia":"dias";};
-  return `<div class="cm-destaque">
-      🔥 <b>${r.estudados}</b><span>${_d(r.estudados)} com estudo em ${mesNome}</span>
-      ${comparacao}
-    </div>
-    <div class="cm-mini">
-      <div class="cm-stat" title="Dos dias que o plano previa neste mês, quantos você cumpriu"><b>${r.pct!=null?r.pct+"%":"—"}</b><span>aderência ao plano</span></div>
-      <div class="cm-stat" title="Seu recorde de dias seguidos estudando"><b>${hmResumo.recorde}<i>${_d(hmResumo.recorde)}</i></b><span>maior sequência</span></div>
-      <div class="cm-stat" title="Percentual dos dias previstos que você cumpriu nos últimos 30 dias"><b>${hmResumo.cumprimento30==null?"—":hmResumo.cumprimento30+"%"}</b><span>ritmo (30 dias)</span></div>
-      <div class="cm-stat" title="Maior número de dias estudados numa mesma semana"><b>${hmResumo.melhorSemana}<i>${_d(hmResumo.melhorSemana)}</i></b><span>na melhor semana</span></div>
-    </div>`;
-}
-function _svgHeatmap(hm){
-  const P=16,C=13,L=22,T=15;
-  const w=L+hm.colunas.length*P, h=T+7*P;
-  let s=`<svg class="hab-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Calendário de consistência">`;
-  [1,3,5].forEach(function(r){ s+=`<text x="0" y="${T+r*P+10}" class="hab-lbl">${_DOW_CURTO[r]}</text>`; });
-  let mesAnt=-1;
-  hm.colunas.forEach(function(col,ci){
-    const prim=col.find(function(c){return c.estado!=="fora";})||col[0];
-    if(prim&&prim.mes!==mesAnt){ mesAnt=prim.mes; s+=`<text x="${L+ci*P}" y="10" class="hab-lbl">${_MES_CURTO[prim.mes]}</text>`; }
-    col.forEach(function(c,ri){
-      if(c.estado==="fora"){
-        s+=`<rect x="${L+ci*P}" y="${T+ri*P}" width="${C}" height="${C}" rx="3" fill="#FBF6ED" opacity=".55"/>`;
-        return;
-      }
-      const stroke=c.hoje?'stroke="#173E2C" stroke-width="1.6"':(c.marco?'stroke="#E8B23A" stroke-width="1.6"':"");
-      const tit=("0"+c.dia).slice(-2)+"/"+_MES_CURTO[c.mes]+(c.estado==="feito"?" · "+(c.estrelas||"?")+"★":c.estado==="bonus"?" · descanso aproveitado":c.estado==="livre"?" · descanso":" · sem registro");
-      s+=`<rect x="${L+ci*P}" y="${T+ri*P}" width="${C}" height="${C}" rx="3" fill="${_corHeat(c)}" ${stroke}><title>${esc(tit)}</title></rect>`;
-    });
-  });
-  return s+"</svg>";
-}
-function _htmlRitmo(res){
-  const ritmo=res.dias;
-  const pico=Math.max.apply(null,ritmo.map(function(r){return r.pct||0;}))||100;
-  let barras="";
-  for(let i=1;i<=7;i++){
-    const r=ritmo[i%7];
-    const alt=!r.registros?4:Math.max(6,Math.round((r.pct/pico)*70));
-    const cor=!r.registros?"#EDE6DA":(r.livre?"#8AB6A0":"#2FB374");
-    const rot=r.registros?r.pct+"%":"—";
-    barras+=`<div class="rt-col" title="${esc(_DOW_PLURAL[r.dow])}: ${r.registros} dia${r.registros!==1?"s":""} registrado${r.registros!==1?"s":""}${r.livre?" · dia de descanso":""}">`+
-      `<div class="rt-pct">${rot}</div><div class="rt-bar-wrap"><div class="rt-bar" style="height:${alt}px;background:${cor}"></div></div>`+
-      `<div class="rt-dow">${_DOW_CURTO[r.dow]}</div></div>`;
-  }
-  return `<div class="rt-cols">${barras}</div>`;
-}
+/* Uma frase no lugar do grafico de barras por dia da semana: o calendario ao
+   lado ja mostra a coluna de cada dia, e o que ajuda e a leitura. */
 function _insightRitmo(res){
-  if(!res.total) return "Assim que você registrar seus primeiros dias, a Bússola mostra aqui em que dias da semana você realmente estuda.";
+  if(!res.total) return "";
   const L=res.maiorLote;
   if(L&&L.qtd>=3){
     const d=parseDate(L.data);
-    return `Você registrou <strong>${L.qtd} dias de uma vez</strong> em ${("0"+d.getDate()).slice(-2)}/${("0"+(d.getMonth()+1)).slice(-2)} — por isso este gráfico concentra tudo naquele dia. Marcando cada dia no próprio dia, ele passa a refletir seu ritmo real.`;
+    return `Você registrou ${L.qtd} dias de uma vez em ${("0"+d.getDate()).slice(-2)}/${("0"+(d.getMonth()+1)).slice(-2)}. Marcando cada dia no próprio dia, o calendário mostra seu ritmo real.`;
   }
-  const ord=res.dias.slice().sort(function(a,b){return b.registros-a.registros;});
-  const top=ord[0];
-  if(!top.registros) return "Ainda sem registros suficientes para identificar seu padrão semanal.";
-  const zerados=res.dias.filter(function(r){return !r.registros&&!r.livre;});
-  if(top.pct>=40){
-    const extra=top.livre?", e ele é justamente seu dia de descanso no plano.":"";
-    return `<strong>${top.pct}%</strong> dos seus registros acontecem <strong>${top.dow===0?"aos":"às"} ${_DOW_PLURAL[top.dow]}</strong>${extra} Concentrar demais num dia costuma cobrar caro na semana seguinte.`;
-  }
-  if(zerados.length) return `Seu estudo se espalha bem pela semana. Ponto de atenção: você ainda não registrou nenhum dia ${zerados[0].dow===0?"aos":"às"} <strong>${_DOW_PLURAL[zerados[0].dow]}</strong>.`;
-  return `Ritmo bem distribuído — nenhum dia concentra mais de <strong>${top.pct}%</strong> dos registros. É assim que a revisão espaçada rende mais.`;
+  const top=res.dias.slice().sort((a,b)=>b.registros-a.registros)[0];
+  if(!top.registros) return "";
+  const em=dow=>(dow===0||dow===6?"aos ":"às ")+_DOW_PLURAL[dow];
+  if(top.pct>=40) return `${top.pct}% dos seus registros caem ${em(top.dow)}. Espalhar pela semana ajuda a fixar.`;
+  const zero=res.dias.find(r=>!r.registros&&!r.livre);
+  if(zero) return `Seu estudo se espalha bem pela semana. Só falta aparecer ${em(zero.dow)}.`;
+  return "Seu estudo se espalha bem pela semana, e é assim que a revisão rende mais.";
 }
 /* Bússola do rumo: agulha aponta o Norte (Aprovação) quando o aluno está
-   em dia com o plano e desvia conforme a aderência cai. */
+   em dia com o plano e desvia quando o conteúdo não cabe até a prova. */
+/* Tres ou mais dias de estudo em branco nas ultimas duas semanas. */
+function _faltouHaPouco(){
+  const h=fmt(new Date()); let n=0;
+  for(let i=1;i<=14;i++){ const k=_somaDias(h,-i); if(_diaPrevisto(k)&&!_diaFeito(k)&&!retornoTecnicoSemPendencia(k)) n++; }
+  return n>=3;
+}
 function renderBussola(prog){
   const el=document.getElementById("bussolaRumo");
   if(!el) return;
   if(!STATE.inicio){ el.innerHTML=""; return; }
   const temReg=Object.keys(STATE.dias||{}).some(function(k){ return _diaFeito(k); });
-  const r=calcRumo(prog,temReg);
+  const plano=resumoDoPlano()||{faltam:0,total:0,estudados:0,antes:null,fim:null};
+  const r=calcRumo(Object.assign({},plano,{aceito:STATE.prazoAceito>=plano.faltam,retomando:_faltouHaPouco(),encerrado:!!STATE.prova&&STATE.prova<fmt(new Date())}),temReg);
+  const cob=calcCobertura(), dias=calcDiasRestantes(), rev=revisoesPendentes(), novo=_dashSemRegistro();
+  /* Na vespera e no dia da prova o app manda descansar: nada de cobrar revisao
+     nem de falar em manter o ritmo. */
+  const passou=!!STATE.prova&&STATE.prova<fmt(new Date());
+  const vespera=!passou&&dias!==null&&dias>=0&&dias<=1;
+  const frase=r.frase;
+  /* Aqui ficava "Plano cumprido, 10 de 39 dias". Era cobranca de dia perdido ao
+     lado de um plano que ja absorveu a falta (27/12/2026, decisao do dono). */
+  const fim=plano.total&&plano.estudados>=plano.total?["concluído","todos os tópicos"]
+    :plano.faltam?["não cabe",plano.faltam===1?"1 tópico fora":plano.faltam+" tópicos fora"]
+    :plano.fim?[_dm(plano.fim),plano.auto||plano.antes==null?"previsão do seu ritmo":`${plano.antes} ${plano.antes===1?"dia":"dias"} antes da prova`]:null;
   const girando=r.angulo==null;
   // Mostrador com profundidade: gradiente radial de luz + sombra interna
   // (SVG filter, porque box-shadow inset não vale para forma SVG).
-  el.innerHTML=`<div class="bz-wrap bz-${r.nivel}">
+  el.innerHTML=`<section class="ds-card ds-rumo bz-${r.nivel}">
     <svg class="bz-svg" viewBox="0 0 120 120" role="img" aria-label="Bússola do seu rumo de estudos">
       <defs>
         <radialGradient id="bzFace" cx="36%" cy="30%" r="80%">
@@ -2401,77 +1990,78 @@ function renderBussola(prog){
       </g>
       <circle cx="60" cy="60" r="5" class="bz-pino"/>
     </svg>
-    <div class="bz-txt">
-      <span class="bz-badge">${r.icone} ${esc(r.tag)}</span>
-      <span class="bz-alvo">APROVAÇÃO</span>
-      <span class="bz-frase">${esc(r.frase)}</span>
+    <div class="ds-rumo-txt">
+      <div>
+        <h1 class="ds-rumo-tit">${esc(r.tag.charAt(0)+r.tag.slice(1).toLowerCase())}</h1>
+        ${vespera?"":`<p class="ds-rumo-frase">${esc(frase)}</p>`}
+      </div>
+      <div class="ds-rumo-acoes">
+        <button type="button" class="ds-btn" data-action="navTo" data-page="hoje">Ver o dia de hoje</button>
+        <button type="button" class="ds-link" data-action="abrirDe" data-page="coach">Ver análise do Coach</button>
+      </div>
     </div>
-  </div>`;
+    <dl class="ds-nums">
+      ${novo?`<div class="ds-num"><dt>Edital</dt><dd><div class="v">${cob.total} <small>tópicos</small></div></dd></div>`:`${fim?`<div class="ds-num"><dt>Fim do conteúdo</dt><dd><div class="v">${fim[0]}</div>
+        <div class="s">${fim[1]}</div></dd></div>`:""}
+      <div class="ds-num"><dt>Edital estudado</dt><dd><div class="v">${cob.pct}%</div>
+        <div class="ds-barra"><i style="width:${cob.pct}%"></i></div>
+        <div class="s">${cob.cobertos} de ${cob.total} tópicos</div></dd></div>`}
+      ${dias!==null?`<div class="ds-num"><dt>Prova</dt><dd><div class="v">${passou?"encerrada":dias===0?"hoje":`${dias} <small>${dias===1?"dia":"dias"}</small>`}</div>
+        <div class="s">${parseDate(STATE.prova).toLocaleDateString("pt-BR")}</div></dd></div>`:""}
+    </dl>
+    ${rev&&!vespera?`<div class="ds-aviso"><span><b>${rev===1?"1 revisão pendente":rev+" revisões pendentes"}</b></span>
+      <button type="button" class="ds-link" data-action="navTo" data-page="revisoes">Fazer agora</button></div>`:""}
+  </section>`;
 }
 
-/* Galeria de medalhas: mostra TODAS as conquistas, as bloqueadas em cinza.
-   Ver o que falta motiva mais do que ver só o que já foi feito. Cor por
-   nível: 1 bronze, 2 prata, 3 ouro. Fica ao lado da bússola, no topo. */
+
+/* CONQUISTAS. Icones da Lucide (licenca ISC), traco unico, um por familia.
+   XP, niveis e o pop-up de nivel sairam em 27/12/2026: o XP premiava a nota que
+   o aluno dava a si mesmo e ignorava as questoes. */
+const _CONQ_ICO={
+  "Constância":'<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+  "Edital":'<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+  "Domínio":'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  "Revisão":'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  "Simulado":'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  "Retorno":'<path d="m8 11 2 2 4-4"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  "Volume":'<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>',
+  "Resiliência":'<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/>'
+};
+/* Nome que o aluno le, quando o da familia e jargao interno. */
+const _CONQ_NOME={"Volume":"Mês cheio","Retorno":"Retorno Técnico","Resiliência":"Retomada"};
+const _conqIco=(fam,tem)=>`<span class="ds-ic${tem?" tem":""}" aria-hidden="true"><svg viewBox="0 0 24 24">${_CONQ_ICO[fam]||""}</svg></span>`;
+const _conqUn=m=>(m.id.indexOf("cob")===0||m.id==="pont70")?"%":"";
+/* Constancia mede o recorde e Mes cheio mede o melhor mes. Dizer "voce esta em
+   14" com a sequencia zerada logo acima parecia erro. */
+function _conqOnde(m){
+  const v=esc(m.valor)+_conqUn(m);
+  return m.familia==="Constância"?`Seu recorde é ${v}.`:m.familia==="Volume"?`Seu melhor mês teve ${v}.`:`Você está em ${v}.`;
+}
 function renderMedalhas(){
   const el=document.getElementById("dashMedalhas");
   if(!el) return;
   if(!STATE.inicio){ el.innerHTML=""; return; }
-  const m=calcMedalhas(calcCobertura().pct);
-  const p=m.patente;
-  // Vitrine RESUMIDA por padrão: conquistadas primeiro, depois as mais
-  // perto de cair. Ver 20 silhuetas cinzas de uma vez ocupa meia tela e
-  // empurra os cards de baixo, então o resto fica atrás de um botão.
-  const _LIM_MED=10;
-  const conquistadas=m.medalhas.filter(function(x){return x.ok;});
-  const pendentes=m.medalhas.filter(function(x){return !x.ok;});
-  const visiveis=_medExpandido?m.medalhas:conquistadas.concat(pendentes).slice(0,_LIM_MED);
-  const ocultas=m.medalhas.length-visiveis.length;
-  const icones=visiveis.map(function(x){
-    const tit=x.ok?`${x.nome}: ${x.desc}`:`${x.nome} (bloqueada): ${x.desc}. Faltam ${x.falta}`;
-    return `<button type="button" class="md-icone md-n${x.nivel}${x.ok?"":" md-off"}" data-action="verMedalha" data-id="${esc(x.id)}" aria-label="${esc(tit)}" title="${esc(tit)}">${x.icone}</button>`;
-  }).join("")+(
-    ocultas>0
-      ? `<button class="md-icone md-mais" data-action="toggleMedalhas" title="Ver as ${ocultas} medalhas restantes" aria-label="Ver as ${ocultas} medalhas restantes">+${ocultas}</button>`
-      : (_medExpandido?`<button class="md-icone md-mais" data-action="toggleMedalhas" title="Mostrar menos" aria-label="Mostrar menos">−</button>`:"")
-  );
-  const prox=m.proxima
-    ? `<div class="md-prox" title="${esc(m.proxima.desc)}">A caminho: <strong>${esc(m.proxima.nome)}</strong> · faltam ${m.proxima.falta}${m.proxima.id.indexOf("cob")===0?"%":""}</div>`
-    : `<div class="md-prox">Galeria completa. Todas as medalhas conquistadas.</div>`;
-  // Selo do hero: a última medalha conquistada dá a cara da vitrine.
-  // Sem nenhuma ainda, um troféu neutro segura o lugar.
-  const ultima=m.medalhas.filter(function(x){return x.ok;}).pop();
-  const seloIcone=ultima?ultima.icone:"🏆";
-  const seloTit=ultima?`Última conquista: ${ultima.nome}`:"Sua primeira medalha aparece aqui";
-  el.innerHTML=`<div class="md-gal md-p${p.indice}">
-    <div class="md-head">
-      <span class="md-tit">🏅 Galeria de Troféus</span>
-      <span class="md-conta">${m.conquistadas} de ${m.total} conquistadas</span>
-    </div>
-    <div class="md-corpo">
-      <div class="md-hero">
-        <button type="button" class="md-selo" data-action="verPatente" title="${esc(seloTit)}" aria-label="${esc(seloTit)}">${seloIcone}</button>
-        <div class="md-hero-txt">
-          <button type="button" class="md-patente" data-action="verPatente">${esc(p.nome)}</button>
-          <div class="md-barra"><div class="md-barra-fill" style="width:${p.pct}%"></div></div>
-          <div class="md-xp">${m.xp} XP${p.xpProx?` · faltam ${p.xpProx-m.xp} para ${esc(p.proxNome)}`:" · nível máximo"}</div>
-        </div>
-      </div>
-      <div class="md-lista">${icones}</div>
-    </div>
-    ${prox}
-  </div>`;
-  _celebrarPatente(m);
+  if(_dashSemRegistro()){
+    el.innerHTML=`<section class="ds-card ds-vazio"><p>Suas questões, sua constância e suas conquistas aparecem aqui depois do primeiro dia de estudo.</p></section>`;
+    return;
+  }
+  const m=calcMedalhas(calcCobertura().pct), fams=[];
+  m.medalhas.forEach(x=>{ let f=fams.find(y=>y.nome===x.familia); if(!f) fams.push(f={nome:x.familia,itens:[]}); f.itens.push(x); });
+  el.innerHTML=`<section class="ds-card">
+    <div class="ds-head"><h2>Conquistas</h2><span class="ds-conta">${m.conquistadas} de ${m.total}</span></div>
+    <div class="ds-conqs">${fams.map(f=>{
+      const ok=f.itens.filter(x=>x.ok).length, prox=f.itens.find(x=>!x.ok), alvo=prox||f.itens[f.itens.length-1];
+      return `<button type="button" class="ds-conq${ok?" tem":""}" data-action="verMedalha" data-id="${esc(alvo.id)}">
+        ${_conqIco(f.nome,ok)}
+        <span><span class="ds-conq-t">${esc(_CONQ_NOME[f.nome]||f.nome)}<span class="ds-degraus" role="img" aria-label="${ok} de ${f.itens.length}">${f.itens.map((x,i)=>`<i${i<ok?' class="on"':""}></i>`).join("")}</span></span>
+        <span class="ds-conq-s">${prox?`Meta: ${esc(prox.desc.charAt(0).toLowerCase()+prox.desc.slice(1))}.${prox.meta>1?" "+_conqOnde(prox):""}`:"Completa"}</span></span>
+      </button>`;
+    }).join("")}</div>
+  </section>`;
 }
-/* ── CARTÃO DA MEDALHA E DO NÍVEL ───────────────────────────────────────
-   A galeria dizia o que é cada peça só no title do navegador. No celular
-   não existe hover, e no computador o aluno clicava e não acontecia nada.
-   Agora cada peça abre um cartão centralizado, e ele reabre a cada clique,
-   quantas vezes o aluno quiser. A subida de nível usa o mesmo cartão, com
-   confete, e fica registrada em STATE.patenteVista para não comemorar duas
-   vezes sozinha. Clicar no selo reabre a comemoração quando ele quiser. */
-const _PATENTE_ICONE=["🌱","🥉","🥈","🥇","🔷","💎"];
 function fecharMedalhaPopup(){ const el=document.getElementById("medalhaPopup"); if(el) el.remove(); }
-function _mdPopup(corpo,confete){
+function _mdPopup(corpo){
   fecharMedalhaPopup();
   const ov=document.createElement("div");
   ov.className="ps-overlay"; ov.id="medalhaPopup";
@@ -2479,10 +2069,6 @@ function _mdPopup(corpo,confete){
     <button class="ps-depois" type="button" data-action="fecharMedalhaPopup">Fechar</button>
   </div>`;
   document.body.appendChild(ov);
-  if(confete){
-    const card=ov.querySelector(".md-pop");
-    if(card) setTimeout(function(){ dispararConfetti(card); },120);
-  }
 }
 function _mdBarra(pct){
   return `<div class="md-pop-barra"><div class="md-pop-fill" style="width:${Math.max(0,Math.min(100,pct))}%"></div></div>`;
@@ -2490,51 +2076,15 @@ function _mdBarra(pct){
 function verMedalha(id){
   const m=calcMedalhas(calcCobertura().pct).medalhas.find(function(x){ return x.id===id; });
   if(!m) return;
-  const un=m.id.indexOf("cob")===0?"%":"";
   const pct=m.meta>0?Math.round(100*Math.min(m.valor,m.meta)/m.meta):0;
   const estado=m.ok
-    ? `<div class="md-pop-ok">✓ Conquistada</div>`
-    : `<div class="md-pop-falta">Você está em <strong>${esc(m.valor)}${un}</strong> de ${esc(m.meta)}${un}. Faltam ${esc(m.falta)}${un}.</div>`;
+    ? `<div class="md-pop-ok">Conquistada</div>`
+    : `<div class="md-pop-falta">${_conqOnde(m)}</div>`;
   _mdPopup(`
-    <div class="ps-emoji${m.ok?"":" md-pop-cinza"}">${m.icone}</div>
-    <div class="md-pop-fam">${esc(m.familia)} · nível ${esc(m.nivel)} de 3</div>
+    ${_conqIco(m.familia,m.ok)}
     <div class="ps-titulo">${esc(m.nome)}</div>
     <p class="ps-frase">${esc(m.desc)}</p>
-    ${_mdBarra(pct)}${estado}`, false);
-}
-function verPatente(){
-  const m=calcMedalhas(calcCobertura().pct),p=m.patente;
-  const prox=p.xpProx
-    ? `<div class="md-pop-falta">Faltam <strong>${esc(p.xpProx-m.xp)} XP</strong> para ${esc(p.proxNome)}.</div>`
-    : `<div class="md-pop-ok">✓ Nível máximo alcançado</div>`;
-  _mdPopup(`
-    <div class="ps-emoji">${_PATENTE_ICONE[p.indice]||"🏅"}</div>
-    <div class="md-pop-fam">Seu nível</div>
-    <div class="ps-titulo">${esc(p.nome)}</div>
-    <p class="ps-frase">${esc(m.xp)} XP acumulados e ${esc(m.conquistadas)} de ${esc(m.total)} medalhas conquistadas.</p>
-    ${_mdBarra(p.pct)}${prox}`, false);
-}
-/* Comemora a subida de nível uma vez. Quem já estava acima de Iniciante
-   antes desta versão recebe a comemoração do nível atual na primeira
-   abertura, o que é verdade e não invenção: ele chegou ali de fato. */
-function _celebrarPatente(m){
-  if(!m||!m.patente) return;
-  const idx=m.patente.indice;
-  const vista=(typeof STATE.patenteVista==="number")?STATE.patenteVista:0;
-  if(idx<=vista){ if(STATE.patenteVista!==idx){ STATE.patenteVista=idx; save(); } return; }
-  STATE.patenteVista=idx; save();
-  const p=m.patente;
-  const prox=p.xpProx
-    ? `<div class="md-pop-falta">Próximo nível: <strong>${esc(p.proxNome)}</strong>, a ${esc(p.xpProx-m.xp)} XP daqui.</div>`
-    : `<div class="md-pop-ok">✓ Você chegou ao topo da escala</div>`;
-  setTimeout(function(){
-    _mdPopup(`
-      <div class="ps-emoji md-pop-grande">${_PATENTE_ICONE[idx]||"🏅"}</div>
-      <div class="md-pop-fam">Novo nível</div>
-      <div class="ps-titulo">Você chegou a ${esc(p.nome)}!</div>
-      <p class="ps-frase">São ${esc(m.xp)} XP acumulados e ${esc(m.conquistadas)} de ${esc(m.total)} medalhas. Cada dia registrado, cada revisão e cada simulado somou para chegar até aqui.</p>
-      ${_mdBarra(p.pct)}${prox}`, true);
-  },500);
+    ${_mdBarra(pct)}${estado}`);
 }
 /* ── PAINEL DE EXERCÍCIOS ──────────────────────────────────────────
    Compila o que o menu Exercícios registra. Duas leituras lado a lado:
@@ -2555,155 +2105,88 @@ let _exPeriodo="7";
 function exSetPeriodo(p){ _exPeriodo=p||"7"; renderPainelExercicios(); }
 
 function _anelDesempenho(pct,total){
-  /* O arco é SEMPRE verde e a trilha SEMPRE vermelha, porque arco e trilha são
-     acertos e erros, e não a nota. Quem julga é o número no meio, que troca de
-     cor pela faixa (70% é o corte da CPA). Pintar o arco de vermelho num aluno
-     de 40% deixaria a legenda "verde = acertos" mentindo em cima do desenho. */
-  const R=52, C=2*Math.PI*R;
-  const acerto=total?(pct/100)*C:0;
-  const faixa=pct>=70?"bom":pct>=50?"medio":"ruim";
-  return `<svg class="pex-anel" viewBox="0 0 130 130" role="img"
-      aria-label="${total?pct+"% de acertos em "+total+" questões":"sem questões respondidas"}">
-    <circle cx="65" cy="65" r="${R}" fill="none" stroke="${total?"var(--red-viv)":"var(--gray-200)"}" stroke-width="15"/>
-    ${total?`<circle cx="65" cy="65" r="${R}" fill="none" stroke="var(--green-viv)" stroke-width="15"
-      stroke-dasharray="${acerto.toFixed(1)} ${(C-acerto).toFixed(1)}"
-      transform="rotate(-90 65 65)"/>`:""}
-    <text x="65" y="62" class="pex-anel-num ${faixa}" text-anchor="middle">${total?pct+"%":"—"}</text>
-    <text x="65" y="79" class="pex-anel-lbl" text-anchor="middle">de acertos</text>
+  /* Verde e acerto, coral e erro, sempre. Quem julga e o numero no meio. */
+  const R=54, C=2*Math.PI*R, ac=(pct/100)*C;
+  return `<svg viewBox="0 0 130 130" role="img" aria-label="${pct}% de acertos em ${total} questões">
+    <circle cx="65" cy="65" r="${R}" fill="none" stroke="${pct<100?"#FF5E3A":"#1C7A4B"}" stroke-width="12"/>
+    <circle cx="65" cy="65" r="${R}" fill="none" stroke="#1C7A4B" stroke-width="12" stroke-dasharray="${ac.toFixed(1)} ${(C-ac).toFixed(1)}" transform="rotate(-90 65 65)"/>
+    <text x="65" y="69" class="num" text-anchor="middle">${pct}%</text>
+    <text x="65" y="86" class="lbl" text-anchor="middle">de acerto</text>
   </svg>`;
 }
-
 function _barrasPorDia(serie){
-  /* Marca fina: a barra tem largura máxima e fica centrada na coluna, em vez de
-     esticar até encostar na vizinha. Bloco grosso e saturado lê alto e cansa;
-     a informação aqui é a ALTURA, e não a área pintada. */
-  const max=Math.max(1,...serie.map(d=>d.n));
-  const compacto=serie.length>12;
-  return `<div class="pex-barras${compacto?" compacto":""}" role="img"
-      aria-label="Questões respondidas por dia nos últimos ${serie.length} dias">
-    ${serie.map(d=>{
-      const h=Math.round((d.n/max)*100);
-      const t=`${d.n} ${d.n===1?"questão":"questões"} em ${d.rotulo}${d.n?` · ${Math.round((d.ok/d.n)*100)}% de acerto`:""}`;
-      return `<div class="pex-col" title="${esc(t)}">
-        <div class="pex-col-n">${d.n||""}</div>
-        <div class="pex-col-trilho"><div class="pex-col-barra${d.hoje?" hoje":""}" style="height:${d.n?Math.max(h,2):0}%"></div></div>
-        <div class="pex-col-dia">${compacto?d.rotulo.slice(0,2):d.rotulo}</div>
-        ${compacto?"":`<div class="pex-col-dow">${d.hoje?"Hoje":d.dow}</div>`}
-      </div>`;
-    }).join("")}
-  </div>`;
+  const max=Math.max(1,...serie.map(d=>d.n)), longo=serie.length>12;
+  return `<div class="ds-cols${longo?" longo":""}" role="img" aria-label="Questões respondidas por dia nos últimos ${serie.length} dias">${serie.map(d=>{
+    const t=`${d.n} ${d.n===1?"questão":"questões"} em ${d.rotulo}${d.n?`, ${Math.round((d.ok/d.n)*100)}% de acerto`:""}`;
+    return `<div class="ds-col${d.hoje?" hoje":""}" title="${esc(t)}"><span class="n">${d.n||""}</span><span class="t">${d.n?`<i style="height:${Math.max(3,Math.round((d.n/max)*100))}%"></i>`:""}</span><span class="d">${longo?d.rotulo.slice(0,2):d.hoje?"Hoje":esc(d.dow)}</span></div>`;
+  }).join("")}</div>`;
 }
 
 function renderPainelExercicios(){
   const el=document.getElementById("painelExercicios");
   if(!el) return;
-  if(!STATE.prefeitura){ el.innerHTML=""; return; }
+  if(!STATE.prefeitura||!STATE.inicio||_dashSemRegistro()){ el.innerHTML=""; return; }
   let r=null; try{ r=calcExercicios(_exPeriodo); }catch(e){}
   if(!r) { el.innerHTML=""; return; }
-
   if(!r.temDados){
-    el.innerHTML=`<div class="painel-sec">
-      <div class="painel-sec-head">
-        <span class="painel-sec-tit">🎯 Painel de Exercícios</span>
-        <span class="painel-sec-sub">acompanhe seu desempenho e a evolução ao longo do tempo</span>
-      </div>
-      <div class="pex-vazio">
-        <div class="pex-vazio-ic">✏️</div>
-        <div class="pex-vazio-tit">Você ainda não respondeu nenhuma questão</div>
-        <div class="pex-vazio-txt">Resolva exercícios e este painel passa a mostrar seu percentual de acertos, o ritmo diário e a evolução por semana.</div>
-        <button type="button" class="pex-vazio-btn" data-action="navTo" data-page="exercicios">Ir para os Exercícios →</button>
-      </div>
-    </div>`;
+    el.innerHTML=`<section class="ds-card"><div class="ds-head"><h2>Questões</h2></div>
+      <div class="ds-vazio"><p>Você ainda não respondeu nenhuma questão. É o acerto nelas que mostra o que você domina de verdade.</p>
+      <button type="button" class="ds-btn" data-action="navTo" data-page="exercicios">Responder questões</button></div></section>`;
     return;
   }
-
-  const chip=(v,t)=>`<button type="button" class="pex-chip${_exPeriodo===v?" on":""}" data-action="exSetPeriodo" data-p="${v}">${t}</button>`;
-  const varTxt=r.variacao===null
-    ? `<span class="pex-var neutro">sem semana anterior para comparar</span>`
-    : `<span class="pex-var ${r.variacao>=0?"sobe":"desce"}">${r.variacao>=0?"↑":"↓"} ${Math.abs(r.variacao)}% em relação à semana anterior</span>`;
-  const rotuloPeriodo={hoje:"hoje",7:"nos últimos 7 dias",30:"nos últimos 30 dias",sempre:"desde o início"}[_exPeriodo];
-
-  el.innerHTML=`<div class="painel-sec">
-    <div class="painel-sec-head">
-      <span class="painel-sec-tit">🎯 Painel de Exercícios</span>
-      <span class="painel-sec-sub">acompanhe seu desempenho e a evolução ao longo do tempo</span>
-    </div>
-    <div class="pex-grid">
-      <div class="pex-card">
-        <div class="pex-card-head">
-          <span class="pex-card-tit">Desempenho geral</span>
-          <span class="pex-card-sub">percentual de acertos ${rotuloPeriodo}</span>
-        </div>
-        <div class="pex-anel-wrap">
-          <div class="pex-leg">
-            <div class="pex-leg-top"><span class="pex-dot verde"></span><span class="pex-leg-pct">${r.pct}%</span></div>
-            <div class="pex-leg-t">Acertos</div>
-            <div class="pex-leg-q">${r.acertos} ${r.acertos===1?"questão":"questões"}</div>
-          </div>
-          ${_anelDesempenho(r.pct,r.total)}
-          <div class="pex-leg dir">
-            <div class="pex-leg-top"><span class="pex-dot vermelho"></span><span class="pex-leg-pct erro">${100-r.pct}%</span></div>
-            <div class="pex-leg-t">Erros</div>
-            <div class="pex-leg-q">${r.erros} ${r.erros===1?"questão":"questões"}</div>
-          </div>
-        </div>
-        <div class="pex-chips">${chip("hoje","Hoje")}${chip("7","7 dias")}${chip("30","30 dias")}${chip("sempre","Sempre")}</div>
-      </div>
-      <div class="pex-card">
-        <div class="pex-card-head">
-          <span class="pex-card-tit">Questões respondidas por dia</span>
-          <span class="pex-card-sub">últimos ${r.serie.length} dias</span>
-        </div>
-        ${_barrasPorDia(r.serie)}
-        <div class="pex-rodape">
-          <span class="pex-media"><strong>${r.mediaDiaria}</strong> ${r.mediaDiaria===1?"questão":"questões"} por dia, média dos últimos 7 dias</span>
-          ${varTxt}
-        </div>
+  const chip=(v,t)=>`<button type="button" class="ds-chip${_exPeriodo===v?" on":""}" data-action="exSetPeriodo" data-p="${v}" aria-pressed="${_exPeriodo===v}">${t}</button>`;
+  const q=n=>n===1?"questão":"questões";
+  const quando={hoje:"hoje",7:"nos últimos 7 dias",30:"nos últimos 30 dias",sempre:"desde o início"}[_exPeriodo];
+  const total=r.acertos+r.erros;
+  /* Sem nada na janela o grafico seria uma fileira de tracos. A frase ocupa
+     menos e diz o que fazer. */
+  if(!total&&!r.serie.some(d=>d.n)){
+    el.innerHTML=`<section class="ds-card"><div class="ds-head meio"><h2>Questões</h2>
+      <div class="ds-chips" role="group" aria-label="Período">${chip("hoje","Hoje")}${chip("7","7 dias")}${chip("30","30 dias")}${chip("sempre","Sempre")}</div></div>
+      <div class="ds-vazio"><p>Nenhuma questão respondida ${quando}.</p>
+      <button type="button" class="ds-btn" data-action="navTo" data-page="exercicios">Responder questões</button></div></section>`;
+    return;
+  }
+  el.innerHTML=`<section class="ds-card">
+    <div class="ds-head meio"><h2>Questões</h2>
+      <div class="ds-chips" role="group" aria-label="Período">${chip("hoje","Hoje")}${chip("7","7 dias")}${chip("30","30 dias")}${chip("sempre","Sempre")}</div></div>
+    <div class="ds-quest">
+      <div class="ds-anel">${total
+        ?`${_anelDesempenho(r.pct,total)}<ul class="ds-leg"><li><i></i><span><b>${r.acertos}</b> ${r.acertos===1?"certa":"certas"}</span></li><li class="e"><i></i><span><b>${r.erros}</b> ${r.erros===1?"errada":"erradas"}</span></li></ul>`
+        :`<p class="ds-pe" style="margin:0">Nenhuma questão respondida ${quando}.</p>`}</div>
+      <div class="ds-dias">${_barrasPorDia(r.serie)}
+        <div class="ds-pe"><b>${r.mediaDiaria} ${q(r.mediaDiaria)} por dia</b> na última semana${r.variacao===null?"":r.variacao===0?", igual à anterior":`, ${Math.abs(r.variacao)}% ${r.variacao>0?"a mais":"a menos"} que na anterior`}.</div>
       </div>
     </div>
-  </div>`;
+  </section>`;
 }
 
 function renderHabito(){
-  /* Os três cards do hábito vivem em contêineres separados desde 05/09/2026:
-     "Quando você estuda" fica ao lado da Aderência, e Consistência e Desafios
-     descem para a segunda linha do Painel de Consistência. */
-  const elR=document.getElementById("habRitmo");
-  const elM=document.getElementById("habMes");
-  const elD=document.getElementById("habDesafios");
-  if(!elR||!elM||!elD) return;
-  if(!STATE.inicio){ elR.innerHTML=elM.innerHTML=elD.innerHTML=""; return; }
-  const semanas=window.innerWidth<=480?8:12;
-  const hm=calcHeatmapConsistencia(semanas);
-  const mc=calcMesConsistencia(_habMesOffset);
-  const rt=calcRitmoSemanal();
-  const r=hm.resumo;
-  elR.innerHTML=`<div class="hab-card">
-      <div class="hab-head"><span class="hab-tit">📊 Quando você estuda</span><span class="hab-sub">distribuição dos seus registros</span></div>
-      ${_htmlRitmo(rt)}
-      <div class="rt-insight">${_insightRitmo(rt)}</div>
-    </div>`;
-  elM.innerHTML=`<div class="hab-card">
-      <div class="hab-head"><span class="hab-tit">🔥 Consistência</span><span class="hab-sub">seu ritmo no mês</span></div>
-      <div class="cm-layout">
-        <div class="cm-cal">${_htmlMes(mc)}</div>
-        <div class="cm-lado">${_htmlMesResumo(mc,r)}</div>
+  const el=document.getElementById("dashConstancia");
+  if(!el) return;
+  if(!STATE.inicio||_dashSemRegistro()){ el.innerHTML=""; return; }
+  const mc=calcMesConsistencia(_habMesOffset), r=calcHeatmapConsistencia(12).resumo, mk=calcMarcos(r.sequencia,r.recorde);
+  const d=n=>n===1?"dia":"dias", alvo=r.recordeAnterior||0, mes=_MES_LONGO[mc.mes], mesAnt=_MES_LONGO[(mc.mes+11)%12], me=mc.resumo;
+  const seq=!r.sequencia?"Um dia registrado já começa a sequência."
+    :r.sequencia>=alvo?"É a sua maior sequência até agora."
+    :`Seu recorde é ${alvo} ${d(alvo)}.`;
+  const escudo=r.escudoUsado?"Uma falta por mês não zera a sequência, e a deste mês já foi usada.":"Uma falta por mês não zera a sequência.";
+  const seta=x=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x}"/></svg>`;
+  const ins=r.sequencia?_insightRitmo(calcRitmoSemanal()):"";
+  el.innerHTML=`<section class="ds-card">
+    <div class="ds-head meio"><h2>Constância</h2>
+      <div class="ds-mes"><button type="button" data-action="navegarMesHabito" data-dir="-1" aria-label="Mês anterior">${seta("m15 18-6-6 6-6")}</button><span>${mes} de ${mc.ano}</span><button type="button" data-action="navegarMesHabito" data-dir="1" aria-label="Próximo mês"${_habMesOffset>=0?" disabled":""}>${seta("m9 18 6-6-6-6")}</button></div></div>
+    <div class="ds-const">
+      <div>${_htmlMes(mc)}</div>
+      <div class="ds-lado">
+        <div class="ds-dado"><div class="v">${r.sequencia} <small>${d(r.sequencia)} ${r.sequencia===1?"seguido":"seguidos"}</small></div>
+          <p>${seq}${r.sequencia&&mk.proximo?` Faltam ${mk.faltam} para chegar a ${mk.proximo}.`:""}</p><p>${escudo}</p></div>
+        <div class="ds-dado"><div class="v">${me.estudados} <small>${d(me.estudados)} de estudo em ${mes}</small></div>
+          ${me.mesAnterior?`<p>Foram ${me.mesAnterior} ${me.mesFechado?`em ${mesAnt}`:`no mesmo período de ${mesAnt}`}.</p>`:""}${ins?`<p>${ins}</p>`:""}</div>
       </div>
-    </div>`;
-  elD.innerHTML=`<div class="hab-card gam">
-      <div class="hab-head"><span class="hab-tit">🏅 Desafios</span><span class="hab-sub">sequência e marcas</span></div>
-      ${_blocoGamificacao(r)}
-    </div>`;
+    </div>
+  </section>`;
   _celebrarMarco(r.sequencia);
-}
-function renderCoach(prog, conf, ritmo, projecao, totalRev){
-  const el=document.getElementById("coachText");
-  const hl=document.getElementById("coachHighlight");
-  const badge=document.getElementById("coachBadge");
-  if(badge&&!isRetaFinal().active) badge.textContent="✦ Coach Bússola";
-  if(el) el.innerHTML=buildCoachHtml(prog,conf,ritmo,projecao,totalRev);
-  if(hl) hl.style.display="none";
-  atualizarCoachIA(montarCoachDiagnostico(prog,conf,ritmo,projecao,totalRev));
 }
 
 /* ── COACH COM IA (redação) ──
@@ -2713,7 +2196,7 @@ function renderCoach(prog, conf, ritmo, projecao, totalRev){
    buildCoachHtml segue com o texto de regras. */
 function montarCoachDiagnostico(prog,conf,ritmo,projecao,totalRev){
   const materias=calcMateriasStats();
-  const cob=calcCobertura(), det=calcProgressoDetalhado();
+  const cob=calcCobertura(), det=calcProgressoDetalhado(), pl=resumoDoPlano();
   const atras=materias.filter(m=>m.prog>0&&m.prog<cob.pct-10).sort((a,b)=>b.peso-a.peso).slice(0,2)
     .map(m=>({nome:m.nome,peso:m.peso,progPct:m.prog,confPct:m.conf,dominioPct:m.dominio}));
   // Risco = peso alto com pouco domínio (confiança já pesada pela cobertura)
@@ -2723,16 +2206,18 @@ function montarCoachDiagnostico(prog,conf,ritmo,projecao,totalRev){
     nome:(STATE.nome||"").split(" ")[0]||"Candidato",
     concurso:(EDITAIS[STATE.prefeitura]||{}).nome||"",
     diasRestantes:calcDiasRestantes(),
-    aderenciaPct:prog,
+    /* O plano se refaz com a falta, entao "aderencia" e quanto do edital cabe
+       nele. Mandar os dias do calendario faria a IA cobrar o que ja foi absorvido. */
+    aderenciaPct:pl&&pl.total?Math.round(100*(pl.total-pl.faltam)/pl.total):prog,
     ritmo:ritmo&&ritmo.emoji==="🟢"?"acima do planejado":ritmo&&ritmo.emoji==="🟡"?"moderado":"abaixo do planejado",
-    diasConcluidos:det.done, diasEsperados:Math.max(det.total,det.done),
+    diasConcluidos:det.done, diasEsperados:det.done,
     sequenciaDias:calcStreak(),
     topicosCobertos:cob.cobertos, totalTopicos:cob.total, coberturaPct:cob.pct,
     confiancaMediaPct:conf,
     revisoesPendentes:totalRev,
-    diasSemRegistro:getMissedDays().length,
+    diasSemRegistro:0,   // dia perdido volta para a fila: não há o que cobrar
     materiasAtrasadas:atras, materiasFracas:fracas,
-    recuperacaoAtiva:!!STATE.redistribuindo
+    recuperacaoAtiva:false
   };
 }
 let _coachIABusy=false;
@@ -2792,18 +2277,19 @@ function getSugestaoAntecipacaoHtml(){
   return `<div style="margin:0 0 .8rem;font-size:.85rem;color:#14532d;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.28);border-radius:8px;padding:.6rem .8rem;line-height:1.45">
     <strong>🎯 Você pode marcar a prova mais cedo.</strong>
     <p style="margin:.35rem 0 .15rem">No ritmo atual, o conteúdo termina em <strong>${_dm(a.fimConteudo)}</strong>, com <strong>${a.semanasFolga} semana(s)</strong> de sobra antes da Revisão Geral.</p>
-    <p style="margin:.15rem 0 0">Mantendo o método, a prova poderia ser já em <strong>${_dm(a.provaMinima)}</strong>. Se preferir manter a data atual, esse tempo vira uma segunda passagem pelo edital, o que também é bom.</p>
+    <p style="margin:.15rem 0 0">Mantendo o método, a prova poderia ser já em <strong>${_dm(a.provaMinima)}</strong>. Se preferir manter a data atual, esse tempo vira reforço com questões, o que também é bom.</p>
   </div>`;
 }
 
 function getMarcosHtml(){
-  if(!STATE.prova||!STATE.inicio) return "";
+  if(!STATE.prova||!STATE.inicio||STATE.prova<fmt(new Date())) return "";
   let lim=null; try{ lim=getLimiteConteudo(); }catch(e){}
   if(!lim) return "";
   const rg=fmt(lim);
-  const ultimo=new Date(lim); ultimo.setDate(ultimo.getDate()-1);
+  /* O dia em que o conteudo termina de verdade, e nao a vespera da Revisao Geral. */
+  const pl=resumoDoPlano(), feito=pl&&pl.estudados>=pl.total;
   return `<p style="margin:0 0 .7rem;font-size:.78rem;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .7rem">
-    📌 <strong>Marcos do plano:</strong> conteúdo até <strong>${_dm(fmt(ultimo))}</strong> ·
+    📌 <strong>Marcos do plano:</strong> ${feito?"conteúdo concluído":pl&&pl.fim?`conteúdo até <strong>${_dm(pl.fim)}</strong>`:"conteúdo até a Revisão Geral"} ·
     Revisão Geral em <strong>${_dm(rg)}</strong> ·
     prova em <strong>${_dm(STATE.prova)}</strong>.
     Entre a Revisão Geral e a prova só há exercícios e treino.</p>`;
@@ -2811,6 +2297,7 @@ function getMarcosHtml(){
 
 function fmtHoras(v){
   const H=Math.floor(v), M=Math.round((v-H)*60);
+  if(!H) return M+" minutos";
   return M?`${H}h${String(M).padStart(2,"0")}min`:`${H}h`;
 }
 
@@ -2858,16 +2345,15 @@ function buildCoachHtml(prog, conf, ritmo, projecao, totalRev){
   const atrasadas=materias.filter(m=>m.prog>0&&m.prog<overallProg-10).sort((a,b)=>(b.peso-a.peso));
   const fracos=materias.filter(m=>m.conf<50&&m.conf>0).sort((a,b)=>(a.conf-b.conf));
   const adiantadas=materias.filter(m=>m.prog>overallProg+10).sort((a,b)=>(b.prog-a.prog));
-  const missedDays=getMissedDays().length;
 
   // ── Bloco 1: Situação Geral ────────────────────────────────────
   const temSessoes=Object.values(STATE.dias).some(d=>d.percepcao);
   let situacaoEmoji, situacaoTxt;
   if(!temSessoes){
     situacaoEmoji="🆕"; situacaoTxt="Nenhuma sessão registrada ainda";
-  } else if(ritmo.emoji==="🟢"){ situacaoEmoji="🟢"; situacaoTxt="Acima do ritmo ideal"; }
+  } else if(ritmo.emoji==="🟢"){ situacaoEmoji="🟢"; situacaoTxt="Plano em dia"; }
   else if(ritmo.emoji==="🟡"){ situacaoEmoji="🟡"; situacaoTxt="Ritmo moderado"; }
-  else { situacaoEmoji="🔴"; situacaoTxt="Abaixo do ritmo — acelere!"; }
+  else { situacaoEmoji="🔴"; situacaoTxt="Prazo curto para o edital"; }
 
   const det=calcProgressoDetalhado();
   const cob=calcCobertura();
@@ -2896,36 +2382,25 @@ function buildCoachHtml(prog, conf, ritmo, projecao, totalRev){
     html+=`<p style="margin:0;font-size:.82rem;color:#475569">Para começar: acesse <strong>Hoje</strong>, leia o edital, avalie com as estrelas e siga o cronograma. Priorize: ${topStr}.</p>`;
   } else if(getCoachIAHtml()){
     // ── Redação da IA (diagnóstico continua vindo do motor de regras) ──
-    if(STATE.redistribuindo){
-      const extrasPend=calcExtrasPendentes();
-      if(extrasPend>0) html+=`<p style="margin:0 0 .8rem;font-size:.85rem;color:#1d4ed8;background:rgba(29,78,216,.06);border:1px solid rgba(29,78,216,.15);border-radius:8px;padding:.5rem .7rem">⚖️ <strong>Recuperação em andamento:</strong> ${extrasPend} tópico(s) extra(s) distribuído(s) no cronograma.</p>`;
-    }
     html+=getCoachIAHtml();
     html+=`<p style="margin:.8rem 0 0;font-size:.68rem;color:#94a3b8">✦ Redigido com IA a partir dos seus números de hoje</p>`;
   } else {
     // ── Parágrafo 1: situação geral ────────────────────────────
     let p1="";
+    const pl=resumoDoPlano(), fimStr=!pl||!pl.fim||pl.estudados>=pl.total?"":pl.auto||pl.antes==null?`O conteúdo termina em <strong>${_dm(pl.fim)}</strong>. `
+      :`O conteúdo termina <strong>${pl.antes} ${pl.antes===1?"dia":"dias"} antes da prova</strong>. `;
     const nomeUsuario=STATE.nome.split(" ")[0]||"Candidato";
-    const diasStr=diasRestantes!==null?` Faltam <strong>${diasRestantes} dias</strong> para a prova.`:"";
+    const diasStr=diasRestantes!==null?STATE.prova<fmt(new Date())?"":diasRestantes===0?" A prova é hoje.":` ${diasRestantes===1?"Falta":"Faltam"} <strong>${diasRestantes} ${diasRestantes===1?"dia":"dias"}</strong> para a prova.`:"";
     if(ritmo.emoji==="🟢"){
-      p1=`<strong>${esc(nomeUsuario)}</strong>, você está acima do ritmo planejado — <strong>${prog}%</strong> de aderência ao cronograma com <strong>${det.done} dias</strong> de estudo concluídos.${diasStr}`;
+      p1=`<strong>${esc(nomeUsuario)}</strong>, seu plano está em dia. ${fimStr}Até aqui são <strong>${det.done} ${det.done===1?"dia":"dias"}</strong> de estudo.${diasStr}`;
     } else if(ritmo.emoji==="🟡"){
-      p1=`<strong>${esc(nomeUsuario)}</strong>, seu ritmo está moderado — <strong>${prog}%</strong> de aderência ao cronograma (<strong>${det.done}</strong> de <strong>${Math.max(det.total,det.done)}</strong> dias esperados).${diasStr}`;
+      p1=`<strong>${esc(nomeUsuario)}</strong>, dá tempo, com pouca folga. ${fimStr}Até aqui são <strong>${det.done} ${det.done===1?"dia":"dias"}</strong> de estudo.${diasStr}`;
     } else {
-      p1=`<strong>${esc(nomeUsuario)}</strong>, seu ritmo está abaixo do esperado — apenas <strong>${prog}%</strong> de aderência (<strong>${det.done}</strong> de <strong>${Math.max(det.total,det.done)}</strong> dias concluídos).${diasStr}`;
+      p1=`<strong>${esc(nomeUsuario)}</strong>, no ritmo atual <strong>${Math.abs(projecao||0)} tópicos</strong> não cabem até a prova.${diasStr} A tela Hoje mostra as saídas: mais tempo por dia, outra data ou deixar os tópicos em que você já vai bem por último.`;
     }
-    if(streak>1) p1+=` Você mantém uma sequência de <strong>${streak} dias consecutivos</strong> de estudo — ótima consistência.`;
+    if(STATE.prova&&STATE.prova<fmt(new Date())) p1=`<strong>${esc(nomeUsuario)}</strong>, sua prova foi em <strong>${_dm(STATE.prova)}</strong>. Conte na tela Hoje como foi e monte o próximo plano.`;
+    else if(streak>1) p1+=` Você mantém uma sequência de <strong>${streak} dias consecutivos</strong> de estudo — ótima consistência.`;
     html+=`<p style="margin:0 0 .8rem">${p1}</p>`;
-
-    // ── Recuperação em andamento ──
-    if(STATE.redistribuindo){
-      const extrasPend=calcExtrasPendentes();
-      if(extrasPend>0){
-        html+=`<p style="margin:0 0 .8rem;font-size:.85rem;color:#1d4ed8;background:rgba(29,78,216,.06);border:1px solid rgba(29,78,216,.15);border-radius:8px;padding:.5rem .7rem">⚖️ <strong>Recuperação em andamento:</strong> ${extrasPend} tópico(s) extra(s) distribuído(s) no cronograma. O ritmo está levemente acelerado até você se equilibrar.</p>`;
-      } else {
-        STATE.redistribuindo=false; delete STATE.diasRedistribuir; save();
-      }
-    }
 
     // ── Parágrafo 2: cobertura e confiança ─────────────────────
     let p2="";
@@ -2956,9 +2431,7 @@ function buildCoachHtml(prog, conf, ritmo, projecao, totalRev){
 
     // ── Parágrafo 4: ação recomendada ──────────────────────────
     let p4="";
-    if(missedDays>0){
-      p4=`⚠️ Você tem <strong>${missedDays} dia(s) sem registro</strong>. Use o modal de recuperação para redistribuir esses tópicos e não perder o fio do plano.`;
-    } else if(totalRev>0){
+    if(totalRev>0){
       p4=`🔔 Há <strong>${totalRev} revisão(ões) pendentes</strong>. Acesse a aba <strong>Revisões</strong> para consolidar o conteúdo já estudado — a revisão espaçada é fundamental para fixação.`;
     } else if(matAtrasadas.length>0){
       const top=matAtrasadas[0];
@@ -2966,10 +2439,10 @@ function buildCoachHtml(prog, conf, ritmo, projecao, totalRev){
     } else if(matFracas.length>0){
       const top=matFracas[0];
       p4=`💡 Use o próximo <strong>Retorno Técnico</strong> para reforçar <strong>${top.nome}</strong> com exercícios práticos. Meta: elevar o domínio de ${top.dominio}% para 60%+.`;
-    } else if(diasRestantes!==null&&diasRestantes<30){
+    } else if(diasRestantes!==null&&diasRestantes>0&&diasRestantes<30){
       p4=`🏁 Você está na reta final. Com ${diasRestantes} dias, foque em <strong>simulados cronometrados</strong> e revisões dos tópicos de maior peso.`;
     } else if(projecao!==null&&projecao<0){
-      p4=`⚡ A projeção indica risco de não concluir o conteúdo a tempo. Adicione <strong>1 tópico extra</strong> nos fins de semana para recuperar os ${Math.abs(projecao)} dias de atraso.`;
+      p4=`O prazo atual deixa <strong>${Math.abs(projecao)} tópicos</strong> de fora. Escolha na tela <strong>Hoje</strong> como quer seguir.`;
     } else {
       p4=`✅ Tudo em ordem por hoje. Continue no ritmo, registre sua sessão ao final do dia e mantenha a sequência.`;
     }
@@ -3078,7 +2551,7 @@ function getDicaDoDia(){
   ];
   if(pos===6||totalRev>0) return "A revisão de hoje é o que impede o esquecimento de amanhã. Resolva questões, não releia.";
   if(streak>=7) return `${streak} dias consecutivos. A disciplina já está trabalhando a seu favor — continue.`;
-  if(dias!==null&&dias<=30) return `Faltam ${dias} dias. Priorize revisões e exercícios. Conteúdo novo só vale se consolidado.`;
+  if(dias!==null&&dias>0&&dias<=30) return `Faltam ${dias} dias. Priorize revisões e exercícios. Conteúdo novo só vale se consolidado.`;
   if(dias!==null&&dias>0&&STATE.dias&&Object.keys(STATE.dias).length===0) return "Não tente recuperar tudo de uma vez. Faça apenas a próxima tarefa do dia.";
   return dicas[diaIdx];
 }
@@ -3097,15 +2570,16 @@ function _hojeProxAtividade(){
   for(let i=1;i<=21;i++){
     d.setDate(d.getDate()+1);
     const k=fmt(d);
-    if(STATE.prova&&k>STATE.prova) return null;
-    if(isDiaLivre(d.getDay())) continue;
+    const t=tipoDoDia(k);
+    if(t==="fora") return null;
+    if(t==="descanso"||t==="antes") continue;
     const p=getCicloPos(k);
-    if(p<0) continue;
     const quando=i===1?"Amanhã"
       :(i<7?d.toLocaleDateString("pt-BR",{weekday:"long"})
            :d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}));
     if(p===5) return {quando,titulo:"Retorno Técnico",sub:"reforço dos pontos fracos da semana",key:k,revisoes:0};
     if(p===6) return {quando,titulo:"Exercícios de Revisão",sub:"questões dos ciclos encerrados",key:k,revisoes:1};
+    if(_HJ_TIPOS[t]) return {quando,titulo:_HJ_TIPOS[t].titulo,sub:_HJ_TIPOS[t].curto,key:k,revisoes:0};
     const tops=(typeof getTopicosDoDia==="function")?getTopicosDoDia(k):[];
     if(!tops.length) continue;
     const mats=[...new Set(tops.map(t=>t.mat))];
@@ -3121,12 +2595,94 @@ function _hojeProxRevisao(){
   for(let i=0;i<=60;i++){
     const k=fmt(d);
     if(STATE.prova&&k>STATE.prova) return null;
-    if(!isDiaLivre(d.getDay())&&getCicloPos(k)===6){
+    if(getCicloPos(k)===6){
       return {dias:i,rotulo:i===0?"hoje":i===1?"amanhã":i<7?("em "+i+" dias"):d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})};
     }
     d.setDate(d.getDate()+1);
   }
   return null;
+}
+/* Dias do plano que não são conteúdo, revisão nem descanso. Antes eles caíam no
+   ramo de conteúdo e a tela dizia "Nenhum conteúdo novo previsto". */
+const _HJ_TIPOS={
+  mini:{selo:"Mini simulado",frase:"Hoje é dia de testar o que você aprendeu.",titulo:"Mini simulado",curto:"questões das três últimas revisões",
+    sub:"Questões das três últimas revisões. Responda sem consultar o material.",botao:"Abrir o simulado",ir:"simulado"},
+  rg:{selo:"Revisão Geral",frase:"Hoje é o ensaio da prova.",titulo:"Revisão Geral",curto:"simulado completo",
+    sub:"Simule a prova inteira, com o tempo real e sem consultar.",botao:"Abrir a Revisão Geral",ir:"simulado"},
+  treino:{selo:"Treino",frase:"Agora é treino até a prova.",titulo:"Treino de questões",curto:"sem conteúdo novo",
+    sub:"Não há conteúdo novo daqui até a prova. Refaça as questões que você errou.",botao:"Responder questões",ir:"exercicios"},
+  reforco:{selo:"Edital concluído",frase:"Você estudou o edital inteiro.",titulo:"Reforço com questões",curto:"o edital já está concluído",
+    sub:"Daqui até a prova, o que mais rende é responder questões e rever os tópicos de nota baixa.",botao:"Responder questões",ir:"exercicios"},
+  prova:{selo:"Dia da prova",frase:"Chegou o dia.",titulo:"Dia da prova",curto:"boa prova",
+    sub:"Leve o documento e chegue com antecedência. Boa prova.",botao:"",ir:""}
+};
+/* ── O PLANO SE AJUSTOU ──
+   Uma linha calma quando o plano absorveu uma falta ou um adiantamento. Só vira
+   pergunta quando a conta não fecha, e aí com as saídas já calculadas. */
+function _avisoPlanoHtml(){
+  if(!_vivo()) return "";
+  const h=fmt(new Date()), r=resumoDoPlano(), a=STATE.avisoPlano&&STATE.avisoPlano.k===h?STATE.avisoPlano:null;
+  if(!r) return "";
+  if(r.faltam&&!(STATE.prazoAceito>=r.faltam)&&STATE.avisoAdiado!==h){
+    const s=simularPlano({prova:STATE.prova}); if(!s||!s.faltam) return "";
+    const n=s.faltam, forte=materiasMaisFortes().length>0;
+    const b=(tipo,txt,sub)=>`<button type="button" class="hj-saida" data-action="planoSaida" data-tipo="${tipo}"><b>${txt}</b><span>${sub}</span></button>`;
+    return `<section class="hj-plano pergunta" aria-label="Seu prazo">
+      <h2>${n===1?"1 tópico não cabe":n+" tópicos não cabem"} até a prova</h2>
+      <p>O plano foi refeito com o que falta. Escolha como quer seguir:</p>
+      <div class="hj-saidas">
+        ${s.horasQueCobrem?b("horas",`Estudar ${_rotuloHoras(s.horasQueCobrem)} por dia`,"Cabe tudo, com a mesma data."):""}
+        ${b("prova",`Mudar a prova para ${_dm(s.previsao)}`,"Cabe tudo, no ritmo de hoje.")}
+        ${b("manter",`Manter e deixar ${n} por último`,forte?"Ficam para o fim os das matérias em que você mais acerta.":"Os últimos da ordem de estudo.")}
+      </div>
+      <button type="button" class="hj-link" data-action="planoSaida" data-tipo="depois">Decidir depois</button>
+    </section>`;
+  }
+  if(!a) return "";
+  const fim=!r.fim?"":r.auto||r.antes==null?`O conteúdo termina em <strong>${_dm(r.fim)}</strong>.`
+    :`termina o conteúdo <strong>${r.antes} ${r.antes===1?"dia":"dias"} antes da prova</strong>.`;
+  const soData=r.auto||r.antes==null;
+  const txt=a.tipo==="novo"?`Seu cronograma agora se ajusta sozinho. O que ficou para trás voltou para a fila, e suas notas continuam aqui. ${fim?(soData?fim:"Você "+fim):""}`
+    :a.tipo==="adiantou"?`Você adiantou ${a.n===1?"1 tópico":a.n+" tópicos"}. ${fim?(soData?fim:"Agora "+fim):""}`
+    :`Plano ajustado. ${fim?(soData?fim:"Você segue no caminho: "+fim):""}`;
+  return `<p class="hj-plano linha" role="status">${_HJ_VISTO}<span>${txt}</span></p>`;
+}
+function planoSaida(tipo){
+  const s=simularPlano({prova:STATE.prova}); if(!s) return;
+  if(tipo==="depois") STATE.avisoAdiado=fmt(new Date());
+  if(tipo==="manter"){ _aceitarPrazo(s.faltam); replanejar(); }
+  if(tipo==="horas"&&s.horasQueCobrem){ STATE.horasDia=s.horasQueCobrem; _aceitarPrazo(0); replanejar(); }
+  if(tipo==="prova"){ STATE.prova=s.previsao; STATE.provaAuto=false; _aceitarPrazo(0); replanejar(); }
+  save(); renderTudo(); renderHoje();
+  if(tipo==="horas") showToast(`Plano refeito com ${_rotuloHoras(STATE.horasDia)} por dia.`);
+  if(tipo==="prova") showToast(`Prova em ${_dm(STATE.prova)}. O plano já conta com essa data.`);
+  if(tipo==="manter") showToast("Combinado. O plano segue com a data atual.");
+}
+/* ── PROVA VENCIDA ──
+   Antes a tela continuava pedindo estudo de um plano que já tinha acabado. */
+function _hojeCicloEncerradoHtml(dataExt,saud,primeiro,cob){
+  const c=STATE.cicloEncerrado;
+  const passo=!c?`<h2>Ciclo encerrado. Como foi a prova?</h2>
+      <p>Seu plano ia até ${_dm(STATE.prova)}, com ${cob.cobertos} de ${cob.total} tópicos estudados.</p>
+      <div class="hj-acoes">
+        <button type="button" class="hj-btn" data-action="cicloResultado" data-r="passei">Passei</button>
+        <button type="button" class="hj-btn hj-btn-sec" data-action="cicloResultado" data-r="nao">Ainda não foi desta vez</button>
+        <button type="button" class="hj-btn hj-btn-sec" data-action="cicloResultado" data-r="adiada">Não fiz a prova</button>
+      </div>`
+    :`<h2>${c==="passei"?"Parabéns pela aprovação!":c==="nao"?"Tudo bem. Vamos montar o próximo ciclo?":"Vamos marcar uma nova data?"}</h2>
+      <p>${c==="passei"?"Se quiser seguir para outra certificação, é só montar um plano novo.":`Os ${cob.cobertos} tópicos que você já estudou continuam contando. O plano novo parte daí.`}</p>
+      <div class="hj-acoes">
+        <button type="button" class="hj-btn" data-action="abrirConfiguracao">Montar o próximo ciclo</button>
+        <button type="button" class="hj-btn hj-btn-sec" data-action="navTo" data-page="exercicios">Só treinar questões por enquanto</button>
+      </div>`;
+  return `<div class="hj-wrap"><header class="hj-topo"><div class="hj-saud">
+      <div class="hj-data">${dataExt}</div><div class="hj-titulo">${saud}, ${esc(primeiro)}.</div></div></header>
+    <section class="hj-plano pergunta">${passo}</section></div>`;
+}
+function cicloResultado(r){
+  STATE.cicloEncerrado=r;
+  (STATE.ciclos=STATE.ciclos||[]).push({prefeitura:STATE.prefeitura,prova:STATE.prova,resultado:r,em:fmt(new Date())});
+  save(); renderHoje();
 }
 function renderHoje(){
   const hojeKey=fmt(new Date());
@@ -3135,6 +2691,7 @@ function renderHoje(){
   const el=document.getElementById("hojeConteudo");
   if(!STATE.inicio){ el.innerHTML=`<div class="hoje-empty">Configure sua certificação para ver a missão do dia.</div>`; return; }
 
+  const tipo=tipoDoDia(hojeKey), livre=tipo==="descanso", outro=_HJ_TIPOS[tipo]||null;
   const dias=calcDiasRestantes();
   const pos=getCicloPos(hojeKey);
   const streak=calcStreak();
@@ -3153,7 +2710,7 @@ function renderHoje(){
 
   /* O tom da saudação vem do dia, não de uma frase fixa: "Bora avançar?"
      em cima de "Dia de descanso" se contradiz. */
-  let label="Hoje", titulo="", sub="", isContent=false, tipoChip="", fraseDia="Bora avançar?", resumoDia="";
+  let label="Hoje", titulo="", sub="", isContent=false, tipoChip="", fraseDia="Bora avançar?", resumoDia="", matDia="", recem=[], nTopicos=0, nFeitos=0;
   // Dia 1 (Orientações do Coach) vale enquanto não for concluído — mesmo que a data de início já tenha passado ou ainda esteja no futuro
   const isDia1=isHojeDia1();
   // Primeiro acesso: nada estudado ainda — estado de boas-vindas limpo, sem métricas zeradas
@@ -3162,17 +2719,17 @@ function renderHoje(){
     label="Dia 1"; tipoChip="🧭 Início da preparação";
     fraseDia="Hoje é dia de conhecer o terreno.";
     titulo="Orientações do Coach";
-    sub=`Leia o edital na íntegra, estude a <strong>Análise do Edital &amp; Banca</strong> e defina sua rotina de <strong>${STATE.horasDia}h/dia</strong>. Ao final, avalie sua clareza sobre o plano com as estrelas.`;
+    sub=`Leia o edital na íntegra, estude a <strong>Análise do Edital &amp; Banca</strong> e defina sua rotina de <strong>${fmtHoras(STATE.horasDia)} por dia</strong>. Ao final, avalie sua clareza sobre o plano com as estrelas.`;
     if(hojeKey<STATE.inicio) sub+=`<br><em style="color:#8A8072">Seu cronograma de conteúdo começa em ${parseDate(STATE.inicio).toLocaleDateString("pt-BR")}.</em>`;
     isContent=true;
-  } else if(isDiaLivre(dow)){
+  } else if(livre){
     tipoChip="☕ Descanso / consolidação";
     fraseDia="Hoje é dia de consolidar.";
     titulo="Dia de descanso";
     sub="Seu cérebro consolida enquanto você repousa. Aproveite para recuperar energia e voltar forte amanhã."
       +(est&&est.bonusLivre
         ?`<br><em style="color:#1C6B45">Você estudou hoje mesmo sendo dia livre. Isso entrou como bônus na sua ofensiva.</em>`
-        :`<br><em style="color:#8A8072">Se bater vontade de estudar, as opções abaixo não mexem no seu cronograma.</em>`);
+        :`<br><em style="color:#8A8072">Se bater vontade de estudar, o que você fizer hoje adianta o plano.</em>`);
   } else if(pos===5){
     tipoChip="⚡ Retorno Técnico";
     fraseDia="Hoje é dia de reforçar os pontos fracos.";
@@ -3183,6 +2740,8 @@ function renderHoje(){
     fraseDia="Hoje é dia de praticar questões.";
     titulo="Pratique os ciclos encerrados";
     sub="Questões dos ciclos anteriores. Pratique, não releia.";
+  } else if(outro){
+    fraseDia=outro.frase; titulo=outro.titulo; sub=outro.sub;
   } else {
     const topicos=getTopicosDiaBase(hojeKey);
     const extras=getExtrasDoDia(hojeKey);
@@ -3192,19 +2751,27 @@ function renderHoje(){
        tópicos" na saudacao, "3 tópicos para hoje" no titulo e "3 atividades"
        no resumo, tres vezes em quatro linhas. Quem conta agora e o cartao do
        passo, com "Agora · 1 de 3". (27/12/2026) */
-    const _multiTop=topicos.length>1;
-    fraseDia=_multiTop?"":"Hoje é dia de conteúdo novo.";
-    resumoDia="";
-    titulo=_multiTop?"":(topicos.length?esc(topicos[0].mat):"Conteúdo de hoje");
-    sub=renderTopicosHoje(hojeKey,topicos);
-    if(extras.length) sub+=`<section class="hoje-topico"><strong>Recuperação</strong>${extras.map(t=>`<div><p>${esc(t.mat)}: ${esc(t.top)}</p>${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}</div>`).join("")}</section>`;
+    fraseDia="";
+    recem=_hojeRecem(hojeKey,topicos);
+    nTopicos=topicos.length;
+    const _est=STATE.dias[hojeKey]||{};
+    nFeitos=nTopicos>1?topicos.filter((t,i)=>(_est.estrelasList||{})[i]).length:(_est.percepcao?1:0);
+    /* Um dia de uma materia so diz o nome dela uma vez, aqui. */
+    if(nTopicos&&topicos.every(t=>t.mat===topicos[0].mat)) matDia=topicos[0].mat;
+    sub=renderTopicosHoje(hojeKey,topicos,recem);
+    if(extras.length) sub+=`<section class="hoje-topico"><strong>Recuperação</strong>${extras.map(t=>`<div><p>${esc(t.mat)}: ${esc(t.top)}</p>${_btnConteudo(t.mat,t.top,"Ler o conteúdo")}${_btnAula(t.mat,t.top)}</div>`).join("")}</section>`;
     isContent=true;
   }
   // No modo Dia 1, as estrelas/conclusão referem-se ao registro do dia de início
   const estEf=isDia1?(STATE.dias[STATE.inicio]||{}):est;
   const starKey=isDia1?STATE.inicio:hojeKey;
   const estrelas=estEf.estrelas||(estEf.percepcao?nivelToStars(estEf.percepcao):0);
-  const concl=!!estEf.percepcao;
+  /* Cada tipo de dia se conclui de um jeito. Tópico adiantado num dia de
+     revisão grava nota no dia, mas não faz a revisão. */
+  const porTipo={rt:est.rtFeito,ex:est.revisaoFeita,mini:est.simuladoFeito,rg:est.revisaoGeralFeita,treino:est.treinoFeito,reforco:false,prova:false};
+  const concl=!isDia1&&tipo in porTipo?!!porTipo[tipo]:!!estEf.percepcao;
+  /* Dia de conteudo fechado: o Coach nao pode seguir pedindo para fechar. */
+  const fechado=nTopicos>0&&concl;
 
   const ringPct=cob.pct; const _RC=2*Math.PI*32; const rdash=Math.round(_RC*ringPct/100);
   const ritmo=calcRitmo();
@@ -3216,11 +2783,11 @@ function renderHoje(){
   } else if(confMedia===null){
     coachCurto=`Conclua o foco de hoje e avalie sua confiança com as estrelas.`;
   } else if(ritmo.emoji==="🟢"){
-    coachCurto=`Você está <strong>adiantado</strong>, com ${confMedia}% de confiança média. ${isContent?"Aproveite o embalo e feche o dia.":"Aproveite o descanso de hoje sem perder o ritmo."}`;
+    coachCurto=`Você está <strong>em dia</strong>, com ${confMedia}% de confiança média. ${fechado?"Por hoje é só.":(isContent||!livre)?"Aproveite o embalo e feche o dia.":"Aproveite o descanso de hoje sem perder o ritmo."}`;
   } else if(ritmo.emoji==="🟡"){
-    coachCurto=`Ritmo <strong>moderado</strong>, ${cob.pct}% do edital coberto. Feche o dia de hoje e marque sua confiança.`;
+    coachCurto=`Ritmo <strong>moderado</strong>, ${cob.pct}% do edital coberto. ${fechado?"Por hoje é só.":"Feche o dia de hoje e marque sua confiança."}`;
   } else {
-    coachCurto=`Seu ritmo está <strong>abaixo do planejado</strong>, sem culpa. Feche o dia de hoje e seguimos recuperando.`;
+    coachCurto=`O prazo está curto para o edital inteiro. ${fechado?"Hoje você já fez a sua parte.":"Feche o dia de hoje e, com calma, escolha como seguir."}`;
   }
 
   /* Botão do dia: cada tipo de dia tem uma ação própria, e ela abre a
@@ -3229,10 +2796,14 @@ function renderHoje(){
   if(isDia1){
     botoes=`<button class="hj-btn" data-action="navTo" data-page="edital">Abrir Análise do Edital →</button>
       <button class="hj-btn hj-btn-sec" data-action="irParaHojeCronograma">Ver cronograma</button>`;
-  } else if(isDiaLivre(dow)){
+    /* Dia 1 feito e ainda com tempo: o conteúdo já pode começar. */
+    const pri=concl?_proxConteudoDoPlano():null;
+    if(pri) botoes=`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(pri.mat)}" data-top="${esc(pri.top)}">Começar o primeiro tópico</button>
+      <button class="hj-btn hj-btn-sec" data-action="navTo" data-page="edital">Rever a análise do edital</button>`;
+  } else if(livre){
     /* Dia de descanso com saída para quem quiser estudar. Nenhum destes
-       botões mexe no cronograma: o conteúdo lido aqui fica registrado no dia
-       futuro em que ele está, como já acontece ao ler adiantado. */
+       botões obriga nada: o que o aluno estudar e avaliar hoje sai da fila, e
+       o plano encurta sozinho. */
     const pc=_proxConteudoDoPlano();
     extra=pc?{rot:"Estudo extra · opcional",tit:"Antecipe o próximo conteúdo",
       sub:pc.mat+" · "+pc.top,mat:pc.mat,top:pc.top}:null;
@@ -3240,15 +2811,21 @@ function renderHoje(){
     links=`<button type="button" class="hj-link" data-action="navTo" data-page="revisoes">Revisões pendentes</button>
       <button type="button" class="hj-link" data-action="navTo" data-page="exercicios">Treino de questões</button>
       <button type="button" class="hj-link" data-action="irParaHojeCronograma">Ver próximos dias</button>`;
+  } else if(outro){
+    botoes=outro.botao?`<button class="hj-btn" ${outro.ir==="simulado"?`data-action="irParaSimulados" data-key="${hojeKey}"`:`data-action="navTo" data-page="${outro.ir}"`}>${outro.botao}</button>`:"";
+    if(tipo==="treino"&&!concl) botoes+=`<button class="hj-btn hj-btn-sec" data-action="marcarTreinoFeito" data-key="${hojeKey}">Registrar treino</button>`;
   } else if(pos===6){
     botoes=`<button class="hj-btn" data-action="navTo" data-page="revisoes">Praticar questões →</button>`;
   } else if(pos===5){
     botoes=`<button class="hj-btn" data-action="irParaHojeCronograma">Abrir o Retorno Técnico →</button>`;
   } else {
-    const t0=(getTopicosDiaBase(hojeKey)||[])[0];
-    botoes=(t0&&temConteudo(STATE.prefeitura,t0.mat,t0.top))
-      ?`<button class="hj-btn" data-action="abrirConteudo" data-mat="${esc(t0.mat)}" data-top="${esc(t0.top)}">Começar rotina →</button>`
-      :`<button class="hj-btn" data-action="irParaHojeCronograma">Começar rotina →</button>`;
+    /* O "Começar rotina" saiu: abria sempre o primeiro topico, mesmo ja
+       concluido, e repetia o botao que cada linha ja tem. Com o dia fechado o
+       proximo passo e praticar. */
+    const comAula=(getTopicosDiaBase(hojeKey)||[]).some(t=>temConteudo(STATE.prefeitura,t.mat,t.top));
+    const mais=fechado?_proxConteudoDoPlano():null;
+    botoes=fechado?`<button class="hj-btn" data-action="hojePraticar">Responder questões de hoje</button>${mais?`<button class="hj-btn hj-btn-sec" data-action="abrirConteudo" data-mat="${esc(mais.mat)}" data-top="${esc(mais.top)}">Adiantar o próximo tópico</button>`:""}`
+      :comAula?"":`<button class="hj-btn" data-action="irParaHojeCronograma">Abrir no cronograma</button>`;
   }
 
   const prox=_hojeProxAtividade();
@@ -3264,7 +2841,7 @@ function renderHoje(){
   const starsRow = isDia1 ? `
     <div class="hj-stars">
       <div class="hj-stars-lbl">${concl?"Tópico concluído, sua confiança:":"Plano claro? Avalie sua clareza:"}</div>
-      <div class="hj-stars-row">${[1,2,3,4,5].map(n=>`<span data-action="setStarHoje" data-n="${n}" data-key="${starKey}" class="hv-zoom" style="cursor:pointer;font-size:1.7rem;line-height:1;color:${n<=estrelas?"#E8B23A":"#E0D6C5"};transition:transform .1s;">★</span>`).join("")}</div>
+      <div class="hj-stars-row">${[1,2,3,4,5].map(n=>`<button type="button" data-action="setStarHoje" data-n="${n}" data-key="${starKey}" class="${n<=estrelas?"on":""}" aria-label="${n} de 5 estrelas" aria-pressed="${n===estrelas}">★</button>`).join("")}</div>
     </div>` : "";
 
   /* ── TELA HOJE, versão enxuta (30/11/2026) ───────────────────────────
@@ -3276,20 +2853,32 @@ function renderHoje(){
      foram tocados: o dono limitou o escopo a esta tela. */
   const _card=(valor,rot,cls)=>`<div class="hj-card"><div class="hj-card-val ${cls||""}">${valor}</div><div class="hj-card-lbl">${rot}</div></div>`;
   const selo=isDia1?"Dia 1"
-    :isDiaLivre(dow)?"Dia de descanso"
+    :livre?"Dia de descanso"
     :pos===5?"Retorno técnico"
     :pos===6?"Exercícios"
-    :"Conteúdo novo";
+    :outro?outro.selo
+    :nTopicos>1?(nFeitos?`${nFeitos} de ${nTopicos} concluídos`:`${nTopicos} tópicos`):"";
   /* "Em dia" é o dia sem atividade obrigatória ou o dia já concluído. Nos
      dois casos o aluno não precisa fazer mais nada, e é isso que o bloco
      verde diz, em vez de um texto genérico sobre consolidar. */
-  const emDia=isDiaLivre(dow)||(!isDia1&&concl);
-  const emDiaTxt=isDiaLivre(dow)
+  const emDia=livre||(!isDia1&&concl&&!fechado);
+  const emDiaTxt=livre
     ?"Nenhuma atividade obrigatória para hoje."
     :"Você concluiu o que estava previsto para hoje.";
   const corpoRotina=emDia
     ?`<div class="hj-emdia"><span class="hj-emdia-ico">✓</span><div><div class="hj-emdia-tit">Você está em dia!</div><div class="hj-emdia-sub">${emDiaTxt}</div></div></div>`
     :`${titulo?`<div class="hj-rot-tit">${titulo}</div>`:""}${resumoDia?`<div class="hj-rot-resumo">${resumoDia}</div>`:""}<div class="hj-rot-sub">${sub}</div>`;
+  /* Media das notas do dia, para o fecho dizer algo que o aluno reconhece. */
+  let fechoHtml="";
+  if(fechado){
+    const _e=STATE.dias[hojeKey]||{};
+    const ns=nTopicos>1?Object.values(_e.estrelasList||{}).filter(Boolean):[estrelas];
+    const med=ns.length?(ns.reduce((a,x)=>a+x,0)/ns.length).toFixed(1).replace(".",",").replace(",0",""):"";
+    fechoHtml=`<div class="hj-fecho${recem.length?" recem":""}" role="status"><span class="hj-fecho-ico">${_HJ_VISTO}</span><div>
+        <div class="hj-fecho-tit">Dia concluído</div>
+        <div class="hj-fecho-sub">${nTopicos===1?"1 tópico estudado":nTopicos+" tópicos estudados"}${med?`, confiança ${nTopicos>1?"média ":""}${med} de 5`:""}.</div>
+      </div></div>`;
+  }
   const blocoExtra=extra
     ?`<div class="hj-extra">
         <div class="hj-extra-rot">${esc(extra.rot)}</div>
@@ -3298,7 +2887,14 @@ function renderHoje(){
         <div class="hj-acoes">${botoes}</div>
         ${links?`<div class="hj-links">${links}</div>`:""}
       </div>`
-    :`<div class="hj-acoes">${botoes}</div>${links?`<div class="hj-links">${links}</div>`:""}`;
+    :`${botoes?`<div class="hj-acoes">${botoes}</div>`:""}${links?`<div class="hj-links">${links}</div>`:""}`;
+  const cardsHtml=(cls)=>`<div class="hj-cards${cls}">
+      ${_card(diasConcl,"Dias estudados")}
+      ${_card(streak+(streak===1?" dia":" dias"),"Sequência atual")}
+      ${_card(cob.cobertos,"Tópicos concluídos")}
+      ${_card(proxRev?esc(proxRev.rotulo):"sem data","Próxima revisão","hj-card-val-txt")}
+    </div>`;
+  const numerosNoLado=!primeiroAcesso&&nTopicos>=3;
   /* Sem progresso, nada de barra zerada (27/12/2026). Uma barra vazia com
      "Edital concluído 0%" ocupava o cartao inteiro para dizer que o aluno
      ainda nao fez nada. Um sistema de apoio nao abre mostrando um zero: ele
@@ -3306,13 +2902,14 @@ function renderHoje(){
   const prepHtml=dias===null?""
     :`<div class="hj-bloco">
         <div class="hj-bloco-head">Preparação para a prova</div>
-        <div class="hj-prep-num">${dias}<span>dias restantes</span></div>
+        <div class="hj-prep-num">${dias}<span>${STATE.provaAuto?"dias até a data prevista":"dias restantes"}</span></div>
         ${cob.pct>0
           ?`<div class="hj-barra"><i style="width:${Math.max(2,Math.min(100,cob.pct))}%"></i></div>
             <div class="hj-prep-pe">Edital concluído <strong>${cob.pct}%</strong></div>`
           :`<div class="hj-prep-vazio">Você ainda não concluiu nenhum tópico. O primeiro já conta.</div>`}
       </div>`;
 
+  if(tipo==="fora"){ el.innerHTML=_hojeCicloEncerradoHtml(dataExt,saud,primeiro,cob); return; }
   el.innerHTML = `
   <div class="hj-wrap">
     <header class="hj-topo">
@@ -3329,13 +2926,16 @@ function renderHoje(){
     <div class="hj-coachtopo">
       <span class="tag">✦ Coach</span>
       <p class="txt">${coachCurto}</p>
+      <button type="button" class="hj-link" data-action="abrirDe" data-page="coach">Ver análise completa</button>
     </div>
+    ${isDia1?"":_avisoPlanoHtml()}
     <section class="hj-rotina">
       <div class="hj-rot-main">
-        <div class="hj-rot-head">
+        ${fechoHtml||`<div class="hj-rot-head">
           <span class="hj-kicker">Sua jornada de hoje</span>
-          <span class="hj-selo">${selo}</span>
-        </div>
+          ${selo?`<span class="hj-selo">${selo}</span>`:""}
+        </div>`}
+        ${matDia?`<div class="hj-mat-dia${fechado?" fechado":""}">${esc(matDia)}</div>`:""}
         ${corpoRotina}
         ${starsRow}
         ${blocoExtra}
@@ -3347,23 +2947,15 @@ function renderHoje(){
           ${proxHtml}
           <button type="button" class="hj-link hj-link-forte" data-action="irParaHojeCronograma">Ver planejamento →</button>
         </div>
+        ${numerosNoLado?cardsHtml(" no-lado"):""}
       </aside>
     </section>
 
     ${primeiroAcesso?`
-    <div style="background:#FDF9F0;border:1px dashed #E5D9C2;border-radius:16px;padding:16px 18px;margin-bottom:14px;">
-      <div style="font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A7322;margin-bottom:10px;">Primeiros passos</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-        ${[["1","Leia o edital e a Análise da Banca"],["2","Avalie sua clareza com as ★ acima"],["3","Amanhã o conteúdo do ciclo começa"]].map(p=>`<div style="display:flex;gap:9px;align-items:flex-start;"><span style="width:22px;height:22px;border-radius:99px;background:#173E2C;color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${p[0]}</span><span style="font-size:.78rem;color:#6B6155;line-height:1.45;">${p[1]}</span></div>`).join("")}
-      </div>
-      <div style="font-size:.74rem;color:#A89E8E;margin-top:12px;font-style:italic;">Suas métricas aparecem aqui a partir do primeiro dia de conteúdo.</div>
-    </div>`:`
-    <div class="hj-cards">
-      ${_card(diasConcl,"Dias estudados")}
-      ${_card(streak+(streak===1?" dia":" dias"),"Sequência atual")}
-      ${_card(cob.cobertos,"Tópicos concluídos")}
-      ${_card(proxRev?esc(proxRev.rotulo):"sem data","Próxima revisão","hj-card-val-txt")}
-    </div>`}
+    <div class="hj-passos">
+      <div class="hj-passos-tit">Primeiros passos</div>
+      <ol>${["Leia o edital e a Análise da Banca","Avalie sua clareza com as estrelas acima","Amanhã começa o conteúdo do ciclo"].map((t,i)=>`<li><b>${i+1}</b><span>${t}</span></li>`).join("")}</ol>
+    </div>`:numerosNoLado?"":cardsHtml("")}
     <div class="hj-rodape">Seu planejamento se adapta ao seu ritmo de aprendizagem.</div>
   </div>`;
 }
@@ -3399,11 +2991,11 @@ function toggleCheckHoje(campo){
 }
 
 function setStarHoje(n,key){
-  const k=key||fmt(new Date());
+  const k=key===STATE.inicio?comecarHoje():key||fmt(new Date());
   if(!STATE.dias[k]) STATE.dias[k]={};
   congelarTopicosDoDia(k);
-  STATE.dias[k].estrelas=n; STATE.dias[k].percepcao=starToNivel(n); _carimbarRegistro(k);
-  save(); renderHoje(); renderTudo();
+  _gravarNotaDia(k,n); _carimbarRegistro(k);
+  save(); renderHoje(); renderTudo(); _hojeMostrarFecho();
 }
 
 // Regra global: o Dia 1 (Orientações do Coach) vale na tela Hoje enquanto não for concluído e nenhum outro dia tiver sido estudado
@@ -3418,16 +3010,17 @@ function isHojeDia1(){
 function getFocoHojeLabel(){
   if(!STATE.inicio) return "Configure seu cronograma";
   if(isHojeDia1()) return "🧭 Orientações do Coach";
-  if(isDiaLivre(new Date().getDay())) return "Dia de descanso";
-  const hk=fmt(new Date());
+  const hk=fmt(new Date()), t=tipoDoDia(hk);
+  if(t==="descanso") return "Dia de descanso";
+  if(_HJ_TIPOS[t]) return _HJ_TIPOS[t].titulo;
   const pos=getCicloPos(hk);
   if(pos===5) return "⚡ Retorno Técnico — pontos fracos";
   if(pos===6) return "🔄 Exercícios de Revisão";
   const topicos=getTopicosDiaBase(hk);
   return topicos.length?topicos.map(t=>`${t.mat}: ${t.top}`).join(" · "):"Revisão Geral";
 }
-function hoverStarHoje(n){ paintStarsEl("hoje-stars","hoje-starlabel",n); }
-function unhoverStarHoje(){ paintStarsEl("hoje-stars","hoje-starlabel",STATE.dias[fmt(new Date())]?.estrelas||0); }
+function hoverStarHoje(n){ paintStarsEl("hoje-stars",n); }
+function unhoverStarHoje(){ paintStarsEl("hoje-stars",STATE.dias[fmt(new Date())]?.estrelas||0); }
 
 /* ── PÁGINA REVISÕES ── */
 let _revFiltroMat = null; // null = todas
@@ -3480,29 +3073,14 @@ let _revCicloAberto=new Set();
 
 function buildBlocosRevisao(){
   if(!STATE.inicio) return [];
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
-  const fim=STATE.prova?parseDate(STATE.prova):new Date(hoje.getFullYear(),hoje.getMonth()+3,hoje.getDate());
-  fim.setHours(23,59,59,999);
   const blocos=[];
-  let d=parseDate(STATE.inicio);
-  let revNum=0;
-  while(fmt(d)<=fmt(fim)){
-    const k=fmt(d);
-    if(getCicloPos(k)===6){
-      revNum++;
-      const dow=d.getDay();
-      const diff=dow===0?-6:1-dow;
-      const seg=new Date(d); seg.setDate(seg.getDate()+diff);
+  ciclosDoPlano().forEach(c=>{
       /* Liberação por CONTEÚDO, não por data (12/09/2026, decisão do dono).
          Antes bastava a data chegar para a revisão abrir, mesmo com o aluno
-         sem ter estudado nada do ciclo, e a cascata ainda abria a seguinte
-         quando a anterior era concluída. Revisar o que não foi estudado não
-         é revisão. Agora o único critério é: todos os tópicos do ciclo
-         estudados E avaliados.
-         O filtro usa a nota POR TÓPICO (t.perc), não a do dia: em dia com
-         vários tópicos a nota do dia fecha pela agregação e deixava passar
-         tópico sem avaliação quando o dia tinha extras de recuperação. */
-      const allTopicos=getTopicosFracos(seg);
+         sem ter estudado nada do ciclo. Revisar o que não foi estudado não
+         é revisão. O critério é: todos os tópicos do ciclo estudados E
+         avaliados, pela nota POR TÓPICO, e não pela do dia. */
+      const allTopicos=c.topicos;
       const topicos=allTopicos.filter(t=>!!t.perc);
       const previstos=allTopicos.length;
       const todosEstudados=previstos>0&&topicos.length>=previstos;
@@ -3511,13 +3089,9 @@ function buildBlocosRevisao(){
       const feitos=topicos.filter(t=>STATE.dias[t.key]?.exRevisao).length;
       const concluida=!isFutura&&total>0&&feitos===total;
       const estado=isFutura?"futura":concluida?"concluida":"disponivel";
-      blocos.push({num:revNum,key:k,date:new Date(d),topicos,total,feitos,concluida,estado,isFutura,
+      blocos.push({num:c.num,key:c.key,rid:c.rid,date:parseDate(c.key),topicos,total,feitos,concluida,estado,isFutura,
         previstos,faltam:Math.max(0,previstos-topicos.length)});
-    }
-    d.setDate(d.getDate()+1);
-  }
-  /* A cascata (revisão N-1 concluída abria a N) foi removida junto: ela
-     liberava revisão de conteúdo que o aluno ainda nem tinha aberto. */
+  });
   return blocos;
 }
 
@@ -3637,16 +3211,8 @@ function renderSimuladoPage(){
   }
   if(!STATE.inicio||!STATE.prova){ el.innerHTML=`<div style="text-align:center;padding:3rem 1rem;color:var(--gray-400)"><div style="font-size:2rem;margin-bottom:.5rem">📝</div><div style="font-weight:700;color:var(--gray-600);margin-bottom:.3rem">Configure o cronograma</div><div style="font-size:.83rem">Defina início e data da prova para gerar os simulados.</div></div>`; return; }
   const hoje=new Date(); hoje.setHours(0,0,0,0);
-  const diasLivres=STATE.diasLivres||[];
-  const simulados=[];
-  let d=parseDate(STATE.inicio);
-  while(fmt(d)<=STATE.prova){
-    const k=fmt(d);
-    if(!diasLivres.includes(d.getDay())&&isSimuladoDay(k)){
-      simulados.push({key:k,date:new Date(d),info:getSimuladoInfo(k),est:STATE.dias[k]||{},isPast:d<hoje,isHoje:d.getTime()===hoje.getTime()});
-    }
-    d.setDate(d.getDate()+1);
-  }
+  const simulados=minisDoPlano().map(m=>{ const d=parseDate(m.key);
+    return {key:m.key,date:d,info:{revNums:m.revNums},est:STATE.dias[m.key]||{},isPast:d<hoje,isHoje:d.getTime()===hoje.getTime()}; });
   if(simulados.length===0&&!completa){
     el.innerHTML=`<div style="text-align:center;padding:3rem 1rem;color:var(--gray-400)"><div style="font-size:2rem;margin-bottom:.5rem">⏳</div><div style="font-weight:700;color:var(--gray-600);margin-bottom:.3rem">Ainda não há simulados</div><div style="font-size:.83rem">Os simulados aparecem após cada 3 ciclos de revisão completados.</div></div>`;
     return;
@@ -3687,11 +3253,9 @@ function renderSimuladoPage(){
   });
 
   // ── 2. Revisão Geral (abaixo dos minis, em destaque verde) ──
-  const provaD=parseDate(STATE.prova);
-  const rvD=new Date(provaD); rvD.setDate(rvD.getDate()-7);
-  const rvKey=fmt(rvD);
+  const rvKey=_diaRG(), rvD=rvKey?parseDate(rvKey):null;
   if(completa){html+=mixCartaoHtml();}
-  if(!completa&&rvKey>=STATE.inicio){
+  if(!completa&&rvKey&&rvKey>=STATE.inicio){
     const rvEst=STATE.dias[rvKey]||{};
     const rvFeita=!!rvEst.revisaoGeralFeita;
     const rvScore=rvEst.revisaoGeralScore!=null?rvEst.revisaoGeralScore:null;
@@ -3701,12 +3265,12 @@ function renderSimuladoPage(){
     html+=`<div style="font-family:'Bricolage Grotesque',sans-serif;font-size:.82rem;font-weight:700;color:#6B6155;margin:1.5rem 0 .7rem;padding-left:.1rem">Avaliação Final</div>`;
     html+=buildStatusCard({
       titulo:"📋 Revisão Geral — Simulado Completo",
-      sub:`${rvD.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})} · 7 dias antes da prova`,
+      sub:`${rvD.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})} · ${_faltaParaProva(rvKey)} dias antes da prova`,
       estado:rvFeita?"done":rvIsHoje?"today":rvD<hoje?"pending":(rgLiberada?"aberto":"future"),
       chipLabel:rvFeita?"Concluída":rvIsHoje?"Hoje":rvD<hoje?"Pendente":(rgLiberada?"Disponível":"Agendada"),
       bullets:["Simule a prova no formato real: responda tudo de uma vez, sem pausa e sem consultar.","É sua última grande avaliação antes do dia decisivo."],
       bodyHtml:rgConfiguracaoHtml(rvKey),
-      scoreLabel:"acertos", score:rvFeita?rvScore:null, emptyLabel:(rvIsHoje||rgLiberada)?"Simulado disponível":(rvD<hoje?"Aguardando registro":"7 dias antes da prova"),
+      scoreLabel:"acertos", score:rvFeita?rvScore:null, emptyLabel:(rvIsHoje||rgLiberada)?"Simulado disponível":(rvD<hoje?"Aguardando registro":"Na semana da prova"),
       btnLabel:rvFeita?"Editar":"Registrar Revisão Geral",
       btnAction:"abrirRevisaoGeral", btnKey:rvKey,
       destaque:true,
@@ -3872,76 +3436,35 @@ function renderMapaCalorPage(targetId){
     return b.peso-a.peso;
   });
 
-  let html=`
-    <div class="mapa-legenda">
-      <div class="mapa-leg-item"><div class="mapa-leg-dot" style="background:#22C55E"></div>Adiantado</div>
-      <div class="mapa-leg-item"><div class="mapa-leg-dot" style="background:#F59E0B"></div>No ritmo</div>
-      <div class="mapa-leg-item"><div class="mapa-leg-dot" style="background:#EF4444"></div>Atrasado</div>
-      <span style="font-size:.7rem;color:var(--gray-400);margin-left:auto">Cobertura geral: ${overallProg}% (${cob.cobertos}/${cob.total} tópicos)</span>
-    </div>
-    <div class="mapa-header">
-      <div class="mapa-header-cell">Matéria</div>
-      <div class="mapa-header-cell center">Progresso vs Cronograma</div>
-      <div class="mapa-header-cell right" title="Confiança pesada pela cobertura: quanto desta matéria você já domina de fato">Domínio</div>
-    </div>`;
-
-  const _LIM_MAT=6;
+  const _LIM_MAT=6, novo=_dashSemRegistro();
   const _lista=_mapaTudo?ordenadas:ordenadas.slice(0,_LIM_MAT);
-  html+=_lista.map(m=>{
-    const exp=expectedProg[m.nome]??overallProg;
-    const gap=m.prog-exp;
-    let barClass, stClass, stLabel;
-    if(m.prog===0){ barClass="bar-nodata"; stClass="st-nodata"; stLabel="Não iniciado"; }
-    else if(gap>=5){  barClass="bar-ahead";   stClass="st-ahead";   stLabel=`+${gap}% adiantado`; }
-    else if(gap>=-12){ barClass="bar-ontrack"; stClass="st-ontrack"; stLabel="No ritmo"; }
-    else{              barClass="bar-behind";  stClass="st-behind";  stLabel=`${gap}% abaixo do esperado`; }
-
-    const totalTop=(topicos[m.nome]||[]).length;
-    // Domínio do edital: a cor segue o domínio, nunca a confiança isolada.
-    // Assim o verde só aparece quando o aluno viu a matéria E foi bem nela.
-    let cbClass, confLabel, confPct, cbBase;
-    if(!m.conf){
-      cbClass="cb-nodata"; confLabel="Sem dados"; confPct="—";
-      cbBase=`0 de ${m.totalTop||totalTop}`;
-    } else {
-      cbClass = m.dominio>=70?"cb-green" : m.dominio>=40?"cb-yellow" : "cb-red";
-      confLabel = m.dominio>=70?"Domínio alto" : m.dominio>=40?"Domínio parcial" : "Domínio baixo";
-      confPct = m.dominio+"%";
-      cbBase = `conf ${m.conf}% · ${m.avaliados} de ${m.totalTop||totalTop}`;
-      if(m.confParcial){ cbClass+=" cb-parcial"; confLabel+=" · confiança medida em poucos tópicos"; }
-    }
-
-    return`<div class="mapa-item">
-      <div>
-        <div class="mapa-materia">${m.nome}</div>
-        <span class="mapa-peso-tag">${rotuloPeso()} ${m.peso}%</span>
-      </div>
-      <div class="mapa-prog-col">
-        <div class="mapa-bar-row">
-          <div class="mapa-bar-wrap"><div class="mapa-bar-fill ${barClass}" style="width:${Math.max(m.prog,2)}%"></div></div>
-          <span class="mapa-pct">${m.prog}%</span>
-        </div>
-        <div class="mapa-status ${stClass}">${stLabel}</div>
-      </div>
-      <div class="mapa-conf-col">
-        <div class="conf-badge ${cbClass}" title="${esc(confLabel)}">
-          <span class="cb-pct">${confPct}</span>
-          <span class="cb-base">${esc(cbBase)}</span>
-        </div>
-      </div>
+  const cab=document.getElementById("mapaNota");
+  if(cab) cab.innerHTML=novo
+    ?"O plano distribui os tópicos pelo peso de cada matéria na prova."
+    :"Domínio junta quanto você estudou e quanto acertou nas questões. Sem questões, vale a sua nota.";
+  const leg=document.getElementById("mapaLeg");
+  if(leg) leg.innerHTML=novo?"":"<i></i>onde o plano espera você hoje";
+  let html=_lista.map(m=>{
+    const total=m.totalTop||(topicos[m.nome]||[]).length;
+    const nome=`<div><h3>${esc(m.nome)}</h3><div class="p">${rotuloPeso()} ${m.peso}%</div></div>`;
+    if(novo) return `<div class="ds-mat novo">${nome}<div class="ds-dom"><div class="r">${total} tópicos</div></div></div>`;
+    const exp=Math.max(0,Math.min(100,Math.round(expectedProg[m.nome]??cob.pct))), gap=m.prog-exp;
+    const st=m.prog===0?(exp>12?["abaixo",`Ainda não começou, e o plano já espera ${exp}%`]:["","Ainda não começou"]):gap>=5?["",`${gap}% à frente do plano`]:gap>=-12?["","No ritmo do plano"]:["abaixo",`${-gap}% abaixo do plano`];
+    return `<div class="ds-mat">${nome}
+      <div class="ds-mat-l"><div class="ds-barra" role="img" aria-label="${m.prog}% estudado, o plano espera ${exp}%">${m.prog?`<i style="width:${m.prog}%"></i>`:""}${exp?`<span class="alvo" style="left:${exp}%"></span>`:""}</div><span class="pc">${m.prog}%</span>
+        <div class="st ${st[0]}">${st[1]}</div></div>
+      <div class="ds-dom"${m.conf?` title="${m.conf}% de confiança em ${m.avaliados} de ${total} tópicos"`:""}><div class="v${!m.conf?"":m.dominio>=70?" alto":m.dominio<40?" baixo":""}">${m.conf?m.dominio+"%":"0%"}</div><div class="r">domínio</div></div>
     </div>`;
   }).join("");
 
   if(ordenadas.length>_LIM_MAT){
-    html+=`<button class="mapa-vermais" data-action="toggleMapaTudo">${_mapaTudo?"▴ Mostrar só as "+_LIM_MAT+" prioritárias":"▾ Ver todas as "+ordenadas.length+" matérias"}</button>`;
+    html+=`<button type="button" class="ds-link" data-action="toggleMapaTudo">${_mapaTudo?"Mostrar menos":"Ver as "+ordenadas.length+" matérias"}</button>`;
   }
   grid.innerHTML=html;
 }
 /* Lista de matérias compacta por padrão: mostra as prioritárias e expande
    sob demanda (preferência só da sessão, não vai para o STATE). */
 let _mapaTudo=false;
-let _medExpandido=false;
-function toggleMedalhas(){ _medExpandido=!_medExpandido; renderMedalhas(); }
 function toggleMapaTudo(){ _mapaTudo=!_mapaTudo; renderMapaCalorPage("mapaGrid"); }
 
 function usaPrioridadeEditorial(){
@@ -4137,93 +3660,49 @@ function limparBuscaConteudo(){
 }
 
 /* ── PAINEL ── */
-let painelAberto=false; // Coach recolhido por padrão — resumo na barra já informa o essencial
-function togglePainel(){
-  painelAberto=!painelAberto;
-  document.getElementById("painelContent").classList.toggle("open",painelAberto);
-  document.getElementById("painelIcon").classList.toggle("open",painelAberto);
-}
 
 /* ── SEMANA ── */
-function isSemanaCompleta(seg){
-  if(!STATE.inicio) return false;
-  const fracos=getTopicosFracos(seg);
-  for(let i=0;i<7;i++){
-    const d=new Date(seg); d.setDate(d.getDate()+i);
-    const key=fmt(d);
-    const ciclo=getCicloPos(key);
-    if(ciclo===-1) continue;
-    const est=STATE.dias[key]||{};
-    if(ciclo>=0&&ciclo<=4){
-      if(!est.percepcao&&!est.skipped&&!est.transferido&&!est.recuperado) return false;
-    } else if(ciclo===5){
-      // RT: pendências = itens estudados sem confiança alta
-      const pendentes=fracos.filter(f=>STATE.dias[f.key]?.percepcao&&STATE.dias[f.key].percepcao!=="alta");
-      if(pendentes.length>0) return false;
-    } else if(ciclo===6){
-      // Exercícios: todos os itens estudados devem ter exRevisao
-      const estudados=fracos.filter(f=>STATE.dias[f.key]?.percepcao);
-      if(estudados.length>0&&!estudados.every(f=>STATE.dias[f.key]?.exRevisao)) return false;
-    }
-  }
-  return true;
+/* Cartao unico do cronograma. Os nove tipos de dia tinham cada um a sua
+   moldura, cor e etiqueta; agora mudam so o conteudo e o estado. */
+const _CR_NOMES=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const _CR_VISTO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+function _cronCartao(o){
+  const est={hoje:"Hoje",feito:_CR_VISTO+"Concluído",falta:"Sem registro"}[o.estado]||o.rotulo||"";
+  const cls=[o.estado||"",o.hoje?"e-hoje":"",o.classe||""].filter(Boolean).join(" ");
+  const cab=`<span class="cr-dia-nome">${_CR_NOMES[o.dia.getDay()]} <b>${o.dia.getDate()}</b></span>${est?`<span class="cr-est">${o.hoje&&o.estado==="feito"?"Hoje, concluído":est}</span>`:""}`;
+  return `<section class="cr-dia ${cls}" id="card-${o.key}">
+    ${o.abre?`<button type="button" class="cr-dia-cab" data-action="toggleDia" data-key="${o.key}" aria-expanded="${!!o.aberto}">${cab}</button>`:`<div class="cr-dia-cab">${cab}</div>`}
+    <div class="cr-dia-corpo" id="body-${o.key}">${o.corpo||""}</div>
+  </section>`;
 }
-function dispararConfetti(container){
-  const colors=["#22c55e","#3b82f6","#f59e0b","#ec4899","#8b5cf6","#06b6d4","#f97316"];
-  const shapes=[2,50,"50%"];
-  for(let i=0;i<28;i++){
-    const el=document.createElement("div");
-    el.className="confetti-piece";
-    const size=5+Math.random()*7;
-    const br=shapes[Math.floor(Math.random()*shapes.length)];
-    el.style.cssText=`left:${Math.random()*100}%;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${br}px;animation-delay:${Math.random()*.5}s;animation-duration:${.7+Math.random()*.5}s;`;
-    container.appendChild(el);
-    setTimeout(()=>el.remove(),1400);
-  }
+/* O dia ja passou e ninguem registrou nada. Antes o cartao dizia "Aguardando". */
+function _cronEstado(feito,isHoje,isPast){ return feito?"feito":isHoje?"hoje":isPast?"falta":""; }
+/* Conta como cumprido o mesmo que o Dashboard conta, mais o dia de exercicios
+   fechado e o treino da reta final. So a nota de confianca deixava a semana
+   parada em 5 de 6: Retorno Tecnico e exercicios nao gravam nota. */
+function _cronDiaFeito(key,fracos){
+  const e=STATE.dias[key]||{};
+  if(_diaFeito(key)||e.treinoFeito) return true;
+  if(getCicloPos(key)!==6||!fracos) return false;
+  const ts=fracos.filter(f=>(STATE.dias[f.key]||{}).percepcao);
+  return ts.length>0&&ts.every(f=>(STATE.dias[f.key]||{}).exRevisao);
 }
 
 function renderBarraSemanal(seg){
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
-  const nomes=["SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
-  let donesCount=0, totalDias=0; let html="";
+  const hojeKey=fmt(new Date());
+  let feitos=0,total=0,html="";
   for(let i=0;i<7;i++){
     const d=new Date(seg); d.setDate(d.getDate()+i);
-    const key=fmt(d); const est=STATE.dias[key]||{};
-    const isHoje=d.getTime()===hoje.getTime();
-    const perc=est.percepcao;
-    let dotClass="",dotContent="";
-    const cicloSpb=getCicloPos(key);
-    if(cicloSpb===-1){ dotClass="special"; dotContent="🏖️"; }
-    else{
-      totalDias++;
-      if(perc==="alta"){dotClass="done-high";dotContent="🏆";donesCount++;}
-      else if(perc==="media"){dotClass="done-mid";dotContent="📚";donesCount++;}
-      else if(perc==="baixa"){dotClass="done-low";dotContent="⚠️";donesCount++;}
-      else if(est.recuperado){dotClass="special";dotContent="🔁";}
-      else if(est.transferido){dotClass="special";dotContent="📦";}
-      else if(cicloSpb===5){dotClass="special";dotContent="⚡";}
-      else if(cicloSpb===6){dotClass="special";dotContent="📝";}
-      else if(isHoje){dotClass="today";dotContent="📍";}
-      else{dotContent="○";}
-    }
-    html+=`<div class="spb-day"><div class="spb-day-name">${nomes[i]}</div><div class="spb-dot ${dotClass}">${dotContent}</div></div>`;
+    const key=fmt(d), ok=_cronDiaFeito(key,getCicloPos(key)===6?getTopicosFracos(seg,key):null), prev=_diaPrevisto(key);
+    if(prev){ total++; if(ok) feitos++; }
+    const st=ok?"feito":prev&&key<hojeKey?"falta":"";
+    const nome=_CR_NOMES[d.getDay()];
+    html+=`<button type="button" class="cr-faixa-dia ${st}${key===hojeKey?" e-hoje":""}" data-action="irParaDia" data-key="${key}" aria-label="${nome}, dia ${d.getDate()}${ok?", concluído":st?", sem registro":""}"><span>${nome.slice(0,3)}</span><b>${d.getDate()}</b></button>`;
   }
   document.getElementById("spbDays").innerHTML=html;
-  const bar=document.getElementById("semanaProgressBar");
-  const weekKey=fmt(seg);
-  const allDone=totalDias>0&&isSemanaCompleta(seg);
-  if(allDone){
-    bar.classList.add("spb-celebration");
-    document.getElementById("spbStat").innerHTML=`<span class="spb-win-badge">🏆 Semana concluída!</span>`;
-    if(STATE._lastCelebration!==weekKey){
-      STATE._lastCelebration=weekKey;
-      setTimeout(()=>dispararConfetti(bar),120);
-    }
-  } else {
-    bar.classList.remove("spb-celebration");
-    STATE._lastCelebration=STATE._lastCelebration===weekKey?null:STATE._lastCelebration;
-    document.getElementById("spbStat").innerHTML=`<strong>${donesCount}</strong> de <strong>${totalDias}</strong> dias concluídos`;
-  }
+  const completa=total>0&&feitos===total;
+  document.getElementById("semanaProgressBar").classList.toggle("completa",completa);
+  document.getElementById("spbStat").innerHTML=completa?_CR_VISTO+"Semana concluída":total?`${feitos} de ${total} <span class="so-pc">${total===1?"dia":"dias"} </span>${total===1?"concluído":"concluídos"}`:"";
 }
 
 function getSemanaInicio(){
@@ -4236,12 +3715,9 @@ function navegarSemana(d){ STATE.semanaOffset+=d; save(); renderSemana(); }
 
 /* ── Anotações da semana ── */
 function renderNotasSemana(seg){
-  const key=fmt(seg);
-  const nota=esc((STATE.notasSemana||{})[key]||"");
-  return`<div class="notas-semana-card">
-    <div class="dia-header"><div class="dia-header-left"><div class="dia-label">📝 Anotações</div><div class="dia-date" style="font-size:.78rem">da semana</div></div></div>
-    <textarea class="notas-semana-textarea" placeholder="Lembretes, pendências, links da semana..." data-input="salvarNotaSemana">${nota}</textarea>
-  </div>`;
+  const nota=esc((STATE.notasSemana||{})[fmt(seg)]||"");
+  return `<section class="cr-dia cr-notas"><div class="cr-dia-cab"><label class="cr-dia-nome" for="crNotas">Anotações da semana</label></div>
+    <textarea id="crNotas" placeholder="Escreva aqui seus lembretes" data-input="salvarNotaSemana">${nota}</textarea></section>`;
 }
 let _notaSemTimer=null;
 function salvarNotaSemana(v){
@@ -4253,13 +3729,13 @@ function salvarNotaSemana(v){
 /* ── VISÃO MENSAL ── */
 function setCronView(v){
   STATE.cronView=v; save();
-  document.getElementById("viewSemana").style.display=v==="semana"?"":"none";
-  document.getElementById("viewMes").style.display=v==="mes"?"":"none";
-  document.getElementById("btn-semana").classList.toggle("active",v==="semana");
-  document.getElementById("btn-mes").classList.toggle("active",v==="mes");
-  document.getElementById("cronTitle").textContent=v==="semana"?"📅 Cronograma Semanal":"📆 Cronograma Mensal";
-  if(v==="semana") renderSemana();
-  else renderMes();
+  const sem=v==="semana";
+  document.getElementById("viewSemana").style.display=sem?"":"none";
+  document.getElementById("viewMes").style.display=sem?"none":"";
+  [["btn-semana",sem],["btn-mes",!sem]].forEach(([id,on])=>{
+    const b=document.getElementById(id); b.classList.toggle("active",on); b.setAttribute("aria-pressed",String(on));
+  });
+  if(sem) renderSemana(); else renderMes();
 }
 
 
@@ -4275,38 +3751,14 @@ function getDayPercepcao(dateKey){
   return "alta";
 }
 
+function _faltaParaProva(key){ return Math.round((parseDate(STATE.prova)-parseDate(key))/86400000); }
 function renderDiaRevisaoGeral(dia, key, isHoje){
-  const est=STATE.dias[key]||{};
-  const feito=!!est.revisaoGeralFeita;
-  const score=est.revisaoGeralScore!=null?est.revisaoGeralScore:null;
-  const nomeDia=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dia.getDay()];
-  const dataBR=dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  const badge=feito
-    ?`<span class="dia-badge" style="background:#2FB374;color:#0E2A1D;font-size:.65rem;font-weight:800">✅ Feita</span>`
-    :isHoje
-      ?`<span class="dia-badge" style="background:#5FD79A;color:#0E2A1D;font-size:.65rem;font-weight:800">📍 Hoje</span>`
-      :`<span class="dia-badge" style="background:rgba(95,215,154,.18);color:#5FD79A;font-size:.65rem;font-weight:800">📋 Rev. Geral</span>`;
-  const scoreHtml=feito&&score!=null
-    ?`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:.6rem;padding:.4rem .7rem;background:rgba(95,215,154,.14);border:1px solid rgba(95,215,154,.25);border-radius:8px">
-        <span style="font-size:.73rem;color:#9FE0BF;font-weight:600">Resultado</span>
-        <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:1rem;font-weight:800;color:#5FD79A">${score}%</span>
-      </div>`:""
-  const btnHtml=feito
-    ?`<button style="margin-top:.6rem;background:transparent;border:1.5px solid rgba(255,255,255,.3);color:#E8F0E9;border-radius:10px;padding:7px 14px;font-size:.75rem;cursor:pointer;font-weight:700" data-action="abrirRevisaoGeral" data-key="${key}">Editar resultado</button>`
-    :`<button style="margin-top:.7rem" class="dia-btn-acao" data-action="abrirRevisaoGeral" data-key="${key}">Registrar Revisão Geral</button>`;
-  return`<div class="dia-card card-rev-geral" id="card-${key}">
-    <div class="dia-header" style="border-bottom:1px solid rgba(255,255,255,.08)">
-      <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dataBR}</div></div>
-      ${badge}
-    </div>
-    <div class="dia-body" style="padding:.9rem">
-      <div style="font-size:.78rem;font-weight:800;color:#5FD79A;margin-bottom:.2rem">📋 Revisão Geral</div>
-      <div style="font-size:.75rem;color:rgba(232,240,233,.7);line-height:1.5;margin:.3rem 0">Simule a prova completa! Responda questões no mesmo formato do concurso e meça sua preparação.</div>
-      <div style="font-size:.7rem;font-weight:600;color:#5FD79A;background:rgba(95,215,154,.12);border-radius:6px;padding:3px 8px;display:inline-block;margin-top:.3rem">⏰ 7 dias antes da prova</div>
-      ${scoreHtml}
-      ${btnHtml}
-    </div>
-  </div>`;
+  const est=STATE.dias[key]||{}, feito=!!est.revisaoGeralFeita;
+  return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(feito,isHoje,key<fmt(new Date())),classe:"marco",corpo:`
+    <h3>Revisão Geral</h3>
+    <p>Simule a prova completa, com o tempo real. Faltam ${_faltaParaProva(key)} dias para a prova.</p>
+    ${feito&&est.revisaoGeralScore!=null?`<p class="cr-res"><b>${est.revisaoGeralScore}%</b> de acerto</p>`:""}
+    <button type="button" class="cr-btn${isHoje&&!feito?" forte":""}" data-action="abrirRevisaoGeral" data-key="${key}">${feito?"Editar resultado":"Registrar resultado"}</button>`});
 }
 
 let _rgKey=null;
@@ -4340,69 +3792,31 @@ function confirmarRevisaoGeral(){
 
 
 function getSimuladoInfo(simuladoKey){
-  const prev=getPrevNonFreeDay(simuladoKey);
-  if(!prev) return {revNums:[],topicos:[],lastRev:0};
-  const lastRev=getNumRevisao(prev);
-  const firstRev=Math.max(1,lastRev-2);
+  const m=minisDoPlano().find(x=>x.key===simuladoKey);
+  if(!m) return {revNums:[],topicos:[],lastRev:0};
   const blocos=buildBlocosRevisao();
   const topicos=[];
-  for(let r=firstRev;r<=lastRev;r++){
+  m.revNums.forEach(r=>{
     const b=blocos.find(x=>x.num===r);
     if(b) b.topicos.forEach(t=>topicos.push({...t,revNum:r}));
-  }
-  return {revNums:[firstRev,firstRev+1,lastRev].filter((n,i,a)=>n>0&&a.indexOf(n)===i),topicos,lastRev};
+  });
+  return {revNums:m.revNums,topicos,lastRev:m.revNums[m.revNums.length-1]};
 }
 
 function renderDiaProva(dia, key, isHoje){
-  const nomeDia=dia.toLocaleDateString("pt-BR",{weekday:"long"});
-  const dataBR=dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  const hj=isHoje?'<span class="dia-badge" style="background:linear-gradient(135deg,#D4AF37,#F4D03F);color:#1a1a1a;font-weight:800">🏆 HOJE</span>':'<span class="dia-badge" style="background:linear-gradient(135deg,#D4AF37,#F4D03F);color:#1a1a1a;font-weight:800">🏆 PROVA</span>';
-  return`<div class="dia-card card-prova" id="card-${key}">
-    <div class="dia-header">
-      <div class="dia-header-left"><div class="dia-label">DIA DA PROVA</div><div class="dia-date">${dataBR}</div></div>
-      ${hj}
-    </div>
-    <div class="dia-body prova-corpo">
-      <div class="prova-icon">🏆</div>
-      <div class="prova-titulo">É o grande dia!</div>
-      <div class="prova-sub">Você preparou cada detalhe.<br>Respire fundo e confie no processo.<br>O conhecimento está com você.</div>
-    </div>
-  </div>`;
+  return _cronCartao({dia,key,hoje:isHoje,estado:isHoje?"hoje":"",classe:"prova",corpo:`
+    <h3>Dia da prova</h3>
+    <p>Leve o documento e chegue com antecedência. Boa prova.</p>`});
 }
 
 function renderDiaSimulado(dia, key, isHoje){
-  const {revNums,topicos}=getSimuladoInfo(key);
-  const est=STATE.dias[key]||{};
-  const feito=!!est.simuladoFeito;
-  const score=est.simuladoScore!=null?est.simuladoScore:null;
-  const nomeDia=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dia.getDay()];
-  const dataBR=dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  const badge=feito?`<span class="dia-badge badge-done-high">✅ Concluído</span>`
-    :isHoje?`<span class="dia-badge badge-today">📍 Hoje</span>`
-    :`<span class="dia-badge" style="background:#F7E2CE;color:#A8693A;border:1px solid #F0D9C2;font-size:.65rem;font-weight:700">📝 Simulado</span>`;
-  const revLabel=revNums.length>0?`Revisões ${revNums.join(", ")}`:""
-  const motivoHtml=feito
-    ?`<div style="font-size:.75rem;color:#8A5A30;line-height:1.5;margin:.35rem 0">Simulado concluído. Continue praticando para consolidar.</div>`
-    :`<div style="font-size:.75rem;color:#8A5A30;line-height:1.5;margin:.35rem 0">Hora de testar seus conhecimentos! Resolva questões sem consultar material e avalie seu desempenho.</div>`;
-  const revTagHtml=revLabel?`<div style="font-size:.68rem;font-weight:600;color:#A8693A;background:#F7E2CE;border-radius:6px;padding:2px 8px;display:inline-block;margin-bottom:.4rem">${revLabel}</div>`:"";
-  const scoreHtml=feito&&score!=null
-    ?`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:.5rem;padding:.4rem .6rem;background:#fff;border:1px solid #F0D9C2;border-radius:8px"><span style="font-size:.73rem;color:#A8693A;font-weight:600">Resultado</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:1rem;font-weight:800;color:#A8693A">${score}%</span></div>`:"";
-  const btnHtml=feito
-    ?`<button style="margin-top:.6rem;background:transparent;border:1.5px solid #CBE3D4;color:#2E7D54;border-radius:10px;padding:7px 14px;font-size:.75rem;cursor:pointer;font-weight:700" data-action="irParaSimulados" data-key="${key}">Ver em Simulados →</button>`
-    :`<button style="margin-top:.7rem" class="dia-btn-acao" data-action="irParaSimulados" data-key="${key}">Registrar em Simulados →</button>`;
-  return`<div class="dia-card card-simulado" id="card-${key}">
-    <div class="dia-header">
-      <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dataBR}</div></div>
-      ${badge}
-    </div>
-    <div class="dia-body sim-corpo">
-      ${revTagHtml}
-      <div style="font-size:.78rem;font-weight:700;color:#8A5A30;margin-bottom:.1rem">🎯 Mini Simulado</div>
-      ${motivoHtml}
-      ${scoreHtml}
-      ${btnHtml}
-    </div>
-  </div>`;
+  const {revNums}=getSimuladoInfo(key), est=STATE.dias[key]||{}, feito=!!est.simuladoFeito;
+  const n=revNums.length, revs=n>1?`Revisões ${revNums.slice(0,-1).join(", ")} e ${revNums[n-1]}`:n?`Revisão ${revNums[0]}`:"";
+  return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(feito,isHoje,key<fmt(new Date())),classe:"marco",corpo:`
+    <h3>Mini Simulado</h3>
+    <p>${revs?revs+". ":""}Responda sem consultar o material.</p>
+    ${feito&&est.simuladoScore!=null?`<p class="cr-res"><b>${est.simuladoScore}%</b> de acerto</p>`:""}
+    <button type="button" class="cr-btn${isHoje&&!feito?" forte":""}" data-action="irParaSimulados" data-key="${key}">${feito?"Ver o simulado":"Abrir o simulado"}</button>`});
 }
 
 function abrirSimulado(key){
@@ -4413,10 +3827,8 @@ function abrirSimulado(key){
   if(scoreStr===null) return;
   const score=parseInt(scoreStr);
   if(isNaN(score)||score<0||score>100){ alert("Informe um número de 0 a 100."); return; }
-  if(!STATE.dias[key]) STATE.dias[key]={};
-  STATE.dias[key].simuladoFeito=true; _carimbarRegistro(key);
-  STATE.dias[key].simuladoScore=score;
-  delete STATE.dias[key].simuladoResultadoId;
+  const k=_registrarSimulado(key,score,"");
+  delete STATE.dias[k].simuladoResultadoId;
   save(); renderSemana(); renderSimuladoPage(); updateNavBadges();
 }
 
@@ -4438,23 +3850,21 @@ function irParaSimulados(key){
   },350);
 }
 
-// O botao Hoje do cronograma precisa pousar no cartao do dia. Ele falhava
-// quando hoje era dia de descanso, porque aquele cartao era o unico sem id, e
-// tambem quando a grade ainda nao tinha terminado de montar. Agora insiste por
-// ate 1,2s e, se mesmo assim nao houver cartao do dia, leva a grade para o topo.
-function scrollAteCardHoje(tentativa){
+/* Leva ao cartao de um dia. Insiste por ate 1,2s porque a grade pode ainda
+   nao ter montado; sem cartao, leva a grade para o topo. */
+function scrollAteCard(key,tentativa){
   const t=tentativa||0;
   setTimeout(()=>{
     requestAnimationFrame(()=>{
-      const key=fmt(new Date());
       const card=document.getElementById("card-"+key);
       if(!card){
-        if(t<5){ scrollAteCardHoje(t+1); return; }
-        const grade=document.querySelector("#viewSemana .semana-grid");
+        if(t<5){ scrollAteCard(key,t+1); return; }
+        const grade=document.getElementById("semanaGrid");
         if(grade) grade.scrollIntoView({behavior:"smooth",block:"start"});
         return;
       }
-      card.scrollIntoView({behavior:"smooth",block:"center"});
+      /* Cartao mais alto que a tela centralizado esconde o proprio titulo. */
+      card.scrollIntoView({behavior:"smooth",block:card.offsetHeight>window.innerHeight*.7?"start":"center"});
       card.classList.remove("card-pulse");
       void card.offsetWidth;
       card.classList.add("card-pulse");
@@ -4462,6 +3872,7 @@ function scrollAteCardHoje(tentativa){
     });
   },t?180:320);
 }
+function scrollAteCardHoje(){ scrollAteCard(fmt(new Date())); }
 function irParaHojeCronograma(){
   STATE.semanaOffset=0; STATE.cronView="semana"; save();
   navTo("cronograma");
@@ -4472,114 +3883,48 @@ function irParaHojeCronograma(){
 function navegarMes(d){ STATE.mesOffset=(STATE.mesOffset||0)+d; save(); renderMes(); }
 
 function renderMes(){
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
-  const offset=STATE.mesOffset||0;
-  const ref=new Date(hoje.getFullYear(),hoje.getMonth()+offset,1);
-  const ano=ref.getFullYear(), mes=ref.getMonth();
-  const nomeMes=ref.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
-  document.getElementById("mesNome").textContent=nomeMes.charAt(0).toUpperCase()+nomeMes.slice(1);
-  const primeiroDia=new Date(ano,mes,1);
-  const ultimoDia=new Date(ano,mes+1,0);
-  const startDow=(primeiroDia.getDay()+6)%7;
-  const totalCells=Math.ceil((startDow+ultimoDia.getDate())/7)*7;
-  let doneCount=0, totalUtil=0;
-  for(let dd=new Date(primeiroDia);dd<=ultimoDia;dd.setDate(dd.getDate()+1)){
-    if(isDiaLivre(dd.getDay())) continue;
-    totalUtil++;
-    if(STATE.dias[fmt(dd)]?.percepcao) doneCount++;
+  const hojeKey=fmt(new Date()), h=parseDate(hojeKey);
+  const ref=new Date(h.getFullYear(),h.getMonth()+(STATE.mesOffset||0),1), ano=ref.getFullYear(), mes=ref.getMonth();
+  document.getElementById("mesNome").textContent=_MES_LONGO[mes].charAt(0).toUpperCase()+_MES_LONGO[mes].slice(1)+" de "+ano;
+  const ndias=new Date(ano,mes+1,0).getDate(), antes=(ref.getDay()+6)%7;
+  let feitos=0,total=0;
+  let html=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(n=>`<div class="cr-mes-dow">${n}</div>`).join("")+"<div></div>".repeat(antes);
+  for(let n=1;n<=ndias;n++){
+    const d=new Date(ano,mes,n), key=fmt(d), est=STATE.dias[key]||{}, pos=getCicloPos(key), hoje=key===hojeKey;
+    if((STATE.inicio&&key<STATE.inicio)||(STATE.prova&&key>STATE.prova)){ html+=`<div class="cr-cel fora"><b>${n}</b></div>`; continue; }
+    const seg=new Date(d); seg.setDate(n-(d.getDay()+6)%7);
+    const ok=_cronDiaFeito(key,pos===6?getTopicosFracos(seg,key):null), prev=_diaPrevisto(key);
+    if(prev){ total++; if(ok) feitos++; }
+    let txt="",extra="",acao=`data-action="calCellClick" data-key="${key}"`;
+    if(isProvaDay(key)) txt="Prova";
+    else if(isRevisaoGeralDay(key)) txt="Revisão Geral";
+    else if(isSimuladoDay(key)) txt="Mini Simulado";
+    else if(pos===-1){ txt="Descanso"; acao=""; }
+    else if(key===STATE.inicio) txt="Orientações do Coach";
+    else if(isRetaFinalDay(key)&&pos<=4) txt="Treino";
+    else if(tipoDoDia(key)==="reforco") txt="Questões";
+    else if(_vivo()&&key<hojeKey&&!getTopicosDiaBase(key).length) txt=ok?"Estudo":"Sem estudo";
+    else if(pos===5) txt="Retorno Técnico";
+    else if(pos===6) txt="Exercícios";
+    else if(est.recuperado) txt="Em revisão";
+    else if(est.transferido&&!ok) txt="Transferido";
+    else {
+      const td=getTopicoDiaByDateObj(d); txt=td?td.mat:"";
+      const nota=ok?(est.estrelas||nivelToStars(est.percepcao||"")):0;
+      if(nota) extra=`<span class="cr-cel-nota${nota<=2?" baixa":""}">nota ${nota}</span>`;
+    }
+    const st=ok?"feito":prev&&key<hojeKey&&!est.transferido&&!est.recuperado?"falta":"";
+    const cls=["cr-cel",st,hoje?"e-hoje":"",txt==="Descanso"?"livre":"",txt==="Prova"?"prova":""].filter(Boolean).join(" ");
+    const lbl=`${n}, ${txt}${ok?", concluído":st?", sem registro":""}${hoje?", hoje":""}`;
+    html+=acao?`<button type="button" class="${cls}" ${acao} aria-label="${esc(lbl)}"><b>${n}</b><span>${esc(txt)}</span>${extra}</button>`:`<div class="${cls}"><b>${n}</b><span>${esc(txt)}</span></div>`;
   }
-  document.getElementById("mesStat").innerHTML=`<strong>${doneCount}</strong> de <strong>${totalUtil}</strong> dias úteis concluídos`;
-  const dowNames=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
-  let html=dowNames.map((n,i)=>`<div class="cal-dow${i>=5?" weekend":""}">${n}</div>`).join("");
-  for(let i=0;i<totalCells;i++){
-    const dayNum=i-startDow+1;
-    if(dayNum<1||dayNum>ultimoDia.getDate()){ html+=`<div class="cal-cell outside"></div>`; continue; }
-    const d=new Date(ano,mes,dayNum); d.setHours(0,0,0,0);
-    const dow=(d.getDay()+6)%7;
-    const key=fmt(d);
-    const est=STATE.dias[key]||{};
-    const isHoje=d.getTime()===hoje.getTime();
-    const isPast=d<hoje;
-    const isWeekend=dow>=5;
-    let cellClass,badge,matLabel;
-    const isProvaDayM=isProvaDay(key);
-    const isRFDay=!isProvaDayM&&isRetaFinalDay(key);
-    const isSimDayM=!isProvaDayM&&!isRFDay&&isSimuladoDay(key);
-    const isPosProva=STATE.prova&&key>STATE.prova;
-    const cicloMes=getCicloPos(key);
-    if(isPosProva){ html+=`<div class="cal-cell pos-prova"><span class="cal-num">${dayNum}</span></div>`; continue; }
-    if(isRFDay){ html+=`<div class="cal-cell" style="background:linear-gradient(145deg,#1C1003,#2D1D05);border:1.5px solid #F59E0B" data-action="calCellClick" data-key="${key}"><span class="cal-num" style="color:#FBBF24">${dayNum}</span><div class="cal-mat" style="color:#D97706;font-size:.6rem">Reta Final</div></div>`; continue; }
-    if(isProvaDayM){
-      html+=`<div class="cal-cell prova-day" data-action="irParaHojeCronograma"><span class="cal-num">${dayNum}</span><span class="cal-badge" style="background:linear-gradient(135deg,#D4AF37,#F4D03F);color:#000;font-size:.58rem;font-weight:800">🏆</span><div class="cal-mat" style="color:#D4AF37;font-size:.65rem">PROVA</div></div>`;
-      continue;
-    }
-    if(isRevisaoGeralDay(key)){
-      const rgEst=STATE.dias[key]||{};
-      const rgCls=rgEst.revisaoGeralFeita?"done-high":"rev-geral-day";
-      html+=`<div class="cal-cell ${rgCls}" data-action="navTo" data-page="simulado"><span class="cal-num" style="color:#38BDF8">${dayNum}</span><span class="cal-badge" style="background:#0EA5E9;color:#fff;font-size:.55rem;font-weight:800">📋</span><div class="cal-mat" style="color:#7DD3FC;font-size:.6rem">Rev.Geral</div></div>`;
-      continue;
-    }
-    if(isSimDayM){
-      const simEst=STATE.dias[key]||{};
-      const simCls=simEst.simuladoFeito?"done-high":"simulado-day";
-      html+=`<div class="cal-cell ${simCls}" data-action="navTo" data-page="simulado"><span class="cal-num">${dayNum}</span><span class="cal-badge" style="background:#7C3AED;color:#fff;font-size:.55rem">📝</span><div class="cal-mat" style="color:#C4B5FD;font-size:.65rem">Simulado</div></div>`;
-      continue;
-    }
-    if(cicloMes===-1){
-      // Dia livre/descanso ou antes do início
-      if(STATE.inicio&&key<STATE.inicio){
-        cellClass="outside";badge="";matLabel="";
-      } else {
-        cellClass="weekend-day";
-        badge=`<span class="cal-badge cb-wknd">🏖️</span>`;matLabel="Descanso";
-      }
-    } else if(cicloMes===5){
-      const perc=est.percepcao;
-      cellClass=perc==="alta"?"done-high":perc==="media"?"done-mid":perc==="baixa"?"done-low":isHoje?"today":"weekend-day";
-      badge=`<span class="cal-badge cb-wknd">⚡</span>`;matLabel="Ret. Técnico";
-    } else if(cicloMes===6){
-      const perc=est.percepcao;
-      cellClass=perc==="alta"?"done-high":perc==="media"?"done-mid":perc==="baixa"?"done-low":isHoje?"today":"weekend-day";
-      badge=`<span class="cal-badge cb-wknd">📝</span>`;matLabel="Exercícios";
-    } else {
-      const perc=est.percepcao;
-      if(est.transferido&&!perc){
-        cellClass="skipped";badge=`<span class="cal-badge cb-skip">→</span>`;
-        const tdT=getTopicoDiaByDateObj(d); matLabel=`<s style="opacity:.75">${abrev(tdT?tdT.mat:"—")}</s>`;
-      } else if(est.skipped){
-        cellClass="skipped";badge=`<span class="cal-badge cb-skip">Pulado</span>`;matLabel="—";
-      } else if(perc==="alta"){
-        cellClass="done-high";badge=`<span class="cal-badge cb-done-h">✅</span>`;
-        const td=getTopicoDiaByDateObj(d); matLabel=abrev(td?td.mat:"—");
-      } else if(perc==="media"){
-        cellClass="done-mid";badge=`<span class="cal-badge cb-done-m">📚</span>`;
-        const td=getTopicoDiaByDateObj(d); matLabel=abrev(td?td.mat:"—");
-      } else if(perc==="baixa"){
-        cellClass="done-low";badge=`<span class="cal-badge cb-done-l">⚠️</span>`;
-        const td=getTopicoDiaByDateObj(d); matLabel=abrev(td?td.mat:"—");
-      } else if(isHoje){
-        cellClass="today";badge=`<span class="cal-badge cb-today">Hoje</span>`;
-        const td=getTopicoDiaByDateObj(d); matLabel=abrev(td?td.mat:"—");
-      } else if(isPast){
-        cellClass="past-empty";badge="";matLabel="Não estudado";
-      } else {
-        cellClass="future";badge=`<span class="cal-badge cb-future">Futuro</span>`;
-        const td=getTopicoDiaByDateObj(d); matLabel=abrev(td?td.mat:"—");
-      }
-    }
-    html+=`<div class="cal-cell ${cellClass}" data-action="calCellClick" data-key="${key}">
-      <div class="cal-num">${dayNum}</div>
-      <div class="cal-mat">${matLabel}</div>
-      ${badge}
-    </div>`;
-  }
+  document.getElementById("mesStat").innerHTML=total?`${feitos} de ${total} <span class="so-pc">dias </span>concluídos`:"";
   document.getElementById("calGrid").innerHTML=html;
 }
 
 function getTopicoDiaByDateObj(d){
   return getTopicoDiaByKey(fmt(new Date(d)));
 }
-function abrev(str){ if(!str) return "—"; return str.length>18?str.slice(0,16)+"…":str; }
 function calCellClick(key,isWeekend){
   const cicloClick=getCicloPos(key); if(cicloClick===-1) return;
   const hoje=new Date(); hoje.setHours(0,0,0,0);
@@ -4591,40 +3936,29 @@ function calCellClick(key,isWeekend){
   const diffSemanas=Math.round((segD-segHoje)/(7*86400000));
   STATE.semanaOffset=diffSemanas; save();
   setCronView("semana");
+  scrollAteCard(key);
 }
 function renderSemana(){
-  const seg=getSemanaInicio();
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const seg=getSemanaInicio(), hojeKey=fmt(new Date());
   const fim=new Date(seg); fim.setDate(fim.getDate()+6);
-  document.getElementById("semanaRange").textContent=
-    `${seg.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})} – ${fim.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}`;
+  const m1=_MES_LONGO[seg.getMonth()], m2=_MES_LONGO[fim.getMonth()];
+  document.getElementById("semanaRange").textContent=`${seg.getDate()}${m1===m2?"":" de "+m1} a ${fim.getDate()} de ${m2}`;
   renderBarraSemanal(seg);
-  const fraquezas=getTopicosFracos(seg); // retorna array de objetos {key,mat,top,perc,text}
-  const revisoes=calcRevisoesSemana();
-  const nomes=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
   let html="";
   for(let i=0;i<7;i++){
     const dia=new Date(seg); dia.setDate(dia.getDate()+i);
-    const dow=dia.getDay();
-    const key=fmt(dia); const est=STATE.dias[key]||{};
-    const isHoje=dia.getTime()===hoje.getTime();
-    const isPast=dia<hoje;
-    // Prova > Simulado > tipos normais
-    if(isProvaDay(key)){ html+=renderDiaProva(dia,key,isHoje); }
-    else if(isRevisaoGeralDay(key)){ html+=renderDiaRevisaoGeral(dia,key,isHoje); }
-    else if(STATE.prova&&key>STATE.prova){
-      html+=`<div class="dia-card state-future" id="card-${key}" style="opacity:.25;pointer-events:none">
-        <div class="dia-header"><div class="dia-header-left"><div class="dia-label">${nomes[i]}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div></div>
-        <div class="dia-body" style="text-align:center;padding:1rem;font-size:.75rem;color:var(--gray-400)">Após a prova</div></div>`;
-    } else {
-      const _ciclo=getCicloPos(key);
-      if(isSimuladoDay(key)){ html+=renderDiaSimulado(dia,key,isHoje); }
-      else if(STATE.inicio&&key===STATE.inicio){ html+=renderDiaNormal(dia,i,key,est,isHoje,isPast,nomes[i]); }
-      else if(_ciclo===-1) html+=renderDiaLivre(dia,key,isHoje);
-      else if(_ciclo===6) html+=renderDiaDomingo(dia,key,est,isHoje,isPast,fraquezas);
-      else if(_ciclo===5) html+=renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,fraquezas);
-      else html+=renderDiaNormal(dia,i,key,est,isHoje,isPast,nomes[i]);
-    }
+    const key=fmt(dia), est=STATE.dias[key]||{}, isHoje=key===hojeKey, isPast=key<hojeKey, pos=getCicloPos(key);
+    // Prova > Revisao Geral > Simulado > tipos normais
+    if(isProvaDay(key)) html+=renderDiaProva(dia,key,isHoje);
+    else if(isRevisaoGeralDay(key)) html+=renderDiaRevisaoGeral(dia,key,isHoje);
+    else if(STATE.prova&&key>STATE.prova) html+=_cronCartao({dia,key,classe:"fora",rotulo:"Depois da prova"});
+    else if(isSimuladoDay(key)) html+=renderDiaSimulado(dia,key,isHoje);
+    else if(STATE.inicio&&key===STATE.inicio) html+=renderDiaNormal(dia,i,key,est,isHoje,isPast);
+    else if(STATE.inicio&&key<STATE.inicio) html+=_cronCartao({dia,key,classe:"fora",rotulo:"Antes do início"});
+    else if(pos===-1) html+=renderDiaLivre(dia,key,isHoje);
+    else if(pos===6) html+=renderDiaDomingo(dia,key,est,isHoje,isPast,getTopicosFracos(seg,key));
+    else if(pos===5) html+=renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,getTopicosFracos(seg,key));
+    else html+=renderDiaNormal(dia,i,key,est,isHoje,isPast);
   }
   html+=renderNotasSemana(seg);
   document.getElementById("semanaGrid").innerHTML=html;
@@ -4637,62 +3971,6 @@ function getTopicoDia(idx){
   return todos[i]||{mat:"Revisão Geral",top:"Conteúdo do Dia",peso:10};
 }
 
-
-/* ── REDISTRIBUIÇÃO DE TÓPICOS PERDIDOS ──
-   STATE.extrasPorDia = { "YYYY-MM-DD": [{mat,top,peso}] }
-   Tópicos de dias perdidos são diluídos (máx. 1 extra por dia) nos
-   próximos dias de conteúdo. O que não couber até a prova vai para
-   o próximo dia de Retorno Técnico. */
-
-function redistribuirTopicos(missedKeys){
-  const topicos=[];
-  // Guarda o vinculo de origem (dia perdido + indice do topico naquele dia).
-  // Sem isso o item do sabado vira texto solto e nao ha onde gravar a nota.
-  missedKeys.forEach(k=>{ getTopicosDiaBase(k).forEach((td,ti)=>{ if(td) topicos.push({...td,key:k,topIdx:ti}); }); });
-  if(!topicos.length) return 0;
-  if(!STATE.extrasPorDia) STATE.extrasPorDia={};
-  const hoje=new Date(); hoje.setHours(0,0,0,0);
-  /* O conteudo novo para na Revisao Geral, nao na vespera da prova: a ultima
-     semana e de treino. Antes o limite era a propria data da prova e topico
-     redistribuido caia dentro da reta final. */
-  const limite=getLimiteConteudo();
-  let d=new Date(hoje), agendados=0, guard=0;
-  while(topicos.length&&guard<180){
-    const k=fmt(d);
-    const pos=getCicloPos(k);
-    if((!limite||d<limite)&&pos>=0&&pos<=4&&!(STATE.dias[k]?.percepcao)&&getExtrasDoDia(k).length===0){
-      STATE.extrasPorDia[k]=[topicos.shift()];
-      agendados++;
-    }
-    d.setDate(d.getDate()+1); guard++;
-  }
-  if(topicos.length){
-    // Objeto, e nao string: preserva mat/top/key/topIdx para o sabado poder
-    // renderizar estrelas e gravar a avaliacao no dia de origem.
-    STATE.recuperacao=[...(STATE.recuperacao||[]),
-      ...topicos.map(t=>({mat:t.mat,top:t.top,key:t.key,topIdx:t.topIdx}))];
-    STATE.recuperacaoData=fmt(getProximoRetornoTecnico());
-  }
-  return agendados;
-}
-
-// Quantos tópicos extras ainda estão pendentes (de hoje em diante)
-function calcExtrasPendentes(){
-  const hoje=fmt(new Date());
-  return Object.entries(STATE.extrasPorDia||{})
-    .filter(([k,v])=>v.length&&k>=hoje&&!(STATE.dias[k]?.percepcao)).length;
-}
-
-function getSegundoDiaKey(){
-  if(!STATE.inicio) return null;
-  const ini=parseDate(STATE.inicio); ini.setHours(0,0,0,0);
-  const next=new Date(ini); next.setDate(next.getDate()+1);
-  for(let i=0;i<14;i++){
-    if(getCicloPos(fmt(next))===1) return fmt(next);
-    next.setDate(next.getDate()+1);
-  }
-  return null;
-}
 
 /* ══ GRUPO "ACERTO ABAIXO DO ESPERADO", NO RETORNO TÉCNICO ═════════
    O Retorno Técnico lista quem o aluno declarou em média ou baixa
@@ -4716,32 +3994,20 @@ function _sabMedidosHtml(todosItens,sabKey){
     if(conf!=="alta"||!f.mat||!f.top) return;
     const sin=sinalTopico(f.mat,f.top,conf);
     if(!sin.alerta) return;
-    const cur=(isTop?(est.estrelasList||{})[f.topIdx]:est.estrelas)||nivelToStars(conf);
-    const stHtml=sabStarHTML(f.key,cur,"sab",isTop?f.topIdx:null,sabKey);
-    linhas.push(`<div class="sab-item-row">
-      <div style="display:flex;align-items:center;gap:6px">
-        <div class="sabado-dot" style="flex-shrink:0;background:#EA580C"></div>
-        <span style="font-size:.72rem;font-weight:600;color:var(--gray-700);flex:1;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="${esc(f.text)}">${esc(f.text)}</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;padding-left:13px">
-        <div class="sab-stars" id="${_sabId(f.key,isTop?f.topIdx:null)}">${stHtml}</div>
-        <span class="sab-acerto">${sin.pct}% de acerto</span>
-        <button type="button" class="sab-refazer" data-action="treinarErradas" data-mat="${esc(f.mat)}" data-top="${esc(f.top)}">↻ refazer as erradas</button>
-      </div>
-    </div>`);
+    linhas.push(_rtLinha(f,sabKey,`<p><b>${sin.pct}% de acerto</b> nas questões</p>
+      <button type="button" class="cr-link sab-refazer" data-action="treinarErradas" data-mat="${esc(f.mat)}" data-top="${esc(f.top)}">Refazer as erradas</button>`));
   });
   if(!linhas.length) return "";
-  return `<div class="sab-medidos">`
-    +`<div class="sab-medidos-tit">🟠 Acerto abaixo do esperado</div>`
-    +`<div class="sab-medidos-sub">Você marcou 5 estrelas e acertou menos nas questões. Isto veio do seu acerto, e não da sua avaliação.</div>`
-    +linhas.join("")
-    +`</div>`;
+  return `<div class="sab-medidos"><h3>Acerto abaixo do esperado</h3>
+    <p>Você deu nota 5, mas as questões mostram outra coisa.</p>${linhas.join("")}</div>`;
 }
-function getMedalha(perc){
-  if(perc==="alta") return{html:`<div class="dia-medal medal-high">🏆 Domínio registrado</div>`};
-  if(perc==="media") return{html:`<div class="dia-medal medal-mid">📚 Revisão em 7 dias</div>`};
-  if(perc==="baixa") return{html:`<div class="dia-medal medal-low">⚠️ Reforço recomendado</div>`};
-  return{html:""};
+/* Um topico no Retorno Tecnico: nome e a nota, que pode ser trocada ali. */
+function _rtLinha(f,sabKey,extra){
+  const est=STATE.dias[f.key]||{}, isTop=f.topIdx!=null, ti=isTop?f.topIdx:null;
+  const conf=(isTop?(est.percepcoes||{})[ti]:est.percepcao)||"";
+  const cur=(isTop?(est.estrelasList||{})[ti]:est.estrelas)||nivelToStars(conf);
+  return `<div class="cr-rt"><div class="multi-topico-text" title="${esc(f.mat||"")}">${esc(f.top)}</div>
+    <span class="cr-stars sab-stars" id="${_sabId(f.key,ti)}">${sabStarHTML(f.key,cur,"sab",ti,sabKey)}</span>${extra||""}</div>`;
 }
 
 /* Aulas do tópico: só aparecem quando o aluno declarou o cursinho E
@@ -5133,7 +4399,7 @@ function exRefazerAtividade(){
   const r=_exSessao&&_exSessao.revisao;
   if(!r) return;
   _exSessao=null;
-  if(r.tipo==="mini") return iniciarSimulado(miniBloco(r.key));
+  if(r.tipo==="mini") return iniciarSimulado(miniBloco(r.rid?"mini:"+r.rid:r.key));
   if(r.tipo==="geral") return iniciarSimulado(rgBloco(r.key));
   const bloco=buildBlocosRevisao().find(b=>b.num===r.num);
   if(!bloco) return navTo("revisoes");
@@ -5294,9 +4560,9 @@ function renderExercicioFim(){
 let _conteudoAtual=null;        // {mat, top} do tópico aberto
 let _conteudoVoltarPara=null;   // de onde o aluno veio, para o botão voltar
 
-function _btnConteudo(mat,top){
+function _btnConteudo(mat,top,rotulo){
   if(!temConteudo(STATE.prefeitura,mat,top)) return "";
-  return `<div class="cont-acao"><button class="cont-btn" type="button" data-action="abrirConteudo" data-mat="${esc(mat)}" data-top="${esc(top)}">📖 Ler o conteúdo</button></div>`;
+  return `<div class="cont-acao"><button class="cont-btn" type="button" data-action="abrirConteudo" data-mat="${esc(mat)}" data-top="${esc(top)}">${rotulo?esc(rotulo):"📖 Ler o conteúdo"}</button></div>`;
 }
 
 function abrirConteudo(mat,top){
@@ -5310,7 +4576,9 @@ function abrirConteudo(mat,top){
   _conteudoAtual={mat,top};
   _conteudoVoltarPara=STATE.pagina==="conteudo"?_conteudoVoltarPara:STATE.pagina;
   navTo("conteudo");
-  window.scrollTo(0,0);
+  /* O html tem rolagem suave. Sem o "instant", o Próximo conteúdo saía do
+     fim de uma aula e atravessava a outra inteira de baixo para cima. */
+  window.scrollTo({top:0,behavior:"instant"});
 }
 
 /* As seções chegam como HTML já montado pelo conversor, a partir de um
@@ -5327,7 +4595,8 @@ function renderConteudo(){
     return;
   }
   const {mat,top}=_conteudoAtual;
-  const bloco=(titulo,html,cls)=>html?`<section class="cont-sec ${cls||""}"><h2>${titulo}</h2>${html}</section>`:"";
+  const a=_contMontar(c);
+  const bloco=s=>`<section class="cont-sec cont-${s.cls}"><h2 id="${s.id}" tabindex="-1">${s.tit}</h2>${s.html}</section>`;
   el.innerHTML=
     `<div class="cont-topo">
        <button class="cont-voltar" type="button" data-action="voltarDoConteudo">← Voltar</button>
@@ -5335,13 +4604,89 @@ function renderConteudo(){
      </div>
      <h1 class="cont-titulo">${esc(top)}</h1>
      <p class="cont-frase">${esc(c.frase)}</p>`
-    + bloco(_contRotulo("prova"),c.prova,"cont-prova")
-    + bloco("Conteúdo",c.corpo,"cont-corpo")
-    + bloco("Na conversa com o cliente",c.cliente,"cont-cliente")
-    + bloco(_contRotulo("pegadinhas"),c.pegadinhas,"cont-peg")
-    + bloco("Cartão de revisão",c.cartao,"cont-cartao")
+    + _contIndiceHTML(a)
+    + a.map(bloco).join("")
     + _contRodapeHTML(mat,top);
+  /* Tabela que não coube rola dentro da própria caixa. Só essa entra na
+     ordem do teclado: parada de Tab em tabela que já cabe é ruído. */
+  el.querySelectorAll(".cont-tab").forEach(t=>{
+    if(t.scrollWidth>t.clientWidth+1){ t.tabIndex=0; t.setAttribute("role","region"); t.setAttribute("aria-label","Tabela, role para o lado"); }
+  });
+  _contMarcarIndice();
 }
+
+/* Monta as seções da aula na ordem da leitura. É pura de propósito, para o
+   teste rodar sem DOM. Os subtítulos do Conteúdo ganham id porque o índice
+   aponta para eles. */
+function _contMontar(c){
+  const subs=[];
+  const corpo=_contTexto(c.corpo).replace(/<h3>([\s\S]*?)<\/h3>/g,(_,t)=>{
+    const id="cont-t"+(subs.length+1);
+    subs.push({id,tit:t.replace(/<[^>]+>/g,"")});
+    return `<h3 id="${id}" tabindex="-1">${t}</h3>`;
+  });
+  return [
+    {cls:"prova",  tit:_contRotulo("prova"),        html:_contTexto(c.prova)},
+    {cls:"corpo",  tit:"Conteúdo",                  html:corpo, subs},
+    {cls:"cliente",tit:"Na conversa com o cliente", html:_contTexto(c.cliente)},
+    {cls:"peg",    tit:_contRotulo("pegadinhas"),   html:_contTexto(c.pegadinhas)},
+    {cls:"cartao", tit:"Cartão de revisão",         html:_contTexto(c.cartao)},
+  ].filter(s=>s.html).map(s=>({...s,id:"cont-s-"+s.cls}));
+}
+/* Dois acertos no HTML que vem do conversor: valor em reais não quebra entre
+   o cifrão e o número, e toda tabela ganha caixa própria. Sem a caixa, no
+   celular a última coluna saía da tela e o overflow-x:hidden do body
+   impedia o aluno de chegar nela. */
+function _contTexto(h){
+  return (h||"")
+    .replace(/R\$ (?=\d)/g,"R$\u00a0")
+    .replace(/(R\$\u00a0[\d.,]+) (?=mil|bi|tri)/g,"$1\u00a0")
+    .replace(/<table>/g,'<div class="cont-tab"><table>').replace(/<\/table>/g,"</table></div>");
+}
+/* Um índice só, duas formas: coluna ao lado do texto no computador e uma
+   linha de atalhos no celular. Lá os subtítulos somem e a primeira seção
+   também, porque ela já vem logo abaixo. */
+function _contIndiceHTML(a){
+  const link=(id,tit,cls)=>`<button type="button" class="cont-ind-l ${cls}" data-action="contIr" data-alvo="${id}">${tit}</button>`;
+  return `<nav class="cont-indice" aria-label="Partes da aula"><div class="cont-ind-caixa"><div class="cont-ind-tit">Nesta aula</div>${
+    a.map(s=>link(s.id,s.tit,"cont-ind-s cont-ind-"+s.cls)+(s.subs||[]).map(x=>link(x.id,x.tit,"cont-ind-t")).join("")).join("")
+  }</div></nav>`;
+}
+function contIr(id){
+  const h=document.getElementById(id);
+  if(!h) return;
+  const calmo=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  h.scrollIntoView({behavior:calmo?"auto":"smooth",block:"start"});
+  h.focus({preventScroll:true});
+}
+/* Marca no índice onde o aluno está: o último título que já passou do
+   primeiro terço da tela. No fim da página vale o último, que pode não ter
+   altura para subir até lá. */
+function _contMarcarIndice(){
+  if(STATE.pagina!=="conteudo") return;
+  const links=[...document.querySelectorAll("#conteudoBody .cont-ind-l")];
+  if(!links.length) return;
+  const fim=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4;
+  let atual=links[0];
+  links.forEach(l=>{
+    const h=document.getElementById(l.dataset.alvo);
+    if(h&&(fim||h.getBoundingClientRect().top<window.innerHeight/3)) atual=l;
+  });
+  links.forEach(l=>l===atual?l.setAttribute("aria-current","true"):l.removeAttribute("aria-current"));
+  /* Aula com muitos subtítulos: o índice rola sozinho para o item marcado
+     não ficar fora da caixa. Mexe só no scrollTop dela, nunca na página. */
+  const cx=atual.closest(".cont-ind-caixa");
+  if(cx&&cx.scrollHeight>cx.clientHeight){
+    const c=cx.getBoundingClientRect(),r=atual.getBoundingClientRect();
+    if(r.top<c.top) cx.scrollTop-=c.top-r.top+8;
+    else if(r.bottom>c.bottom) cx.scrollTop+=r.bottom-c.bottom+8;
+  }
+}
+let _contQuadro=0;
+window.addEventListener("scroll",()=>{
+  if(_contQuadro) return;
+  _contQuadro=requestAnimationFrame(()=>{ _contQuadro=0; _contMarcarIndice(); });
+},{passive:true});
 
 /* ── RODAPÉ DA AULA ──────────────────────────────────────────────────────
    Fecha o ciclo de leitura sem obrigar o aluno a voltar ao cronograma:
@@ -5426,7 +4771,7 @@ function _contRodapeHTML(mat,top){
   const nota=ag
     ? `<div class="cont-rod-tit">Qual sua confiança neste tópico?</div>
        <div class="cont-rod-stars" role="group" aria-label="Avaliar confiança de 1 a 5">${
-         [1,2,3,4,5].map(s=>`<button type="button" class="cont-star${s<=n?" on":""}" data-action="contSetStar" data-n="${s}" aria-label="${s} de 5 estrelas">★</button>`).join("")
+         [1,2,3,4,5].map(s=>`<button type="button" class="cont-star${s<=n?" on":""}" data-action="contSetStar" data-n="${s}" aria-label="${s} de 5 estrelas" aria-pressed="${s<=n}">★</button>`).join("")
        }</div>
        <div class="cont-rod-hint">${n?`Sua nota atual é ${n} de 5. Toque para mudar.`:"A nota alimenta as estrelas do cronograma e a fila de revisões."}</div>`
     : `<div class="cont-rod-tit">Avaliação indisponível</div>
@@ -5434,16 +4779,17 @@ function _contRodapeHTML(mat,top){
   return `<section class="cont-rodape">
     <div class="cont-rod-nota">${nota}</div>
     <div class="cont-rod-acoes">
-      <button type="button" class="cont-rod-btn cont-rod-praticar" data-action="contPraticar">✍️ Responder questões</button>
-      <button type="button" class="cont-rod-btn cont-rod-prox" data-action="contProximo"${prox?"":" disabled"}>${
-        prox?`Próximo conteúdo →<span class="cont-rod-prox-nome">${esc(prox.top)}</span>`:"Último conteúdo publicado"
-      }</button>
+      <button type="button" class="cont-rod-btn cont-rod-praticar" data-action="contPraticar">Responder questões</button>
+      <div class="cont-rod-seg">
+        <button type="button" class="cont-rod-btn cont-rod-prox" data-action="contProximo"${prox?` aria-describedby="contProxNome"`:" disabled"}>${prox?"Próximo conteúdo →":"Último conteúdo publicado"}</button>
+        ${prox?`<p class="cont-rod-prox-nome" id="contProxNome">${esc(prox.top)}</p>`:""}
+      </div>
     </div>
   </section>`;
 }
 function contSetStar(n){
   if(!_conteudoAtual) return;
-  const ag=_contAgenda(_conteudoAtual.mat,_conteudoAtual.top);
+  const ag=prepararRegistro(_conteudoAtual.mat,_conteudoAtual.top);   // tópico do futuro conta hoje
   if(!ag){ showToast("Configure seu cronograma para registrar a confiança."); return; }
   if(ag.ti!=null) gravarNotaTopico(ag.key,ag.ti,n);
   else{
@@ -5489,28 +4835,15 @@ function _btnAula(mat,top){
 }
 /* Dia da reta final: entre a Revisao Geral e a prova nao ha conteudo novo.
    O card existe para o aluno saber o que fazer, em vez de ver um dia vazio. */
-function renderDiaRetaFinal(dia,key,est,isHoje,nomeDia){
+function renderDiaRetaFinal(dia,key,est,isHoje){
   /* So `treinoFeito` marca este dia. Antes tambem aceitava `percepcao`, que e a
      nota de confianca de um dia de CONTEUDO: se o dia ja tinha sido dia de
      materia num plano anterior, o card nascia marcado como concluido. */
   const feito=!!(est&&est.treinoFeito);
-  const bc=feito?"badge-done-high":isHoje?"badge-today":"badge-special";
-  const bl=feito?"✅ Concluído":isHoje?"📍 Hoje":"🏁 Reta Final";
-  const cs=feito?"state-done-high":isHoje?"state-today":"state-future";
-  return`<div class="dia-card ${cs}" id="card-${key}">
-    <div class="dia-header">
-      <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-      <span class="dia-badge ${bc}">${bl}</span>
-    </div>
-    <div class="dia-body">
-      <div class="dia-topico">🏁 Treino e exercícios</div>
-      <div style="font-size:.78rem;color:var(--gray-600);line-height:1.6;margin:.5rem 0">
-        Sem conteúdo novo a partir daqui. Use o dia para <strong>refazer exercícios</strong>,
-        revisar os tópicos de <strong>menor confiança</strong> e resolver questões no formato da prova.
-      </div>
-      <button data-action="marcarTreinoFeito" data-key="${key}" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:9px 10px;border:1.5px solid var(--blue-border);background:var(--blue-pale);color:var(--navy-mid);font-weight:700;font-size:.78rem;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit" class="hv-dim">${feito?"✅ Treino registrado":"✔ Registrar treino do dia"}</button>
-    </div>
-  </div>`;
+  return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(feito,isHoje,key<fmt(new Date())),corpo:`
+    <h3>Treino</h3>
+    <p>Sem conteúdo novo. Refaça questões e revise os tópicos de nota baixa.</p>
+    ${feito?"":`<button type="button" class="cr-btn${isHoje?" forte":""}" data-action="marcarTreinoFeito" data-key="${key}">Registrar treino</button>`}`});
 }
 
 function marcarTreinoFeito(key){
@@ -5519,161 +4852,75 @@ function marcarTreinoFeito(key){
   _carimbarRegistro(key); save(); renderTudo();
 }
 
-function renderDiaNormal(dia,idx,key,est,isHoje,isPast,nomeDia){
+function renderDiaNormal(dia,idx,key,est,isHoje,isPast){
   // Dia 1 fixo (regra de todos os cronogramas): Orientações do Coach (sempre em STATE.inicio)
   if(STATE.inicio&&key===STATE.inicio){
-    const isDone=!!est.percepcao;
-    const bc=isDone?"badge-done-high":isHoje?"badge-today":"badge-special";
-    const bl=isDone?"✅ Concluído":isHoje?"📍 Hoje":"🧭 Coach";
-    const cs=isDone?"state-done-high":isHoje?"state-today":"state-future";
-    const percShow="show";
-    return`<div class="dia-card ${cs}" id="card-${key}">
-      <div class="dia-header">
-        <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-        <span class="dia-badge ${bc}">${bl}</span>
-      </div>
-      <div class="dia-body">
-        <div class="dia-topico">🧭 Orientações do Coach</div>
-        <div class="dia-peso" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0">🎯 Dia 1 — Início da Preparação</div>
-        <div style="font-size:.8rem;color:var(--gray-600);line-height:1.65;margin:.6rem 0">
-          1. <strong>Leia o edital</strong> na íntegra e identifique as matérias do seu cargo<br>
-          2. Acesse o <strong>Coach Bússola</strong> no Dashboard e leia a análise do seu cronograma
-        </div>
-        <button data-action="marcarDia1Concluido" data-key="${key}" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:9px 10px;border:1.5px solid var(--blue-border);background:var(--blue-pale);color:var(--navy-mid);font-weight:700;font-size:.78rem;border-radius:var(--radius-sm);cursor:pointer;margin:.15rem 0 .25rem;font-family:inherit;transition:filter .15s" class="hv-dim">🔍 Análise do Edital &amp; Banca</button>
-      </div>
-      ${isDone?`<div class="dia-footer-collapsed" id="footer-${key}"><span class="dfc-info">✅ Planejamento concluído</span><button class="dfc-limpar" data-action="limparDia" data-key="${key}" title="Marcar como não iniciado">🗑️</button></div>`:""}
-    </div>`;
+    const ok=!!est.percepcao;
+    return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(ok,isHoje,isPast),corpo:`
+      <h3>Orientações do Coach</h3>
+      <p>Primeiro dia: conheça a prova antes de estudar. Veja o que o edital cobra, o peso de cada matéria e a ordem do seu plano.</p>
+      <button type="button" class="cr-btn${isHoje&&!ok?" forte":""}" data-action="marcarDia1Concluido" data-key="${key}">Ver a análise do edital</button>`});
   }
-  // Antes do início: card neutro sem matéria
-  if(STATE.inicio&&key<STATE.inicio){
-    const nomeM=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][dia.getMonth()];
-    return`<div class="dia-card" id="card-${key}" style="border:1px solid #e2e8f0;opacity:0.45;">
-      <div class="dia-header" style="background:#f8fafc;">
-        <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-        <span class="dia-badge" style="background:#f1f5f9;color:#94a3b8;border-color:#e2e8f0;">Antes do início</span>
-      </div>
-      <div style="padding:18px 16px;text-align:center;color:#cbd5e1;font-size:.82rem;">—</div>
-    </div>`;
-  }
+  if(tipoDoDia(key)==="reforco") return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(_diaFeito(key),isHoje,false),corpo:`
+    <h3>Reforço com questões</h3><p>Você já estudou o edital inteiro. Responda questões e reveja os tópicos de nota baixa.</p>
+    <button type="button" class="cr-btn${isHoje?" forte":""}" data-action="navTo" data-page="exercicios">Responder questões</button>`});
+  /* Dia que passou sem estudo. O conteúdo dele já voltou para a fila, então o
+     cartão conta isso em vez de cobrar. */
+  if(_vivo()&&isPast&&!getTopicosDiaBase(key).length) return _cronCartao({dia,key,rotulo:_diaFeito(key)?"":"Sem estudo",estado:_diaFeito(key)?"feito":"",classe:"fora",corpo:
+    `<p>${_diaFeito(key)?"Você estudou neste dia.":"O conteúdo seguiu para os próximos dias."}</p>`});
+  const lista=tops=>`<ul class="cr-lista">${tops.map(t=>`<li>${esc(t.top)}</li>`).join("")}</ul>`;
   /* LEGADO, mas VIVO. A opção "Mandar para o Retorno Técnico" saiu do modal em
      05/09/2026, então nenhum dia novo nasce com `recuperado`. Quem usou a opção
      antes disso tem dias assim salvos no navegador e na nuvem, e eles precisam
      continuar desenhando certo. Não apague este ramo, nem o tratamento de
-     `recuperado` em engine.calcRevisoes, getMissedDays e isSemanaCompleta.
+     `recuperado` em engine.calcRevisoes e getMissedDays.
 
      Dia recuperado: o conteúdo NÃO recebeu nota. O dia só foi marcado para que
      o motor mande o tópico para a fila de revisão e ele reapareça no Retorno
-     Técnico, onde o aluno dá a nota de verdade. Cor própria para o aluno
-     reconhecer de longe que aquele dia não foi estudado, foi recuperado. */
-  if(est.recuperado){
-    const topsR=getTopicosDiaBase(key);
-    const listaR=topsR.length
-      ?topsR.map(t=>`<div class="dia-topico" style="color:#8A5A2B;margin-bottom:2px">${esc(t.mat)}: ${esc(t.top)}</div>`).join("")
-      :`<div class="dia-topico" style="color:var(--gray-400)">Sem tópico neste dia.</div>`;
-    return`<div class="dia-card dia-recuperado" id="card-${key}">
-      <div class="dia-header">
-        <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-        <span class="dia-badge badge-recuperado">🔁 Recuperado</span>
-      </div>
-      <div class="dia-body">
-        ${listaR}
-        <div class="rec-nota">Não estudado neste dia. O conteúdo entrou na fila de revisão e aparece no próximo Retorno Técnico, onde você avalia e registra o exercício.</div>
-      </div>
-    </div>`;
-  }
-  // Dia com conteúdo transferido pela recuperação: exibe riscado, sem interação
-  if(est.transferido&&!est.percepcao){
-    const topsT=getTopicosDiaBase(key);
-    const listaT=topsT.length
-      ?topsT.map(t=>`<div class="dia-topico" style="text-decoration:line-through;color:var(--gray-400);margin-bottom:2px">${esc(t.mat)}: ${esc(t.top)}</div>`).join("")
-      :`<div class="dia-topico" style="color:var(--gray-400)">—</div>`;
-    return`<div class="dia-card" id="card-${key}" style="border:1px dashed #D9CDBA;background:#F7F2E9;">
-      <div class="dia-header">
-        <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-        <span class="dia-badge" style="background:#EAE0CE;color:#8A6F45;border:none">📦 Transferida</span>
-      </div>
-      <div class="dia-body">
-        ${listaT}
-        <div style="font-size:.7rem;color:#8A6F45;background:#F1E8D8;border-radius:6px;padding:4px 8px;display:inline-block;margin-top:.5rem">📦 Data transferida — conteúdo realocado nos próximos dias</div>
-      </div>
-    </div>`;
-  }
+     Técnico, onde o aluno dá a nota de verdade. */
+  if(est.recuperado) return _cronCartao({dia,key,hoje:isHoje,rotulo:"Em revisão",corpo:`${lista(getTopicosDiaBase(key))}
+    <p>Você não estudou neste dia. O conteúdo volta no próximo Retorno Técnico.</p>`});
+  // Dia com conteúdo transferido pela recuperação: sem interação
+  if(est.transferido&&!est.percepcao) return _cronCartao({dia,key,hoje:isHoje,rotulo:"Transferido",classe:"transferido",corpo:`${lista(getTopicosDiaBase(key))}
+    <p>O conteúdo foi redistribuído nos próximos dias.</p>`});
   const tops=(STATE.inicio&&key>=STATE.inicio)?getTopicosDiaBase(key):[getTopicoDia(idx)];
   /* Sem topico base e dentro da reta final: o dia e de TREINO, nao de conteudo.
      Antes caia no fallback getTopicoDia(idx), que escolhe por indice e ignora
      as datas, fazendo aparecer materia nova depois da Revisao Geral. */
-  if(!tops.length&&typeof isRetaFinalDay==="function"&&isRetaFinalDay(key)){
-    return renderDiaRetaFinal(dia,key,est,isHoje,nomeDia);
-  }
-  const{mat,top,peso}=tops[0]||getTopicoDia(idx);
-  const isMulti=tops.length>1;
-  const perc=est.percepcao||"";
-  const isDone=!!perc;
-  const isCollapsed=isDone&&(est.collapsed!==false);
-  let cardState="state-future",badgeClass="badge-future",badgeLabel="⏳ Aguardando";
-  if(isDone){
-    if(perc==="alta"){cardState="state-done-high";badgeClass="badge-done-high";badgeLabel="✅ Concluído";}
-    if(perc==="media"){cardState="state-done-mid";badgeClass="badge-done-mid";badgeLabel="📚 Revisão";}
-    if(perc==="baixa"){cardState="state-done-low";badgeClass="badge-done-low";badgeLabel="⚠️ Reforço";}
-  } else if(isHoje){cardState="state-today";badgeClass="badge-today";badgeLabel="📍 Hoje";}
-  const{html:medalHtml}=getMedalha(perc);
-  const lidoCls=est.lido?"checked checked-blue":"";
-  const exCls=est.exercicios?"checked":"";
-  const nEstrelas=est.estrelas||nivelToStars(perc);
-  const confPct=nEstrelas?`${nEstrelas} ${"★".repeat(nEstrelas)}${"☆".repeat(5-nEstrelas)}`:"";
-  const dfcInfo=isDone?`<span class="dfc-info">Confiança: <strong>${confPct}</strong> · ${mat}</span>`:"";
-  const bodyStyle=""; // CSS .is-collapsed handles visibility
-  const collClass=isCollapsed?"is-collapsed":"";
-  /* MODO COMPACTO (12/09): o cartao de dia de estudo nasce fechado, mostrando
-     so a materia e um botao. Isso existe porque tres topicos, cada um com
-     botao de conteudo, de aula, duas caixas de marcacao e as estrelas,
-     faziam a linha da grade ficar tao alta que a segunda fileira da semana
-     saia da tela. Quem abre e o aluno, no dia que vai estudar. */
-  /* O dia concluido e fechado tambem entra no modo compacto. Antes, "fechado"
-     so escondia medalha, peso, marcacoes e estrelas: a lista de topicos
-     continuava com um botao "Ler o conteudo" embaixo de cada um, e o cartao
-     do dia ja estudado ficava tao alto quanto o de um dia por estudar. */
-  const compacto=isCollapsed||(!isDone&&est.aberto!==true);
-  const rotuloAbrir=isHoje?"📚 Estudar hoje":"📚 Estudar";
-  // estrelas apenas depois de marcar lido + exercicios
-  const percShow=(est.lido&&est.exercicios)||isDone?"show":"";
-  const percHint=!est.lido?`<div class="perc-hint" style="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic">✔ Leia o conteúdo e responda as questões do dia: estas marcas se preenchem sozinhas. Se preferir, marque na mão.</div>`
-    :!est.exercicios?`<div class="perc-hint" style="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic">✔ Falta responder questões do dia. Respondidas, a marca entra sozinha e a avaliação de confiança é liberada.</div>`:"";
-  return`<div class="dia-card ${cardState} ${collClass} ${compacto?"dia-compacto":""}" id="card-${key}">
-    <div class="dia-header" data-action="toggleDia" data-key="${key}" style="cursor:pointer">
-      <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-      <span class="dia-badge ${badgeClass}">${badgeLabel}${isDone?`<span class="dia-badge-chevron">${isCollapsed?'▾':'▴'}</span>`:''}</span>
-    </div>
-    <div class="dia-body" id="body-${key}" style="${bodyStyle}">
-      ${medalHtml}
-      ${isMulti
-        ?`<div class="multi-topico-header"><span class="multi-topico-tag">📚 ${tops.length} tópicos · Modo intensivo</span></div><div class="multi-topico-list">${tops.map((t,i)=>`<div class="multi-topico-row"><div class="mtr-head"><span class="multi-topico-num">${i+1}</span><span class="multi-topico-mat" title="${esc(t.mat)}">${esc(t.mat)}</span></div>${linhaTopico("multi-topico-text",t.mat,t.top,(est.percepcoes||{})[i])}${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}</div>`).join("")}</div>`
-        :`<div class="dia-topico">${mat}</div>${linhaTopico("dia-subtopico",mat,top,perc)}<div class="dia-peso">${rotuloPeso()} ${peso}%</div>${_btnConteudo(mat,top)}${_btnAula(mat,top)}`}
-      ${getExtrasDoDia(key).length?`<div class="dia-extras">${getExtrasDoDia(key).map(e=>`<div class="dia-extra-item">➕ <strong>${esc(e.mat)}</strong>: ${esc(e.top)}</div>`).join("")}<div class="dia-extra-tag">⚖️ Recuperação de conteúdo</div></div>`:""}
-      <div class="check-group">
-        <label class="check-item" data-action="toggleCheck" data-key="${key}" data-campo="lido"><div class="check-box ${lidoCls}" id="cb-${key}-lido">✓</div><span class="check-label">Conteúdo Lido</span></label>
-        <label class="check-item" data-action="toggleCheck" data-key="${key}" data-campo="exercicios"><div class="check-box ${exCls}" id="cb-${key}-ex">✓</div><span class="check-label">Exercícios Resolvidos</span></label>
-      </div>
-      ${percHint}
-      <div class="dia-abrir-wrap"><button class="dia-btn-acao dia-abrir" data-action="toggleDia" data-key="${key}">${rotuloAbrir}</button></div>
-      <div class="percepcao-selector ${percShow}" id="perc-${key}">
-        <div class="percepcao-label-text">⭐ Avalie sua confiança — isso agenda sua revisão:</div>
-        ${isMulti
-          ?tops.map((t,ti)=>`<div class="star-rating star-rating-topico"><span class="multi-topico-num">${ti+1}</span><span class="srt-topico-label" title="${esc(t.mat)}: ${esc(t.top)}">${esc(t.top)}</span><span class="srt-stars" id="stars-${key}-${ti}">${[1,2,3,4,5].map(n=>`<button class="star-btn" data-n="${n}" aria-label="${n} de 5 estrelas" data-action="setStarTopico" data-hover="starTopico" data-key="${key}" data-ti="${ti}" data-n="${n}">★</button>`).join("")}</span></div>`).join("")
-          :`<div class="star-rating" id="stars-${key}">
-          ${[1,2,3,4,5].map(n=>`<button class="star-btn" data-n="${n}" aria-label="${n} de 5 estrelas" data-action="setStar" data-hover="star" data-key="${key}" data-n="${n}">★</button>`).join("")}
-          <span class="star-label" id="starlabel-${key}"></span>
-        </div>`}
-        <div style="font-size:.67rem;color:var(--gray-400);margin-top:.3rem">1–2★ volta em 7 dias · 3–4★ em 30 dias · 5★ dominado</div>
-      </div>
-      <div class="dia-fechar-wrap"><button class="dia-fechar" data-action="toggleDia" data-key="${key}">▴ Fechar o dia</button></div>
-    </div>
-    <div class="dia-footer-collapsed" id="footer-${key}" style="${isDone?'':'display:none'}" data-action="toggleDia" data-key="${key}">
-      <span style="font-size:.8rem;color:${perc==='alta'?'var(--green)':perc==='media'?'var(--yellow-viv)':'var(--red-viv)'};flex-shrink:0">${'★'.repeat(nEstrelas)}${'☆'.repeat(5-nEstrelas)}</span>
-      <span class="dfc-info">${isMulti?tops.length+" tópicos":mat+" · "+top}</span>
-      <button class="dfc-limpar" data-action="limparDia" data-key="${key}" title="Marcar como não iniciado">🗑️</button>
-    </div>
-  </div>`;
+  if(!tops.length&&typeof isRetaFinalDay==="function"&&isRetaFinalDay(key)) return renderDiaRetaFinal(dia,key,est,isHoje);
+  if(!tops.length) tops.push(getTopicoDia(idx));
+  const varios=tops.length>1, perc=est.percepcao||"", feito=!!perc;
+  /* O cartao nasce fechado: nomes dos topicos e um botao. Aberto, traz aulas,
+     marcacoes e notas. Decisao do dono em 12 e 13/09, para a segunda fileira
+     da semana caber na tela. Dia concluido usa "collapsed", por estudar "aberto". */
+  const aberto=feito?est.collapsed===false:est.aberto===true;
+  const futuro=_vivo()&&!isHoje&&!isPast;
+  const notas=!futuro&&((est.lido&&est.exercicios)||feito);
+  const estrela=(alvo)=>[1,2,3,4,5].map(n=>`<button type="button" class="star-btn" aria-label="${n} de 5 estrelas" ${alvo} data-key="${key}" data-n="${n}">★</button>`).join("");
+  let matAtual=null;
+  const itens=tops.map((t,i)=>{
+    const cab=t.mat!==matAtual?`<h3>${esc(t.mat)}</h3>`:""; matAtual=t.mat;
+    const nome=varios?linhaTopico("multi-topico-text",t.mat,t.top,(est.percepcoes||{})[i]):linhaTopico("dia-subtopico",t.mat,t.top,perc);
+    return `${cab}<div class="cr-top">${varios?`<span class="cr-num">${i+1}</span>`:""}<div>${nome}${aberto?`${_btnConteudo(t.mat,t.top,"Ler o conteúdo")}${_btnAula(t.mat,t.top)}
+      ${notas?`<div class="cr-nota"><span>Confiança</span><span class="cr-stars" id="stars-${key}${varios?"-"+i:""}">${estrela(varios?`data-action="setStarTopico" data-hover="starTopico" data-ti="${i}"`:`data-action="setStar" data-hover="star"`)}</span></div>`:""}`:""}</div></div>`;
+  }).join("");
+  const extras=getExtrasDoDia(key);
+  const marca=(campo,txt)=>`<button type="button" class="cr-check${est[campo]?" on":""}" data-action="toggleCheck" data-key="${key}" data-campo="${campo}" aria-pressed="${!!est[campo]}"><i>${_CR_VISTO}</i>${txt}</button>`;
+  const dica=notas?"":!est.lido?"As marcas entram sozinhas quando você lê a aula e responde as questões. Com as duas, você dá a nota."
+    :"Falta responder questões do dia para dar a nota.";
+  const nEst=est.estrelas||nivelToStars(perc), seg=((STATE.agenda||{})[key]||{}).seg||0;
+  const pe=aberto
+    /* Dia futuro só mostra e abre a aula: o que o aluno estudar agora conta hoje. */
+    ?futuro?`<p class="cr-dica">Se estudar antes, a nota que você der no fim da aula conta para hoje e o plano se ajusta.</p>
+      <div class="cr-pe"><button type="button" class="cr-link" data-action="toggleDia" data-key="${key}">Fechar</button></div>`
+    :`<div class="cr-checks">${marca("lido","Conteúdo lido")}${marca("exercicios","Questões respondidas")}</div>${dica?`<p class="cr-dica">${dica}</p>`:""}
+      <div class="cr-pe">${feito?`<button type="button" class="cr-link risco" data-action="limparDia" data-key="${key}">Apagar registro</button>`:""}<button type="button" class="cr-link" data-action="toggleDia" data-key="${key}">Fechar</button></div>`
+    :feito
+      ?`<div class="cr-pe fixo"><span class="cr-conf" role="img" aria-label="Confiança ${nEst} de 5">${"★".repeat(nEst)}<i>${"★".repeat(5-nEst)}</i></span><button type="button" class="cr-link" data-action="toggleDia" data-key="${key}">Ver o dia</button></div>`
+      :`<button type="button" class="cr-btn${isHoje?" forte":""}" data-action="toggleDia" data-key="${key}">${isHoje?"Estudar hoje":futuro?"Ver os tópicos":"Estudar"}</button>`;
+  return _cronCartao({dia,key,hoje:isHoje,abre:true,aberto,estado:_cronEstado(feito,isHoje,isPast),classe:aberto?"aberto":"",corpo:`
+    <div class="cr-tops">${itens}${seg&&isPast?`<p class="cr-dica">${seg===1?"1 tópico seguiu":seg+" tópicos seguiram"} para os próximos dias.</p>`:""}${extras.length?`<h3>Recuperação de dia perdido</h3>${extras.map(e=>`<div class="cr-top"><div><div class="multi-topico-text">${esc(e.top)}</div><p>${esc(e.mat)}</p></div></div>`).join("")}`:""}</div>
+    ${pe}`});
 }
 
 function toggleSabMais(key){
@@ -5681,7 +4928,7 @@ function toggleSabMais(key){
   const aberto=el.style.display!=="none";
   el.style.display=aberto?"none":"block";
   const btn=document.querySelector(`.sab-vermais[data-key="${key}"]`);
-  if(btn) btn.textContent=aberto?`▾ Ver todos os ${btn.dataset.n} tópicos`:"▴ Mostrar menos";
+  if(btn) btn.textContent=aberto?`Ver os ${btn.dataset.n} tópicos`:"Mostrar menos";
   setTimeout(()=>repaintAllStars(),0);
 }
 /* Prefixo "sab" nos ids de DOM e nas classes de CSS é herança do nome antigo
@@ -5732,7 +4979,7 @@ function setSabStar(key,n,source,ti,sabKey){
   if(ti!=null&&ti!==""){ gravarNotaTopico(key,+ti,n); }
   else{
     if(!STATE.dias[key]) STATE.dias[key]={};
-    STATE.dias[key].estrelas=n; STATE.dias[key].percepcao=starToNivel(n);
+    _gravarNotaDia(key,n);
   }
   _carimbarRegistro(key);
   _tirarDaFilaRecuperacao(key,ti);
@@ -5755,190 +5002,74 @@ function unhoverSabStar(key,currentN,source,ti){
 }
 
 function renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,fraquezas){
-  const bc=isHoje?"badge-today":"badge-special";
-  const bl=isHoje?"📍 Hoje":"⚡ Técnico";
-  const cs=isHoje?"state-today":"";
   const sabKey=fmt(dia);
-  const temRecuperacao=STATE.recuperacaoData===sabKey&&STATE.recuperacao?.length>0;
-
-  // Determina itens a exibir — agora fraquezas são objetos {key,mat,top,perc,text}
-  const todosItens=Array.isArray(fraquezas)&&fraquezas.length&&typeof fraquezas[0]==="object" ? fraquezas : [];
-  const itensFracos=todosItens.filter(f=>f.perc==="baixa");
-
-  let itens="";
-  if(temRecuperacao){
-    itens=`<div class="sab-rec-cab">
-      <span style="font-size:.72rem;font-weight:700;color:var(--red)">🔴 Recuperação de dias perdidos:</span>
-      <button type="button" class="sab-rec-limpar" data-action="limparFilaRecuperacao" title="Tira estes tópicos da lista. O conteúdo continua voltando pelas revisões.">Limpar</button>
-    </div>`;
-    STATE.recuperacao.forEach(f=>{
-      // Compatibilidade: versoes antigas gravavam string "Materia: Topico".
-      const obj=(typeof f==="string")?{mat:"",top:f,key:null,topIdx:null}:f;
-      const rotulo=obj.mat?`${obj.mat}: ${obj.top}`:obj.top;
-      if(obj.key){
-        // Item vinculado ao dia de origem: rende estrelas e ALIMENTA o sistema.
-        const estF=STATE.dias[obj.key]||{};
-        const isTop=obj.topIdx!=null;
-        const conf=(isTop?(estF.percepcoes||{})[obj.topIdx]:estF.percepcao)||"";
-        const cur=(isTop?(estF.estrelasList||{})[obj.topIdx]:estF.estrelas)||nivelToStars(conf);
-        const stHtml=sabStarHTML(obj.key,cur,"sab",isTop?obj.topIdx:null,sabKey);
-        const badge=conf==="alta"?`<span class="sab-conf-dot" style="color:#16a34a" title="Alta Confiança">●</span>`
-          :conf==="media"?`<span class="sab-conf-dot" style="color:#d97706" title="Confiança Média">●</span>`
-          :conf==="baixa"?`<span class="sab-conf-dot" style="color:#dc2626" title="Baixa Confiança">●</span>`
-          :`<span class="sab-conf-dot" style="color:#cbd5e1" title="Pendente">○</span>`;
-        itens+=`<div class="sab-item-row">
-          <div style="display:flex;align-items:center;gap:6px">
-            <div class="sabado-dot" style="background:var(--red-viv);flex-shrink:0"></div>
-            <span style="font-size:.72rem;font-weight:600;color:var(--gray-700);flex:1;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="${esc(rotulo)}">${esc(rotulo)}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;padding-left:13px">
-            <div class="sab-stars" id="${_sabId(obj.key,isTop?obj.topIdx:null)}">${stHtml}</div>
-            ${badge}
-          </div>
-        </div>`;
-      } else {
-        itens+=`<div class="sab-item-row"><div class="sabado-dot" style="background:var(--red-viv);flex-shrink:0"></div><span class="sab-item-text">${esc(rotulo)}</span></div>`;
-      }
-    });
-    itens+=`<div style="font-size:.68rem;color:var(--gray-400);margin-top:.5rem;font-style:italic">Estude os tópicos acima e avalie a confiança de cada um.</div>`;
-  }
-
-  // Retorno Técnico: roda SEMPRE. Antes ficava dentro de if(!temRecuperacao),
-  // e por isso a recuperação apagava a lista de reavaliação da semana.
-  {
-    // Filtra itens que precisam de reforço (baixa, média, ou não avaliado)
-    // Só mostrar dias que o estudante realmente estudou (percepcao registrada)
-    const itensPendentes=todosItens.filter(f=>{
-      const est=STATE.dias[f.key]||{};
-      const conf=(f.topIdx!=null?(est.percepcoes||{})[f.topIdx]:est.percepcao)||"";
-      return conf&&conf!=="alta"; // só exibe se estudado e não dominado
-    });
-    if(itensPendentes.length>0){
-      const _sabRows=[];
-      itensPendentes.forEach(f=>{
-        const estF=STATE.dias[f.key]||{};
-        const isTop=f.topIdx!=null;
-        const conf=(isTop?(estF.percepcoes||{})[f.topIdx]:estF.percepcao)||f.perc||"";
-        const cur=(isTop?(estF.estrelasList||{})[f.topIdx]:estF.estrelas)||nivelToStars(conf);
-        const stHtml=sabStarHTML(f.key,cur,"sab",isTop?f.topIdx:null,sabKey);
-        const isFraco=conf==="baixa";
-        const badge=conf==="media"?`<span class="sab-conf-dot" style="color:#d97706" title="Confiança Média">●</span>`
-          :conf==="baixa"?`<span class="sab-conf-dot" style="color:#dc2626" title="Baixa Confiança">●</span>`
-          :`<span class="sab-conf-dot" style="color:#cbd5e1" title="Pendente">○</span>`;
-        const dotStyle=isFraco?"background:var(--red-viv)":conf==="media"?"background:var(--yellow-viv)":"";
-        _sabRows.push(`<div class="sab-item-row">
-          <div style="display:flex;align-items:center;gap:6px">
-            <div class="sabado-dot" style="flex-shrink:0;${dotStyle}"></div>
-            <span style="font-size:.72rem;font-weight:600;color:var(--gray-700);flex:1;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="${esc(f.text)}">${esc(f.text)}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;padding-left:13px">
-            <div class="sab-stars" id="${_sabId(f.key,isTop?f.topIdx:null)}">${stHtml}</div>
-            ${badge}
-          </div>
-        </div>`);
-      });
-      const LIM_SAB=4;
-      if(temRecuperacao) itens+=`<div style="font-size:.72rem;font-weight:700;color:var(--gray-600);margin:.7rem 0 .4rem">⚡ Reavaliação da semana:</div>`;
-      itens+=_sabRows.slice(0,LIM_SAB).join("");
-      if(_sabRows.length>LIM_SAB){
-        itens+=`<div class="sab-mais" id="sabmais-${sabKey}" style="display:none">${_sabRows.slice(LIM_SAB).join("")}</div>`;
-        itens+=`<button class="sab-vermais" data-action="toggleSabMais" data-key="${sabKey}" data-n="${_sabRows.length}">▾ Ver todos os ${_sabRows.length} tópicos</button>`;
-      }
-      itens+=_sabMedidosHtml(todosItens,sabKey);
-    } else {
-      itens+=_sabMedidosHtml(todosItens,sabKey);
-      // So exibe estado vazio se nao houver nada de recuperacao ja listado.
-      if(!temRecuperacao){
-        const algumEstudado=todosItens.some(f=>f.perc);
-        if(algumEstudado){
-          itens=`<div class="sabado-empty">🏆 Todos os tópicos desta semana com Alta Confiança! Aproveite para revisar o conteúdo e resolver exercícios.</div>`;
-        } else {
-          itens=`<div class="sabado-empty">📚 Nenhum tópico estudado esta semana ainda. Complete os dias de estudo antes do Retorno Técnico.</div>`;
-        }
-      }
+  const rec=STATE.recuperacaoData===sabKey&&STATE.recuperacao?.length>0?STATE.recuperacao:[];
+  const todos=Array.isArray(fraquezas)&&fraquezas.length&&typeof fraquezas[0]==="object"?fraquezas:[];
+  const conf=f=>{ const e=STATE.dias[f.key]||{}; return (f.topIdx!=null?(e.percepcoes||{})[f.topIdx]:e.percepcao)||""; };
+  // Só o que o aluno estudou e não deu nota 5
+  const pend=todos.filter(f=>{ const c=conf(f); return c&&c!=="alta"; });
+  const medidos=_sabMedidosHtml(todos,sabKey), feito=!!est.rtFeito||!!est.percepcao;
+  const aberto=est.percepcao?est.collapsed===false:est.aberto===true;
+  const tem=rec.length||pend.length||medidos;
+  const LIM=6;
+  let corpo="";
+  if(!tem){
+    corpo=`<p>${todos.some(f=>f.perc)?"Todos os tópicos da semana estão com nota 5. Aproveite para responder questões."
+      :"Aqui aparecem os tópicos da semana que ficarem com nota abaixo de 5."}</p>`;
+  } else if(!aberto){
+    const partes=[];
+    if(pend.length) partes.push(`${pend.length} ${pend.length===1?"tópico ficou":"tópicos ficaram"} com nota abaixo de 5 nesta semana.`);
+    if(rec.length) partes.push(`${rec.length} ${rec.length===1?"tópico veio":"tópicos vieram"} de dias perdidos.`);
+    if(medidos) partes.push("Há nota 5 com acerto baixo nas questões.");
+    corpo=`<p>${partes.join(" ")}</p><button type="button" class="cr-btn${isHoje&&!feito?" forte":""}" data-action="toggleDia" data-key="${key}">Reavaliar</button>`;
+  } else {
+    if(rec.length){
+      corpo+=`<h3>De dias perdidos</h3>`+rec.map(f=>{
+        // Compatibilidade: versoes antigas gravavam string "Materia: Topico".
+        const o=typeof f==="string"?{mat:"",top:f,key:null,topIdx:null}:f;
+        return o.key?_rtLinha(o,sabKey):`<div class="cr-rt"><div class="multi-topico-text">${esc(o.mat?o.mat+": "+o.top:o.top)}</div></div>`;
+      }).join("")+`<button type="button" class="cr-link" data-action="limparFilaRecuperacao" title="O conteúdo continua voltando pelas revisões.">Limpar esta lista</button>`;
     }
+    if(pend.length){
+      const linhas=pend.map(f=>_rtLinha(f,sabKey));
+      corpo+=`<h3>Desta semana</h3><p>Releia e atualize a nota de cada um.</p>${linhas.slice(0,LIM).join("")}`;
+      if(linhas.length>LIM) corpo+=`<div class="sab-mais" id="sabmais-${sabKey}" style="display:none">${linhas.slice(LIM).join("")}</div>
+        <button type="button" class="cr-link sab-vermais" data-action="toggleSabMais" data-key="${sabKey}" data-n="${linhas.length}">Ver os ${linhas.length} tópicos</button>`;
+    }
+    corpo+=medidos+`<div class="cr-pe"><button type="button" class="cr-link" data-action="toggleDia" data-key="${key}">Fechar</button></div>`;
   }
-
-  return`<div class="dia-card card-rt state-future ${cs}" id="card-${key}">
-    <div class="dia-header"><div class="dia-header-left"><div class="dia-label">${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dia.getDay()]}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div><span class="dia-badge ${bc}">${bl}</span></div>
-    <div class="dia-body">
-      <div class="sabado-title">⚡ Retorno Técnico</div>
-      <div style="font-size:.72rem;color:var(--gray-500);margin-bottom:.5rem">Reavalie a confiança de cada tópico estudado esta semana:</div>
-      <div class="sabado-items">${itens}</div>
-    </div>
-  </div>`;
+  return _cronCartao({dia,key,hoje:isHoje,abre:!!tem,aberto,estado:_cronEstado(feito,isHoje,isPast),classe:aberto?"aberto":"",corpo:`<h3>Retorno Técnico</h3>${corpo}`});
 }
 
 function renderDiaLivre(d,key,isHoje){
-  const nomeDia=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()];
-  const borda=isHoje?"border:2px solid #2FB374;":"border:1px solid #E5DAC8;";
-  return`<div class="dia-card" id="card-${key}" style="${borda}background:#F4EFE6;">
-    <div class="dia-header">
-      <div class="dia-header-left"><div class="dia-label" style="color:#9A8B73">${nomeDia}</div><div class="dia-date" style="color:#8A7A5E">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-      <span class="dia-badge" style="background:#EAE0CE;color:#8A6F45;border:none;">🌙 Descanso</span>
-    </div>
-    <div class="dia-body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.3rem;">
-      <div style="font-size:1.5rem;line-height:1;opacity:.7">🌙</div>
-      <div style="font-size:.76rem;font-weight:600;color:#6B6155">Dia de Descanso</div>
-      <div style="font-size:.7rem;color:#9A9082;line-height:1.5">Aproveite para recarregar<br>as energias.</div>
-      ${isHoje?_acoesDiaLivre(!!(STATE.dias[key]||{}).bonusLivre):""}
-    </div>
-  </div>`;
+  const estudou=!!(STATE.dias[key]||{}).bonusLivre;
+  /* So o rotulo no canto deixava o cartao parecendo um buraco na semana. */
+  const txt=isHoje?_acoesDiaLivre(estudou):estudou?"<p>Você estudou neste dia. Contou como bônus.</p>"
+    :key<fmt(new Date())?"<p>Sem conteúdo no plano.</p>":"<p>Sem conteúdo no plano. Se quiser estudar, conta como bônus.</p>";
+  return _cronCartao({dia:d,key,hoje:isHoje,estado:isHoje?"hoje":"",classe:"livre",corpo:`<div class="cr-folga">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+    <div><h3>Descanso</h3>${txt}</div></div>`});
 }
 /* Saídas para quem decide estudar no dia de descanso. Aparecem só no cartão
    de HOJE: em dia livre futuro elas não teriam o que abrir. Nenhuma delas
    mexe no cronograma. */
 function _acoesDiaLivre(jaEstudou){
   const pc=(typeof _proxConteudoDoPlano==="function")?_proxConteudoDoPlano():null;
-  const ler=pc?`<button type="button" class="dl-btn" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">📖 Ler o próximo conteúdo</button>`:"";
-  return `<div class="dia-livre-acoes">
-    <div class="dl-tit">${jaEstudou?"Você estudou hoje. Entrou como bônus.":"Quer estudar assim mesmo?"}</div>
-    ${ler}
-    <button type="button" class="dl-btn" data-action="navTo" data-page="revisoes">🔄 Revisões pendentes</button>
-    <button type="button" class="dl-btn" data-action="navTo" data-page="exercicios">✍️ Treino de questões</button>
-  </div>`;
+  return `<p>${jaEstudou?"Você estudou hoje. Entrou como bônus.":"Quer estudar assim mesmo?"}</p>
+    ${pc?`<button type="button" class="cr-link" data-action="abrirConteudo" data-mat="${esc(pc.mat)}" data-top="${esc(pc.top)}">Ler o próximo conteúdo</button>`:""}
+    <button type="button" class="cr-link" data-action="navTo" data-page="revisoes">Fazer revisões pendentes</button>
+    <button type="button" class="cr-link" data-action="navTo" data-page="exercicios">Responder questões</button>`;
 }
 
 function renderDiaDomingo(dia,key,est,isHoje,isPast,topicos){
-  const nomeDia=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dia.getDay()];
-
-  // variáveis acessíveis fora do bloco
-  let tudo=false;
-  let numRev=1;
-  let corpo="";
-  // bc/bl/cs calculados depois de tudo ser definido
-  let bc="badge-special"; let bl="📝 Exercícios"; let cs="";
-
-  if(!STATE.inicio){
-    corpo=`<div class="sabado-empty">📅 Configure o cronograma para usar este recurso.</div>`;
-  } else {
-    const estudados=Array.isArray(topicos)?topicos.filter(t=>t.est&&t.est.percepcao):[];
-    const total=estudados.length;
-    const feitos=estudados.filter(t=>STATE.dias[t.key]?.exRevisao).length;
-    tudo=total>0&&feitos===total;
-    numRev=getNumRevisao(key);
-    bl="📝 Rev. "+numRev;
-    if(isHoje){ bc="badge-today"; bl="📍 Hoje — Rev. "+numRev; cs="state-today"; }
-    else if(tudo){ bc="badge-done-high"; bl="✅ Rev. "+numRev; cs="state-done-high"; }
-    const progColor=tudo?"#15803d":"var(--gray-400)";
-    const progLabel=tudo?"✅ Todos concluídos":total===0?"Conclua os estudos da semana":`${feitos}/${total} feitos`;
-    corpo=`<div style="display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:.4rem 0 .5rem">
-      <div style="font-size:.71rem;color:var(--gray-500)">${total>0?total+" tópico"+(total>1?"s":"")+" para praticar":"Conclua os estudos da semana primeiro"}</div>
-      <div style="font-size:.72rem;font-weight:700;color:${progColor}">${progLabel}</div>
-      ${total>0?`<button data-action="irParaExercicios" data-num="${numRev}" class="dia-btn-acao">📋 Registrar exercícios da revisão ${numRev}</button>`:""}
-    </div>`;
-  }
-
-  return`<div class="dia-card card-ex state-future ${cs}" id="card-${key}">
-    <div class="dia-header">
-      <div class="dia-header-left"><div class="dia-label">${nomeDia}</div><div class="dia-date">${dia.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div></div>
-      <span class="dia-badge ${bc}">${bl}</span>
-    </div>
-    <div class="dia-body">
-      <div class="sabado-title">📝 Exercícios — Revisão ${numRev}${tudo?" ✅":""}</div>
-      ${corpo}
-    </div>
-  </div>`;
+  const ts=Array.isArray(topicos)?topicos.filter(t=>t.est&&t.est.percepcao):[];
+  const total=ts.length, feitos=ts.filter(t=>STATE.dias[t.key]?.exRevisao).length;
+  const tudo=(total>0&&feitos===total)||!!est.revisaoFeita, n=getNumRevisao(key);
+  return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(tudo||_diaFeito(key),isHoje,isPast),corpo:`
+    <h3>Exercícios da revisão ${n}</h3>
+    ${total?`<div class="cr-prog"><div><i style="width:${Math.round(100*feitos/total)}%"></i></div><span>${feitos} de ${total} tópicos</span></div>
+    <button type="button" class="cr-btn${isHoje&&!tudo?" forte":""}" data-action="irParaExercicios" data-num="${n}">${tudo?"Ver os exercícios":"Fazer os exercícios"}</button>`
+    :`<p>Questões dos tópicos que você estudar nesta semana.</p>`}`});
 }
 function toggleExRevisao(key){
   if(!STATE.dias[key]) STATE.dias[key]={};
@@ -6059,34 +5190,20 @@ function toggleCheck(key,campo){
   if(!STATE.dias[key]) STATE.dias[key]={};
   congelarTopicosDoDia(key);
   STATE.dias[key][campo]=!STATE.dias[key][campo]; save();
-  const isLido=campo==="lido";
-  const box=document.getElementById(`cb-${key}-${isLido?"lido":"ex"}`);
-  if(box){ box.classList.toggle("checked",STATE.dias[key][campo]); if(isLido) box.classList.toggle("checked-blue",STATE.dias[key][campo]); }
-  // Mostrar selector apenas com ambos marcados
-  const ambos=!!(STATE.dias[key].lido&&STATE.dias[key].exercicios);
-  const pd=document.getElementById(`perc-${key}`);
-  if(pd&&!STATE.dias[key].percepcao) pd.classList.toggle("show",ambos);
-  // Atualizar dica
-  const body=document.getElementById(`body-${key}`);
-  if(body){ const hints=body.querySelectorAll(".perc-hint"); hints.forEach(h=>h.remove()); }
-  if(!ambos&&!STATE.dias[key].percepcao&&body){
-    const msg=!STATE.dias[key].lido?'✔ Marque "Conteúdo Lido" e "Exercícios" para avaliar a confiança.'
-      :'✔ Marque "Exercícios Resolvidos" para avaliar a confiança.';
-    const hint=document.createElement("div");
-    hint.className="perc-hint"; hint.style.cssText="font-size:.72rem;color:var(--gray-400);margin-top:.45rem;font-style:italic";
-    hint.textContent=msg;
-    pd?.before(hint);
-  }
+  /* Redesenha a semana: a dica e a linha de nota de cada topico dependem das
+     duas marcas, e montar os dois lugares na mao os deixava diferentes. */
+  renderSemana();
 }
 
 function limparDia(key){
   if(!confirm("Marcar este dia como não iniciado? A avaliação de confiança será removida.")) return;
-  delete STATE.dias[key];
+  delete STATE.dias[key]; planoDiaLimpo(key);
   save(); renderSemana(); renderTudo();
 }
 
 // Dia 1 do cronograma: o clique em "Análise do Edital" conclui a tarefa e abre o edital
 function marcarDia1Concluido(key){
+  key=comecarHoje();
   if(!STATE.dias[key]) STATE.dias[key]={};
   STATE.dias[key].percepcao="alta"; _carimbarRegistro(key);
   STATE.dias[key].estrelas=5;
@@ -6100,21 +5217,24 @@ function marcarDia1Concluido(key){
 function starToNivel(n){ return n<=2?"baixa":n<=4?"media":"alta"; }
 function nivelToStars(nivel){ return nivel==="alta"?5:nivel==="media"?3:nivel==="baixa"?2:0; }
 function starClass(starN,filledUpTo){ if(starN>filledUpTo) return ""; const nivel=starToNivel(filledUpTo); return nivel==="alta"?"lit-high":nivel==="media"?"lit-mid":"lit-low"; }
-function starLabelText(n){ if(!n) return ""; if(n<=2) return "🔴 Baixa"; if(n<=4) return "🟡 Média"; return "🟢 Alta"; }
-function starLabelClass(n){ if(!n) return ""; if(n<=2) return "lbl-low"; if(n<=4) return "lbl-mid"; return "lbl-high"; }
 
-function paintStarsEl(starsId,labelId,n){
+function paintStarsEl(starsId,n){
   const container=document.getElementById(starsId); if(!container) return;
   container.querySelectorAll(".star-btn").forEach(btn=>{ const bn=parseInt(btn.dataset.n); btn.className="star-btn"+(bn<=n?" "+starClass(bn,n):""); });
-  const lbl=document.getElementById(labelId); if(lbl){ lbl.textContent=starLabelText(n); lbl.className="star-label "+(n?starLabelClass(n):""); }
 }
-function paintStars(key,n){ paintStarsEl("stars-"+key,"starlabel-"+key,n); }
+function paintStars(key,n){ paintStarsEl("stars-"+key,n); }
 function hoverStar(key,n){ paintStars(key,n); }
 function unhoverStar(key){ paintStars(key,STATE.dias[key]?.estrelas||0); }
+/* Nota de um dia de um tópico só. Passa pelo mesmo caminho do dia de vários,
+   para o dia continuar certo se um tópico adiantado entrar nele depois. */
+function _gravarNotaDia(key,n){
+  if(key!==STATE.inicio&&_vivo()&&getTopicosDiaBase(key).length===1){ gravarNotaTopico(key,0,n); return; }
+  STATE.dias[key].estrelas=n; STATE.dias[key].percepcao=starToNivel(n);
+}
 function setStar(key,n){
   if(!STATE.dias[key]) STATE.dias[key]={};
   congelarTopicosDoDia(key);
-  STATE.dias[key].estrelas=n; STATE.dias[key].percepcao=starToNivel(n); STATE.dias[key].collapsed=true; _carimbarRegistro(key);
+  _gravarNotaDia(key,n); STATE.dias[key].collapsed=true; _carimbarRegistro(key);
   save(); renderSemana(); renderTudo();
 }
 function unhoverStarTopico(key,ti){
@@ -6169,164 +5289,10 @@ function semanaStart(){
   return seg;
 }
 /* getTopicosFracos movida para js/engine.js (correção do limite de dias) */
-function calcRevisoesSemana(){
-  const{rev7,rev30}=calcRevisoes();
-  return [...rev7.map(r=>({...r,tipo:"7"})),...rev30.map(r=>({...r,tipo:"30"}))];
-}
 
 function nomeDiaSemana(d){ return["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]; }
 function setTopbarDate(){ const d=new Date(); document.getElementById("topbarDate").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"}); }
 setInterval(setTopbarDate,60000);
-/* ── SISTEMA DE RECUPERAÇÃO ── */
-let _recoveryOption = null;
-let _missedDays = [];
-let _adiamento = null;   // medida de calcAdiamentoProva, calculada ao abrir o modal
-
-/* Próximo dia de Retorno Técnico (posição 5 do ciclo 5+1+1) a partir de hoje.
-   Fallback: próximo sábado do calendário, só se nenhum RT existir no horizonte. */
-function getProximoRetornoTecnico(){
-  const d=new Date(); d.setHours(0,0,0,0);
-  for(let i=0;i<120;i++){
-    if(getCicloPos(fmt(d))===5) return d;
-    d.setDate(d.getDate()+1);
-  }
-  const s=new Date(); s.setHours(0,0,0,0);
-  while(s.getDay()!==6) s.setDate(s.getDate()+1);
-  return s;
-}
-
-function getMissedDays(hojeRef){
-  if(!STATE.inicio||!STATE.prova) return [];
-  const hoje=hojeRef?parseDate(hojeRef):new Date(); hoje.setHours(0,0,0,0);
-  const ini=parseDate(STATE.inicio); ini.setHours(0,0,0,0);
-  const missed=[];
-  for(let d=new Date(ini);d<hoje;d.setDate(d.getDate()+1)){
-    const dow=d.getDay();
-    if(isDiaLivre(dow)) continue;
-    const k=fmt(d);
-    const est=STATE.dias[k]||{};
-    if(!est.percepcao&&!est.skipped&&!est.transferido&&!est.recuperado) missed.push(k);
-  }
-  return missed;
-}
-
-const REC_OPCOES=["redistribuir","adiar","pular"];
-
-function checkRecovery(){
-  const hoje=fmt(new Date());
-  if(STATE.recoveryShownDate===hoje) return; // já mostrou hoje
-  const missed=getMissedDays();
-  if(missed.length===0) return;
-  _missedDays=missed;
-  _recoveryOption=null;
-  try{ _adiamento=calcAdiamentoProva(missed); }catch(e){ _adiamento=null; }
-  document.getElementById("recoveryMissedBar").innerHTML=
-    `⚠️ <strong>${missed.length} dia${missed.length>1?"s":""} ${missed.length>1?"úteis":"útil"} sem registro</strong> (${fmtDateRange(missed)})`;
-  renderOpcoesRecuperacao();
-  // Reset visual das opções
-  REC_OPCOES.forEach(o=>{
-    document.getElementById("recOpt-"+o).classList.remove("selected");
-  });
-  const btn=document.getElementById("btnAplicarRecovery");
-  btn.disabled=true; btn.textContent="Escolha uma opção acima";
-  document.getElementById("recoveryModal").classList.add("open");
-}
-
-/* Escreve nas opções o que de fato vai acontecer, com número e data.
-   O aluno decide melhor vendo o preço de cada saída antes de clicar. */
-function renderOpcoesRecuperacao(){
-  const a=_adiamento;
-  const dTit=document.getElementById("recTit-redistribuir");
-  const dDesc=document.getElementById("recDesc-redistribuir");
-  const optAdiar=document.getElementById("recOpt-adiar");
-  const aTit=document.getElementById("recTit-adiar");
-  const aDesc=document.getElementById("recDesc-adiar");
-  if(!dDesc||!optAdiar) return;
-
-  if(a){
-    const n=a.topicos, so=a.sobram;
-    const ate=_dataBR(a.ultimoConteudo);
-    const alvo=n===1?"O tópico perdido entra":`Os ${n} tópicos perdidos entram`;
-    dTit.textContent="Intensificar os próximos dias";
-    if(a.cabe){
-      dDesc.textContent=`${alvo} nos próximos dias, um por dia, até ${ate}. `
-        +`São cerca de 30 min a mais por dia e a data da prova continua a mesma.`;
-    } else {
-      dDesc.textContent=`${alvo} um por dia, mas ${so===1?"1 não cabe":so+" não cabem"} antes da `
-        +`Revisão Geral e ${so===1?"vai":"vão"} para a fila do Retorno Técnico. `
-        +`A data da prova continua a mesma.`;
-    }
-  } else {
-    dTit.textContent="Intensificar os próximos dias";
-    dDesc.textContent="Os tópicos perdidos entram nos próximos dias, um por dia, e a data da prova continua a mesma.";
-  }
-
-  // Adiar só faz sentido quando o conteúdo NÃO cabe no prazo atual.
-  // Cabendo, a opção seria um clique que não muda nada.
-  if(a&&!a.cabe){
-    optAdiar.hidden=false;
-    aTit.textContent=`Adiar a prova para ${_dataBR(a.provaNova)}`;
-    aDesc.textContent=`A prova anda ${a.dias} dia${a.dias>1?"s":""} e `
-      +`${a.topicos===1?"o tópico perdido cabe":"os "+a.topicos+" tópicos perdidos cabem"} `
-      +`sem apertar o ritmo. Escolha esta opção se ainda não agendou o exame.`;
-  } else {
-    optAdiar.hidden=true;
-    if(_recoveryOption==="adiar") _recoveryOption=null;
-  }
-}
-
-function fmtDateRange(keys){
-  if(keys.length===1) return parseDate(keys[0]).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  const first=parseDate(keys[0]).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  const last=parseDate(keys[keys.length-1]).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  return `${first} a ${last}`;
-}
-
-function selectRecovery(option){
-  _recoveryOption=option;
-  REC_OPCOES.forEach(o=>{
-    document.getElementById("recOpt-"+o).classList.toggle("selected",o===option);
-  });
-  const btn=document.getElementById("btnAplicarRecovery");
-  btn.disabled=false;
-  const labels={
-    "redistribuir":"\u26A1 Intensificar os pr\u00F3ximos dias",
-    "adiar":_adiamento?`\uD83D\uDCC5 Adiar a prova para ${_dataBR(_adiamento.provaNova)}`:"\uD83D\uDCC5 Adiar a prova",
-    "pular":"\u27A1\uFE0F Pular e seguir em frente"};
-  btn.textContent=labels[option]||"Aplicar recupera\u00E7\u00E3o";
-}
-
-function applyRecovery(){
-  if(!_recoveryOption||!_missedDays.length) return;
-  if(_recoveryOption==="redistribuir"){
-    const n=redistribuirTopicos(_missedDays);
-    if(n>0){ STATE.redistribuindo=true; STATE.diasRedistribuir=_missedDays.length; }
-    // marca a origem: evita re-redistribuição e permite exibir "Data transferida"
-    _missedDays.forEach(k=>{ if(!STATE.dias[k]) STATE.dias[k]={}; STATE.dias[k].transferido=true; });
-  } else if(_recoveryOption==="adiar"){
-    /* ADIAR A PROVA. O aluno não aperta o ritmo: a data alvo anda o suficiente
-       para o conteúdo perdido caber e só então a redistribuição roda.
-       A ORDEM IMPORTA: redistribuirTopicos lê getLimiteConteudo(), que é
-       derivado de STATE.prova. Redistribuir antes de mover a data faria o
-       conteúdo esbarrar no limite antigo. */
-    if(_adiamento&&!_adiamento.cabe) STATE.prova=_adiamento.provaNova;
-    const n=redistribuirTopicos(_missedDays);
-    if(n>0){ STATE.redistribuindo=true; STATE.diasRedistribuir=_missedDays.length; }
-    _missedDays.forEach(k=>{ if(!STATE.dias[k]) STATE.dias[k]={}; STATE.dias[k].transferido=true; });
-  } else if(_recoveryOption==="pular"){
-    _missedDays.forEach(k=>{ if(!STATE.dias[k]) STATE.dias[k]={}; STATE.dias[k].skipped=true; });
-  }
-  STATE.recoveryShownDate=fmt(new Date());
-  save();
-  document.getElementById("recoveryModal").classList.remove("open");
-  renderTudo();
-  navTo("hoje");
-  showToast(_recoveryOption==="adiar"&&_adiamento&&!_adiamento.cabe
-    ? `\u2705 Prova adiada para ${_dataBR(_adiamento.provaNova)} e conte\u00FAdo redistribu\u00EDdo.`
-    : _recoveryOption==="redistribuir" ? "\u2705 Conte\u00FAdo perdido redistribu\u00EDdo nos pr\u00F3ximos dias."
-    : "\u2705 Recupera\u00E7\u00E3o aplicada!");
-}
-
 /* Descarta sessão transitória de exercícios ao trocar a identidade. */
 function resetAccountUI(){
   _provaAberta=false;
@@ -6360,7 +5326,7 @@ function exHistoricoHtml(){ return `    <details class="ex-historico"><summary>G
 /* Revisão guiada: usa exclusivamente os tópicos do bloco planejado. */
 function revResultadoId(bloco){
   const pre=bloco.tipo==="mini"?"mini:":bloco.tipo==="geral"?"geral:":"";
-  return JSON.stringify([STATE.prefeitura,STATE.inicio,pre+bloco.key]);
+  return JSON.stringify([STATE.prefeitura,STATE.inicio,pre+(bloco.rid||bloco.key)]);
 }
 function revTopicos(bloco){
   const pares=new Map();
@@ -6473,6 +5439,21 @@ function _confirmarRefazer(bloco){
     +"Ao concluir esta nova tentativa, a nota anterior é substituída pela nova. Continuar?");
 }
 
+/* O mini simulado abre assim que as revisões dele fecham, o que pode ser antes
+   da data. Nesse caso o registro entra em HOJE com o número do simulado: a data
+   planejada anda com o plano, e um registro preso nela se perderia. */
+function _registrarSimulado(key,pct,resultadoId){
+  const k=diaDoRegistro(key);
+  if(!STATE.dias[k]) STATE.dias[k]={};
+  if(k!==key){
+    const doId=/mini:c(\d+)/.exec(resultadoId||""), m=minisDoPlano().find(x=>x.key===key);
+    const num=doId?+doId[1]:m?m.num:0; if(num) STATE.dias[k].miniNum=num;
+  }
+  STATE.dias[k].simuladoFeito=true; STATE.dias[k].simuladoScore=pct;
+  if(resultadoId) STATE.dias[k].simuladoResultadoId=resultadoId;
+  _carimbarRegistro(k); planoMudou();
+  return k;
+}
 function revSalvarResultado(sessao){
   if(!sessao||!sessao.revisao||sessao.resultadoSalvo||!sessao.itens.length) return false;
   if(sessao.itens.some(it=>sessao.respostas[it.q.id]===undefined)) return false;
@@ -6489,16 +5470,15 @@ function revSalvarResultado(sessao){
   if(sessao.revisao.tipo==="revisao"){
     /* A revisão comum não gravava nada no dia: a nota ficava só em
        revisoesResultados e o cronograma nem sabia que ela aconteceu. */
-    if(!STATE.dias[key]) STATE.dias[key]={};
-    STATE.dias[key].revisaoFeita=true;
-    STATE.dias[key].revisaoScore=pct;
-    STATE.dias[key].revisaoResultadoId=sessao.revisao.id;
+    const k=diaDoRegistro(key);
+    if(!STATE.dias[k]) STATE.dias[k]={};
+    STATE.dias[k].revisaoFeita=true;
+    if(k!==key) STATE.dias[k].revisaoNum=sessao.revisao.num;   // feita antes da data: vale o número
+    STATE.dias[k].revisaoScore=pct;
+    STATE.dias[k].revisaoResultadoId=sessao.revisao.id;
   }
   if(sessao.revisao.tipo==="mini"){
-    if(!STATE.dias[key]) STATE.dias[key]={};
-    STATE.dias[key].simuladoFeito=true;
-    STATE.dias[key].simuladoScore=pct;
-    STATE.dias[key].simuladoResultadoId=sessao.revisao.id;
+    _registrarSimulado(key,pct,sessao.revisao.id);
   }
   /* Marca os tópicos cobertos como revisados. Era trabalho manual, tópico a
      tópico, depois de já ter respondido as questões deles. */
@@ -6508,7 +5488,7 @@ function revSalvarResultado(sessao){
       STATE.dias[k].exRevisao=true;
     });
   }
-  if(key&&typeof _carimbarRegistro==="function") _carimbarRegistro(key);
+  if(key&&typeof _carimbarRegistro==="function") _carimbarRegistro(sessao.revisao.tipo==="geral"?key:diaDoRegistro(key));
   if(sessao.revisao.tipo==="geral"){
     if(!STATE.dias[key]) STATE.dias[key]={};
     STATE.dias[key].revisaoGeralFeita=true;
@@ -6561,10 +5541,12 @@ function _simGeralLiberada(){
   return blocos.length>0&&blocos.every(b=>!b.isFutura);
 }
 function miniBloco(key){
-  if(!STATE.inicio||!STATE.prova||key<STATE.inicio||key>STATE.prova||!isSimuladoDay(key)) return null;
+  const m=STATE.inicio&&STATE.prova?minisDoPlano().find(x=>x.key===key||"mini:"+x.rid===key):null;
+  if(!m) return null;
+  key=m.key;
   const info=getSimuladoInfo(key);
   const futura=key>fmt(new Date())&&!_simRevsLiberadas(info.revNums);
-  return {tipo:"mini",num:key,key,topicos:_simFiltrarEstudados(info.topicos),isFutura:futura};
+  return {tipo:"mini",num:key,key,rid:m.rid,topicos:_simFiltrarEstudados(info.topicos),isFutura:futura};
 }
 /* ── SIMULADOS: quem monta a prova é o sistema ──────────────────────────
    A revisão e o simulado usam o mesmo sorteio, e o que muda é o limite e
@@ -6703,7 +5685,7 @@ function iniciarSimulado(bloco){
   if(_exSessao&&!confirm("Iniciar esta atividade substituirá a sessão de exercícios em andamento. Continuar?")) return;
   if(!_confirmarRefazer(bloco)) return;
   _exSessao={itens,i:0,respostas:{},verComentario:false,
-    revisao:{id:revResultadoId(bloco),num:bloco.num,tipo:bloco.tipo,key:bloco.key,topKeys:_topKeysDoBloco(bloco)}};
+    revisao:{id:revResultadoId(bloco),num:bloco.num,tipo:bloco.tipo,key:bloco.key,rid:bloco.rid,topKeys:_topKeysDoBloco(bloco)}};
   navTo("exercicios"); window.scrollTo(0,0);
 }
 
@@ -6903,48 +5885,77 @@ if(typeof window!=="undefined"&&typeof window.addEventListener==="function"){
   document.addEventListener("visibilitychange",provaTick);
 }
 
-/* A LISTA DO DIA, EQUILIBRADA (27/12/2026)
-   Duas tentativas antes desta, as duas recusadas pelo dono, e por bons
-   motivos: a primeira listava os topicos com espacamento e numeracao
-   repetida; a segunda inflou um deles num cartao com botao de 50px e
-   escondeu os outros atras de um recolhivel, o que ficou desproporcional.
-   O pedido final foi claro: lista equilibrada, botao menor, com as
-   avaliacoes e as demais informacoes a vista.
-   Entao: uma linha por topico, cada uma com materia, tempo estimado,
-   titulo, o botao no tamanho padrao do app e as estrelas na mesma linha.
-   A unica hierarquia e discreta: a classe "prox" marca o primeiro topico
-   ainda sem confianca, e "feito" marca os ja avaliados.
-   A fiacao das estrelas nunca mudou em nenhuma das versoes: multi em
-   setStarHojeTopico com data-ti, dia de topico unico em setStarHoje. */
-function renderTopicosHoje(key,topicos){
+/* A LISTA DO DIA (27/12/2026)
+   Quarta forma. As tres anteriores e o motivo de cada recusa estao no
+   handoff. O que elas ensinaram e continua valendo: todos os topicos do
+   mesmo tamanho, nada escondido, botao pequeno, estrelas a vista.
+   O que entrou agora e o sinal de conclusao: o numero do topico mora num
+   marcador que vira um visto quando o aluno da a nota. "Concluido" aqui e o
+   mesmo "concluido" do resto do app, ou seja, topico com confianca marcada.
+   Abrir a aula acende um estado do meio, "Lido".
+   A materia so aparece em cada linha quando o dia mistura materias; senao
+   ela vai uma vez so, no alto do cartao.
+   recem traz os indices concluidos desde a ultima vez que a tela foi
+   desenhada: sao os unicos que animam. */
+function renderTopicosHoje(key,topicos,recem){
   if(!topicos.length) return "Nenhum conteúdo novo previsto. Consulte o cronograma para a atividade do dia.";
   const est=STATE.dias[key]||{}, multi=topicos.length>1;
   const nota=i=>multi?((est.estrelasList||{})[i]||0):(est.estrelas||nivelToStars(est.percepcao||""));
-  const mins=Math.round(((STATE.horasDia||1)*60)/topicos.length);
-  const h=Math.floor(mins/60), m=mins%60;
-  const tempo=mins>=60?(m?`${h}h${String(m).padStart(2,"0")}`:`${h}h`):`${mins} min`;
+  const tempo=Math.round(MIN_POR_TOPICO_H*60)+" min";   // leitura e exercícios
   const proximo=topicos.findIndex((t,i)=>!nota(i));   // o primeiro ainda sem confianca
+  const mistura=topicos.some(t=>t.mat!==topicos[0].mat);
   return `<div class="hj-lista">`+topicos.map((t,i)=>{
-    const n=nota(i);
+    const n=nota(i), lido=!n&&!!(est.lidosList||{})[i];
     const estrelas=[1,2,3,4,5].map(v=>`<button type="button" ${multi?'data-action="setStarHojeTopico"':'data-action="setStarHoje"'} data-key="${esc(key)}" data-ti="${i}" data-n="${v}" aria-label="${v} de 5 estrelas para ${esc(t.top)}" aria-pressed="${n===v}" class="${v<=n?"on":""}">★</button>`).join("");
-    return `<article class="hj-item${i===proximo?" prox":""}${n?" feito":""}" aria-label="${esc(t.mat+": "+t.top)}">
-        <div class="hj-item-topo">
-          <span class="hj-item-mat">${multi?`${i+1}. `:""}${esc(t.mat)}</span>
-          <span class="hj-item-tempo">cerca de ${tempo}</span>
-        </div>
-        <h3 class="hj-item-tit">${esc(t.top)}</h3>
-        <div class="hj-item-pe">
-          ${_btnConteudo(t.mat,t.top)}${_btnAula(t.mat,t.top)}
-          <div class="hj-item-conf">
-            <span class="hj-item-conf-lbl">${n?"Sua confiança:":"Avalie sua confiança:"}</span>
-            <span class="hj-item-estrelas">${estrelas}</span>
+    return `<article class="hj-item${i===proximo?" prox":""}${lido?" lido":""}${n?" feito":""}${n&&(recem||[]).includes(i)?" recem":""}" aria-label="${esc(t.mat+": "+t.top)}">
+        <span class="hj-marca" aria-hidden="true">${n?_HJ_VISTO:multi?i+1:""}</span>
+        <div>
+          <div class="hj-item-topo">
+            <h3 class="hj-item-tit">${esc(t.top)}</h3>
+            <span class="hj-item-tempo">${n?"Concluído":lido?"Lido":tempo}</span>
+          </div>
+          ${mistura?`<div class="hj-item-mat">${esc(t.mat)}</div>`:""}
+          <div class="hj-item-pe">
+            ${_btnConteudo(t.mat,t.top,n?"Rever a aula":lido?"Voltar à aula":"Ler o conteúdo")}${_btnAula(t.mat,t.top)}
+            <div class="hj-item-conf">
+              <span class="hj-item-conf-lbl">Confiança</span>
+              <span class="hj-item-estrelas" role="group" aria-label="Sua confiança neste tópico">${estrelas}</span>
+            </div>
           </div>
         </div>
       </article>`;
   }).join("")+`</div>`;
 }
+const _HJ_VISTO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/* Compara com o ultimo desenho para saber o que acabou de ser concluido.
+   Vale tambem para a nota dada no fim da aula: quando o aluno volta para
+   Hoje, o visto se desenha na frente dele. Na primeira vez nada anima. */
+let _hojeVistos=null;
+function _hojeRecem(key,topicos){
+  const est=STATE.dias[key]||{};
+  const feitos=topicos.map((t,i)=>(topicos.length>1?(est.estrelasList||{})[i]:(est.estrelas||est.percepcao))?i:-1).filter(i=>i>=0);
+  const antes=(_hojeVistos&&_hojeVistos.key===key)?_hojeVistos.feitos:feitos;
+  _hojeVistos={key,feitos};
+  return feitos.filter(i=>!antes.includes(i));
+}
+/* A nota do ultimo topico costuma ser dada la embaixo, com o topo do cartao
+   fora da tela. Sem isto o aluno fecha o dia e nao ve nada acontecer. */
+function _hojeMostrarFecho(){
+  const f=document.querySelector("#hojeConteudo .hj-fecho.recem");
+  if(!f||f.getBoundingClientRect().top>=64) return;
+  const calmo=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  f.scrollIntoView({behavior:calmo?"auto":"smooth",block:"start"});
+}
+/* Leva as questoes dos topicos do dia, ja filtradas. */
+function hojePraticar(){
+  const tops=getTopicosDiaBase(fmt(new Date())).filter(t=>temQuestoes(STATE.prefeitura,t.mat,t.top));
+  if(!tops.length){ navTo("exercicios"); return; }
+  _exFiltro={materia:tops[0].mat,topicos:tops.map(t=>({mat:t.mat,top:t.top})),niveis:[],soErradas:false,soNaoRespondidas:false};
+  _exChegadaPorAtalho("");
+}
 function setStarHojeTopico(key,ti,n){
   if(!Number.isInteger(ti)||ti<0||ti>=getTopicosDiaBase(key).length||!Number.isInteger(n)||n<1||n>5) return;
   setStarTopico(key,ti,n);
   renderHoje();
+  _hojeMostrarFecho();
 }

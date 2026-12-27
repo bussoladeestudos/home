@@ -26,6 +26,8 @@ function initialState(){ return {
   notasSemana:{}, // anotações livres por semana (chave = data da segunda-feira)
   cursinho:"",    // cursinho contratado pelo aluno (id em cursos.js) — libera o link das aulas
   questoes:{},    // histórico por questão: { <id>: {n, ok, ultima, ultimaOpcao, ultimaCerta} }
+  agenda:{},      // plano vivo: o tipo de cada dia já aberto, e os tópicos de hoje (engine.js)
+  lidos:{},       // aulas abertas antes da hora, para chegarem marcadas
   exDias:{},      // respostas por dia: { "AAAA-MM-DD": {n, ok} } — base do Painel de Exercícios
 }; }
 let STATE = initialState();
@@ -43,7 +45,7 @@ function migrateState(raw){
     s.diasLivres=Array.isArray(s.diasLivres)?s.diasLivres:[];
     s.notasSemana=(s.notasSemana&&typeof s.notasSemana==="object")?s.notasSemana:{};
     s.extrasPorDia=(s.extrasPorDia&&typeof s.extrasPorDia==="object")?s.extrasPorDia:{};
-    s.horasDia=parseInt(s.horasDia)||3;
+    s.horasDia=parseFloat(s.horasDia)||3;
     s.cursinho=typeof s.cursinho==="string"?s.cursinho:"";
     s.schemaVersion=2;
   }
@@ -142,6 +144,7 @@ function migrateState(raw){
 }
 
 function save(){
+  if(typeof planoMudou==="function") planoMudou();   // o futuro é calculado: refaz com o que mudou
   try{
     STATE.schemaVersion=STATE_SCHEMA_VERSION;
     // Carimbo de versão para o sync: só após ação real do usuário.

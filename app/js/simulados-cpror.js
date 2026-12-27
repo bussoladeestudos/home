@@ -173,9 +173,9 @@ function mixFinalizar(s,prazo){
   if(!STATE.revisoesResultados)STATE.revisoesResultados={};
   if(s.modo==='geral')STATE.revisoesResultados['prova-cpror']=s.resultado;
   else{
-    STATE.revisoesResultados[s.resultadoId]=s.resultado;if(!STATE.dias[s.key])STATE.dias[s.key]={};
-    STATE.dias[s.key].simuladoFeito=true;STATE.dias[s.key].simuladoScore=pct;STATE.dias[s.key].simuladoResultadoId=s.resultadoId;
-    (s.topKeys||[]).forEach(k=>{if(!STATE.dias[k])STATE.dias[k]={};STATE.dias[k].exRevisao=true;});if(typeof _carimbarRegistro==='function')_carimbarRegistro(s.key);
+    STATE.revisoesResultados[s.resultadoId]=s.resultado;
+    _registrarSimulado(s.key,pct,s.resultadoId);   // feito antes da data entra em hoje
+    (s.topKeys||[]).forEach(k=>{if(!STATE.dias[k])STATE.dias[k]={};STATE.dias[k].exRevisao=true;});
   }
   save();
 }

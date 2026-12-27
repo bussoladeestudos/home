@@ -19,6 +19,16 @@ let _cicloCache=new Map(), _cicloSig="";
 function _engineSig(){ return (STATE.inicio||"")+"|"+((STATE.diasLivres||[]).join(",")); }
 function getCicloPos(dateKey){
   if(!STATE.inicio||dateKey<STATE.inicio) return -1;
+  /* Plano vivo: a posição é a da sessão, e não a do calendário. Dia que não é
+     sessão de ciclo responde 0, que as telas leem como dia comum. */
+  if(_vivo()){
+    if(STATE.prova&&dateKey>STATE.prova) return -1;
+    const t=tipoDoDia(dateKey);
+    if(t==="descanso") return -1;
+    if(t==="rt") return 5;
+    if(t==="ex") return 6;
+    return t==="conteudo"?((_entrada(dateKey)||{}).p||0):0;
+  }
   const sig=_engineSig();
   if(sig!==_cicloSig){ _cicloCache.clear(); _cicloSig=sig; }
   if(_cicloCache.has(dateKey)) return _cicloCache.get(dateKey);
@@ -42,6 +52,7 @@ function getCicloPos(dateKey){
 let _numRevCache=new Map(), _numRevSig="";
 function getNumRevisao(dateKey){
   if(!STATE.inicio) return 1;
+  if(_vivo()){ const e=_entrada(dateKey); return e?(e.t==="ex"?e.c+1:Math.max(1,e.c)):1; }
   const sig=_engineSig();
   if(sig!==_numRevSig){ _numRevCache.clear(); _numRevSig=sig; }
   if(_numRevCache.has(dateKey)) return _numRevCache.get(dateKey);
@@ -212,6 +223,13 @@ const MIN_POR_TOPICO_H=0.5;
    Devolve null quando nao ha prova definida ou quando o edital nao cabe. */
 function calcAntecipacao(){
   if(!STATE.inicio||!STATE.prova) return null;
+  if(_vivo()){
+    if(STATE.provaAuto) return null;              // a data já é a mais cedo possível
+    const s=simularPlano({prova:STATE.prova});
+    if(!s||s.faltam||!s.restantes) return null;
+    const folga=_difDias(s.previsao,STATE.prova);
+    return {fimConteudo:s.fim,provaMinima:s.previsao,diasFolga:folga,semanasFolga:Math.floor(folga/7),podeAntecipar:folga>=14};
+  }
   const materias=getMaterias();
   const topicos=getTopicos();
   let total=0; materias.forEach(m=>total+=(topicos[m.nome]||[]).length);
@@ -277,56 +295,32 @@ function calcPrazoConteudo(){
           diasCorridos:Math.round((pv-ini)/86400000)};
 }
 
-/* Quanto a data da prova precisa andar para os topicos dos dias perdidos
-   caberem. Espelha a regra de redistribuirTopicos: UM topico extra por dia de
-   conteudo livre (posicoes 0 a 4 do ciclo), a partir de hoje, pulando dia ja
-   estudado e dia que ja recebeu extra.
-
-   `vagas` conta so as vagas ate a Revisao Geral atual (getLimiteConteudo), que
-   e onde o conteudo novo pode entrar. Se elas bastam, `cabe` e true e a prova
-   nao precisa mudar. Se nao bastam, a caminhada continua adiante e a nova prova
-   e o ultimo dia de conteudo + 8, a mesma regra de calcPrazoConteudo: Revisao
-   Geral em +7, prova em +8.
-
-   Devolve null sem prova, sem inicio ou quando nao ha topico a recuperar. */
-function calcAdiamentoProva(missedKeys,hojeRef){
-  if(!STATE.inicio||!STATE.prova) return null;
-  let pendentes=0;
-  (missedKeys||[]).forEach(k=>{ pendentes+=getTopicosDiaBase(k).length; });
-  if(!pendentes) return null;
-  const hoje=hojeRef?parseDate(hojeRef):new Date(); hoje.setHours(0,0,0,0);
-  const lim=getLimiteConteudo();
-  let vagas=0, restam=pendentes, ultimo=null;
-  const d=new Date(hoje);
-  for(let guard=0;guard<1500&&restam>0;guard++){
-    const k=fmt(d);
-    const pos=getCicloPos(k);
-    if(pos>=0&&pos<=4&&!(STATE.dias[k]&&STATE.dias[k].percepcao)&&getExtrasDoDia(k).length===0){
-      if(lim&&d<lim) vagas++;
-      restam--; ultimo=k;
-    }
-    d.setDate(d.getDate()+1);
-  }
-  if(restam>0||!ultimo) return null;
-  const cabe=vagas>=pendentes;
-  const pv=parseDate(ultimo); pv.setDate(pv.getDate()+8);
-  const provaNova=cabe?STATE.prova:(fmt(pv)>STATE.prova?fmt(pv):STATE.prova);
-  const dias=Math.round((parseDate(provaNova)-parseDate(STATE.prova))/86400000);
-  return {topicos:pendentes,cabe,vagas,sobram:Math.max(0,pendentes-vagas),
-          provaAtual:STATE.prova,provaNova,dias,ultimoConteudo:ultimo};
-}
-
 /* Diagnostico de cobertura do edital.
    Responde a pergunta que o aluno nao tinha como fazer: "com esta data de prova
    e estas horas por dia, eu termino o edital?" Devolve tudo o que a UI precisa
    para avisar, inclusive QUAIS materias ficam de fora.
    Antes desta funcao o excedente era descartado em silencio. */
+function _coberturaViva(materias,topicos,total){
+  const s=simularPlano({prova:STATE.prova}), h=STATE.horasDia||3, livres=STATE.diasLivres||[];
+  if(!s) return {cobre:true,total:total,agendados:total,faltam:0,materias:[]};
+  const por={}; s.fora.forEach(function(t){ por[t.mat]=(por[t.mat]||0)+1; });
+  const fora=materias.filter(function(m){ return por[m.nome]; }).map(function(m){
+    const t=(topicos[m.nome]||[]).length; return {nome:m.nome,peso:m.peso,total:t,agendados:t-por[m.nome],faltam:por[m.nome]}; });
+  const semLivres=s.faltam&&livres.length?simularPlano({prova:STATE.prova,diasLivres:[]}):null;
+  const cobrem=s.horasQueCobrem||0;
+  return {cobre:!s.faltam,total:total,agendados:s.cabem,faltam:s.faltam,density:s.n,densNecessaria:cobrem/MIN_POR_TOPICO_H,
+    horasNecessarias:cobrem,horasAtuais:h,limiteConteudo:s.rg,materias:fora,
+    sugestoes:{horas:{necessarias:cobrem,atuais:h,basta:cobrem>h},
+      diasLivres:{atuais:livres.length,ganho:semLivres?s.faltam-semLivres.faltam:0,resolve:!!semLivres&&!semLivres.faltam},
+      prazo:{semanasAMais:Math.max(1,Math.ceil(_difDias(STATE.prova||s.previsao,s.previsao)/7))}}};
+}
 function calcCoberturaEdital(){
   const materias=getMaterias().slice().sort((a,b)=>b.peso-a.peso);
   const topicos=getTopicos();
   const todos=getSequenciaTopicos();
   const total=todos.length;
   if(!total||!STATE.inicio) return {cobre:true,total:0,agendados:0,faltam:0,materias:[]};
+  if(_vivo()) return _coberturaViva(materias,topicos,total);
 
   const diasLivres=STATE.diasLivres||[];
   const ini=parseDate(STATE.inicio); ini.setHours(0,0,0,0);
@@ -384,6 +378,14 @@ function calcCoberturaEdital(){
    - Garante cobertura 100% mesmo com início tardio              */
 function getTopicosDiaBase(dateKey){
   if(!STATE.inicio||dateKey<STATE.inicio) return [];
+  if(_vivo()){
+    const h=fmt(new Date()), e=(STATE.agenda||{})[dateKey], d=STATE.dias[dateKey]||{};
+    const l=dateKey>h?((_mapaVivo().dias[dateKey]||{}).tops||[])
+      :e&&Array.isArray(e.tops)?e.tops
+      :Array.isArray(d.topicosFix)?d.topicosFix
+      :dateKey===h&&!e?((_mapaVivo().dias[h]||{}).tops||[]):[];
+    return l.map(function(t){ return {mat:t.mat,top:t.top,peso:t.peso}; });
+  }
   /* CONGELAMENTO. O vinculo entre dia e topico e posicional: o dia 12 do
      plano mostra o 12o topico da lista. Se a lista mudar, e ela muda quando
      o edital ganha topico novo, o dia ja estudado passaria a exibir outro
@@ -420,6 +422,15 @@ function calcExpectedPerSubject(hojeKey){
   // (mesma densidade via _densityFor, mesma ordem por peso, Dia 1 excluído).
   if(!STATE.inicio) return {};
   hojeKey=hojeKey||fmt(new Date());
+  /* No plano vivo ninguém está atrasado: o que ele espera hoje é o que já foi
+     estudado mais a lista de hoje. */
+  if(_vivo()){
+    const e=topicosEstudados(), tp=getTopicos(), out={};
+    getTopicosDiaBase(hojeKey).forEach(function(t){ e.add(_chaveTop(t)); });
+    getMaterias().forEach(function(m){ const l=tp[m.nome]||[];
+      out[m.nome]=l.length?Math.round(100*l.filter(function(t){ return e.has(m.nome+"||"+t); }).length/l.length):0; });
+    return out;
+  }
   const materias=getMaterias().slice().sort((a,b)=>b.peso-a.peso);
   const topicos=getTopicos();
   const todos=getSequenciaTopicos();
@@ -486,6 +497,7 @@ function getPrevNonFreeDay(dateKey){
 }
 
 function isSimuladoDay(dateKey){
+  if(_vivo()) return tipoDoDia(dateKey)==="mini";
   if(!STATE.inicio||dateKey<=STATE.inicio) return false;
   if(STATE.prova&&dateKey>STATE.prova) return false;
   const diasLivres=STATE.diasLivres||[];
@@ -498,7 +510,18 @@ function isSimuladoDay(dateKey){
 }
 
 
-function getTopicosFracos(seg){
+function getTopicosFracos(seg,dia){
+  /* `dia` diz de qual revisão são os tópicos. Sem ele vale a primeira da
+     semana, ou a última antes dela. */
+  if(_vivo()){
+    let k=dia, ini=fmt(seg);
+    const rev=function(x){ const t=tipoDoDia(x); return t==="rt"||t==="ex"; };
+    if(!k) for(let i=0;i<7&&!k;i++) if(rev(_somaDias(ini,i))) k=_somaDias(ini,i);
+    if(!k) for(let i=1;i<=21&&!k;i++) if(_somaDias(ini,-i)>=STATE.inicio&&rev(_somaDias(ini,-i))) k=_somaDias(ini,-i);
+    const e=k&&_entrada(k); if(!e) return [];
+    const c=ciclosDoPlano().find(function(x){ return x.num===e.c+1; });
+    return c?c.topicos:_topicosDoCiclo(e.c);
+  }
   // Procura o dia de Retorno Técnico (ciclo pos 5) nesta semana
   let rtDate=null;
   for(let i=0;i<7;i++){
@@ -558,6 +581,7 @@ function isProvaDay(dateKey){
 }
 function isRevisaoGeralDay(dateKey){
   if(!STATE.prova||!STATE.inicio) return false;
+  if(_vivo()) return tipoDoDia(dateKey)==="rg";
   const prova=parseDate(STATE.prova);
   const rv=new Date(prova); rv.setDate(rv.getDate()-7);
   return fmt(rv)===dateKey && dateKey!==STATE.prova && dateKey>=STATE.inicio;
@@ -571,6 +595,7 @@ function isRevisaoGeralDay(dateKey){
    (_densityFor) e pelo diagnostico (calcCoberturaEdital). */
 function getLimiteConteudo(){
   if(!STATE.prova) return null;
+  if(_vivo()){ const k=_chaveRG(); return k?parseDate(k):null; }
   const prova=parseDate(STATE.prova);
   const rv=new Date(prova); rv.setDate(rv.getDate()-7);
   return rv;
@@ -580,6 +605,7 @@ function getLimiteConteudo(){
 // Usado pela visão mensal e pelo badge "Hoje" — nesses dias não há tópico regular.
 function isRetaFinalDay(dateKey){
   if(!STATE.prova||!STATE.inicio) return false;
+  if(_vivo()) return tipoDoDia(dateKey)==="treino";
   const prova=parseDate(STATE.prova);
   const rv=new Date(prova); rv.setDate(rv.getDate()-7);
   return dateKey>fmt(rv)&&dateKey<STATE.prova&&dateKey>=STATE.inicio;
@@ -603,8 +629,8 @@ function buildAgendaSemanaICS(segKey,horaInicio){
   const partes=(horaInicio||"19:00").split(":");
   const hh=Math.min(23,Math.max(0,parseInt(partes[0])||19));
   const mm=Math.min(59,Math.max(0,parseInt(partes[1])||0));
-  const durH=Math.max(1,Math.min(6,parseInt(STATE.horasDia)||2));
-  const fimH=Math.min(23,hh+durH);
+  const dur=Math.max(30,Math.min(360,Math.round((STATE.horasDia||2)*60)));
+  const fimMin=Math.min(23*60+59,hh*60+mm+dur), fimH=Math.floor(fimMin/60), fimM=fimMin%60;
   const eventos=[];
   for(let i=0;i<7;i++){
     const d=new Date(seg); d.setDate(d.getDate()+i);
@@ -620,7 +646,8 @@ function buildAgendaSemanaICS(segKey,horaInicio){
       else if(pos===6){ titulo="📝 Exercícios de Revisão — Bússola"; desc="Pratique questões dos ciclos encerrados. Não releia: resolva."; }
       else{
         const tops=getTopicosDoDia(k);
-        if(!tops.length){ titulo="🧭 Dia 1 — Leitura do Edital"; desc="Leia o edital na íntegra e estude a Análise da Banca no painel."; }
+        if(!tops.length&&k!==STATE.inicio){ titulo="✏️ Treino de questões"; desc="Sem conteúdo novo. Refaça questões dos tópicos em que você mais erra."; }
+        else if(!tops.length){ titulo="🧭 Dia 1 — Leitura do Edital"; desc="Leia o edital na íntegra e estude a Análise da Banca no painel."; }
         else{
           titulo="📚 "+tops[0].mat+": "+tops[0].top+(tops.length>1?" (+"+(tops.length-1)+")":"");
           desc="Tópico do dia: "+tops.map(t=>t.mat+" — "+t.top).join(" · ")+".";
@@ -631,7 +658,7 @@ function buildAgendaSemanaICS(segKey,horaInicio){
   }
   const agora=new Date();
   const stamp=fmt(agora).replace(/-/g,"")+"T"+String(agora.getHours()).padStart(2,"0")+String(agora.getMinutes()).padStart(2,"0")+"00";
-  const H=String(hh).padStart(2,"0"),M=String(mm).padStart(2,"0"),FH=String(fimH).padStart(2,"0");
+  const H=String(hh).padStart(2,"0"),M=String(mm).padStart(2,"0"),FH=String(fimH).padStart(2,"0"),FM=String(fimM).padStart(2,"0");
   let ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Bussola de Estudos//Agenda Semanal//PT-BR\r\nCALSCALE:GREGORIAN\r\n";
   eventos.forEach(ev=>{
     const dt=ev.k.replace(/-/g,"");
@@ -640,7 +667,7 @@ function buildAgendaSemanaICS(segKey,horaInicio){
       +"UID:bussola-"+ev.k+"@bussoladeestudos.com.br\r\n"
       +"DTSTAMP:"+stamp+"\r\n"
       +"DTSTART:"+dt+"T"+H+M+"00\r\n"
-      +"DTEND:"+dt+"T"+FH+M+"00\r\n"
+      +"DTEND:"+dt+"T"+FH+FM+"00\r\n"
       +_icsFold("SUMMARY:"+_icsEsc(ev.titulo))+"\r\n"
       +_icsFold("DESCRIPTION:"+_icsEsc(descComLink))+"\r\n"
       +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Hora de estudar — Bússola\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\n"
@@ -670,7 +697,7 @@ function retornoTecnicoSemPendencia(dateKey){
   if(STATE.recuperacaoData===dateKey&&(STATE.recuperacao||[]).length) return false;
   const seg=parseDate(dateKey),dow=seg.getDay();
   seg.setDate(seg.getDate()+(dow===0?-6:1-dow));
-  return !getTopicosFracos(seg).some(f=>{
+  return !getTopicosFracos(seg,dateKey).some(f=>{
     const est=(STATE.dias||{})[f.key]||{};
     const conf=(f.topIdx!=null?(est.percepcoes||{})[f.topIdx]:est.percepcao)||"";
     return conf&&conf!=="alta";
@@ -679,6 +706,9 @@ function retornoTecnicoSemPendencia(dateKey){
 function _diaPrevisto(dateKey){
   if(!STATE.inicio||dateKey<STATE.inicio) return false;
   if(STATE.prova&&dateKey>STATE.prova) return false;
+  /* Dia já vivido vale como era: mudar os dias de descanso não pode criar
+     falta no passado. */
+  if(_vivo()){ const e=(STATE.agenda||{})[dateKey]; if(e) return e.t!=="descanso"&&e.t!=="prova"; }
   return !isDiaLivre(parseDate(dateKey).getDay());
 }
 /* Um dia do plano é CUMPRIDO por qualquer entrega prevista para ele:
@@ -831,35 +861,44 @@ function calcRitmoSemanal(hojeRef){
   return res;
 }
 
-/* RUMO DA BÚSSOLA: converte a aderência ao plano num ângulo de agulha.
-   100% de aderência aponta o Norte (0°, "Aprovação"); quanto menor a
-   aderência, mais a agulha desvia, até 90° (leste) em 0%.
+/* RUMO DA BÚSSOLA (refeito em 27/12/2026, com o cronograma vivo).
+   A agulha seguia a aderência: dias cumpridos sobre dias do calendário. Com o
+   plano absorvendo a falta, isso criava duas verdades. A tela Hoje dizia que
+   estava tudo ajustado e o Dashboard dizia "Fora de rota".
+   Agora a pergunta é uma só: no passo da rotina, o conteúdo termina antes da
+   prova? Dia sem estudo aparece no calendário de Constância, que é o lugar dele.
+
+   p = {faltam, total, estudados, antes, fim, auto, aceito, retomando, encerrado}
+     aceito     o aluno já escolheu seguir com o prazo curto
+     retomando  faltou bastante: a frase vira condição, e não promessa
    Sem nenhum dia registrado, devolve angulo null (agulha calibrando). */
-/* O diagnóstico virou ETIQUETA (tag+icone) e a frase ficou só com a AÇÃO.
-   Antes a frase repetia o diagnóstico ("Rota desviada. Comece pelo..."),
-   o que soaria redundante ao lado de um badge dizendo a mesma coisa. */
 const RUMO_TAGS={
   norte:     {tag:"No Ritmo",        icone:"🎯"},
   rota:      {tag:"Rota Firme",      icone:"🧭"},
-  desvio:    {tag:"Pequeno Desvio",  icone:"⚠️"},
-  fora:      {tag:"Rota Desviada",   icone:"⚠️"},
-  perdido:   {tag:"Fora de Rota",    icone:"🚩"},
+  desvio:    {tag:"Prazo Curto",     icone:"⏳"},
+  fora:      {tag:"Prazo Curto",     icone:"⏳"},
   calibrando:{tag:"Calibrando",      icone:"⏳"}
 };
-function calcRumo(aderenciaPct,temRegistro){
-  const _t=function(nivel,angulo,frase){
+function calcRumo(p,temRegistro){
+  const _t=function(nivel,angulo,frase,tag){
     const m=RUMO_TAGS[nivel];
-    return {angulo:angulo,nivel:nivel,frase:frase,tag:m.tag,icone:m.icone};
+    return {angulo:angulo,nivel:nivel,frase:frase,tag:tag||m.tag,icone:m.icone};
   };
   if(!temRegistro) return _t("calibrando",null,
     "Registre seu primeiro dia de estudo para a agulha achar o Norte.");
-  const p=Math.max(0,Math.min(120,aderenciaPct||0));
-  const angulo=Math.round(Math.max(0,Math.min(90,(100-p)*0.9)));
-  if(p>=100) return _t("norte",angulo,"Você chega à prova com o edital coberto se mantiver esse passo.");
-  if(p>=85)  return _t("rota",angulo,"Falta pouco para a agulha travar no Norte.");
-  if(p>=60)  return _t("desvio",angulo,"Dá para corrigir ainda esta semana.");
-  if(p>=30)  return _t("fora",angulo,"Comece pelo dia de hoje para voltar ao curso.");
-  return _t("perdido",angulo,"Um dia registrado já começa a corrigir o rumo.");
+  if(p.encerrado) return _t("norte",0,"Conte na tela Hoje como foi a prova e monte o próximo plano.","Ciclo Encerrado");
+  if(p.total&&p.estudados>=p.total) return _t("norte",0,"Até a prova, o que mais rende é questão e revisão.","Edital Concluído");
+  if(p.faltam){
+    const n=p.faltam===1?"1 tópico":p.faltam+" tópicos", parte=p.faltam/Math.max(1,p.total);
+    return _t(parte<=.1?"desvio":"fora",Math.round(Math.min(90,30+parte*100)),
+      p.aceito?"Você escolheu manter a data. "+n+(p.faltam===1?" fica":" ficam")+" por último."
+        :n+(p.faltam===1?" não cabe":" não cabem")+" até a prova. A tela Hoje mostra as saídas.");
+  }
+  const se=p.retomando?"Seguindo a rotina a partir de hoje, você termina":"No seu ritmo, você termina";
+  if(p.auto||p.antes==null) return _t("norte",0,se+" o conteúdo em "+(p.fim?p.fim.slice(8)+"/"+p.fim.slice(5,7):"breve")+".");
+  const d=p.antes===1?"1 dia":p.antes+" dias";
+  if(p.antes>=14) return _t("norte",0,se+" o conteúdo "+d+" antes da prova.");
+  return _t("rota",12,"Dá tempo, com pouca folga: o conteúdo termina "+d+" antes da prova.");
 }
 
 /* Consistência de um MÊS (grade de calendário do dashboard).
@@ -932,14 +971,6 @@ function calcMesConsistencia(offset,hojeRef){
       variacao:(mesFechado&&antTotal)?Math.round((estudados-antTotal)/antTotal*100):null}};
 }
 
-/* ── MEDALHAS E PATENTE ──────────────────────────────────────────
-   Puro, sem DOM. Sete famílias de medalha, cada uma com níveis, e uma
-   patente calculada por XP acumulado. Tudo sai de dados que o app já
-   grava: dias com estudo, estrelas por tópico, revisões, simulados,
-   Retornos Técnicos e cobertura do edital (esta vem como parâmetro,
-   porque calcCobertura mora no ui.js). */
-/* Níveis em escala universal (metais), não jargão náutico: qualquer aluno
-   entende sem explicação. */
 /* ══ AULAS DOS CURSINHOS ════════════════════════════════════════
    Liga os TÓPICOS do edital às aulas do cursinho que o aluno assina.
    Dados em cursos.js (window.CURSOS_DATA), curados pelo produto.
@@ -1184,7 +1215,7 @@ function apagarHistoricoExercicios(periodo,hojeRef){
   Object.values(STATE.dias||{}).forEach(d=>{
     const id=d.simuladoResultadoId,r=id&&(STATE.revisoesResultados||{})[id];
     if(id&&(periodo==="sempre"||(r&&dentro(r.dia)))){
-      delete d.simuladoFeito;delete d.simuladoScore;delete d.simuladoResultadoId;
+      delete d.simuladoFeito;delete d.simuladoScore;delete d.simuladoResultadoId;delete d.miniNum;
     }
     /* Mesma regra para a Revisao Geral: a nota gerada pelo app some junto
        com as questoes que a produziram; o registro manual, que nao tem id
@@ -1355,6 +1386,16 @@ function listarQuestoes(editalId,filtro,editaisRef){
 function indexarAgendaTopicos(){
   const idx={};
   if(!STATE.inicio) return idx;
+  if(_vivo()){
+    const h=fmt(new Date()), M=_mapaVivo().dias;
+    const poe=function(t,key,ti,n){ const k=_normTexto(t.mat)+"|"+_normTexto(t.top); if(!idx[k]) idx[k]={key:key,ti:ti,percepcao:n?_nivelDe(n):null}; };
+    const ks=new Set(Object.keys(STATE.dias||{}).concat(Object.keys(STATE.agenda||{})));
+    [...ks].filter(function(k){ return k<=h; }).sort().forEach(function(k){ _lerTopicos(k).forEach(function(t,i){ poe(t,k,i,t.n); }); });
+    Object.keys(M).sort().forEach(function(k){ (M[k].tops||[]).forEach(function(t,i){ poe(t,k,i,0); }); });
+    /* O que não coube até a prova também pode ser estudado e avaliado. */
+    _mapaVivo().fora.forEach(function(t){ const k=_normTexto(t.mat)+"|"+_normTexto(t.top); if(!idx[k]) idx[k]={key:STATE.prova||h,ti:-1,percepcao:null,fora:true}; });
+    return idx;
+  }
   const ini=parseDate(STATE.inicio); ini.setHours(0,0,0,0);
   const lim=getLimiteConteudo();
   const MAX_DIAS=800;   // trava de segurança: plano sem prova não roda para sempre
@@ -1503,27 +1544,23 @@ function calcDominio(confPct,coberturaPct){
     faixa:dominio>=70?"alta":dominio>=40?"media":dominio>0?"baixa":"nula"};
 }
 
-const PATENTES=[
-  {nome:"Iniciante",xp:0},
-  {nome:"Bronze",xp:300},
-  {nome:"Prata",xp:800},
-  {nome:"Ouro",xp:1600},
-  {nome:"Platina",xp:2800},
-  {nome:"Diamante",xp:4500}
-];
+/* ── MEDALHAS ────────────────────────────────────────────────────
+   Puro, sem DOM. Oito famílias, cada uma com níveis. Tudo sai de dados que
+   o app já grava, e a cobertura do edital vem como parâmetro, porque
+   calcCobertura mora no ui.js. */
+/* Domínio nas conquistas é acerto, não a nota que o aluno se dá: tópico com
+   pelo menos 3 questões respondidas e 70% de acerto na última resposta. */
+const CONQ_DOMINIO_MIN=3, CONQ_DOMINIO_PCT=70;
 function _contadoresMedalhas(){
   const dias=STATE.dias||{};
-  let diasEstudo=0,topicos5=0,revisoes=0,simulados=0,somaSim=0,rts=0;
+  let revisoes=0,simulados=0,somaSim=0,rts=0;
   const porMes={};
   Object.keys(dias).forEach(function(k){
     const e=dias[k]||{};
     if(_diaFeito(k)){
       const ref=e.registradoEm||k;
-      diasEstudo++;
       const m=ref.slice(0,7); porMes[m]=(porMes[m]||0)+1;
     }
-    if(e.estrelas===5) topicos5++;
-    if(e.estrelasList) Object.keys(e.estrelasList).forEach(function(t){ if(e.estrelasList[t]===5) topicos5++; });
     if(e.rev7feito) revisoes++;
     if(e.rev30feito) revisoes++;
     if(e.simuladoFeito){ simulados++; if(typeof e.simuladoScore==="number") somaSim+=e.simuladoScore; }
@@ -1544,7 +1581,9 @@ function _contadoresMedalhas(){
       else seguidosSemEstudo++;
     }
   }
-  return {diasEstudo:diasEstudo,topicos5:topicos5,revisoes:revisoes,simulados:simulados,
+  const ac=calcAcertoPorTopico();
+  const dominados=Object.keys(ac).filter(function(k){ return ac[k].respondidas>=CONQ_DOMINIO_MIN&&ac[k].pct>=CONQ_DOMINIO_PCT; }).length;
+  return {dominados:dominados,revisoes:revisoes,simulados:simulados,
     mediaSim:simulados?Math.round(somaSim/simulados):0,rts:rts,melhorMes:melhorMes,retomou:retomou};
 }
 function calcMedalhas(coberturaPct){
@@ -1558,9 +1597,9 @@ function calcMedalhas(coberturaPct){
     {id:"cob25",nv:1,  fam:"Edital",     ic:"🗺️", nome:"Primeiro quarto",   desc:"25% do edital estudado",           valor:cob, meta:25},
     {id:"cob50",nv:2,  fam:"Edital",     ic:"🗺️", nome:"Meio do caminho",   desc:"50% do edital estudado",           valor:cob, meta:50},
     {id:"cob90",nv:3,  fam:"Edital",     ic:"🗺️", nome:"Edital na mão",     desc:"90% do edital estudado",           valor:cob, meta:90},
-    {id:"dom10",nv:1,  fam:"Domínio",    ic:"🧠", nome:"Base sólida",       desc:"10 tópicos com 5 estrelas",        valor:c.topicos5, meta:10},
-    {id:"dom30",nv:2,  fam:"Domínio",    ic:"🧠", nome:"Especialista",      desc:"30 tópicos com 5 estrelas",        valor:c.topicos5, meta:30},
-    {id:"dom60",nv:3,  fam:"Domínio",    ic:"🧠", nome:"Mestre do edital",  desc:"60 tópicos com 5 estrelas",        valor:c.topicos5, meta:60},
+    {id:"dom10",nv:1,  fam:"Domínio",    ic:"🧠", nome:"Base sólida",       desc:"10 tópicos com 70% de acerto",        valor:c.dominados, meta:10},
+    {id:"dom30",nv:2,  fam:"Domínio",    ic:"🧠", nome:"Especialista",      desc:"30 tópicos com 70% de acerto",        valor:c.dominados, meta:30},
+    {id:"dom60",nv:3,  fam:"Domínio",    ic:"🧠", nome:"Mestre do edital",  desc:"60 tópicos com 70% de acerto",        valor:c.dominados, meta:60},
     {id:"rev10",nv:1,  fam:"Revisão",    ic:"🔁", nome:"Revisor",           desc:"10 revisões concluídas",           valor:c.revisoes, meta:10},
     {id:"rev40",nv:2,  fam:"Revisão",    ic:"🔁", nome:"Memória de elefante", desc:"40 revisões concluídas",         valor:c.revisoes, meta:40},
     {id:"rev100",nv:3, fam:"Revisão",    ic:"🔁", nome:"Blindado",          desc:"100 revisões concluídas",          valor:c.revisoes, meta:100},
@@ -1571,7 +1610,7 @@ function calcMedalhas(coberturaPct){
     {id:"rt4",nv:1,    fam:"Retorno",    ic:"🔍", nome:"Autoconhecimento",  desc:"4 Retornos Técnicos feitos",       valor:c.rts, meta:4},
     {id:"rt12",nv:2,   fam:"Retorno",    ic:"🔍", nome:"Diagnóstico fino",  desc:"12 Retornos Técnicos feitos",      valor:c.rts, meta:12},
     {id:"mes20",nv:2,  fam:"Volume",     ic:"📅", nome:"Mês cheio",         desc:"20 dias de estudo num mês",        valor:c.melhorMes, meta:20},
-    {id:"volta",nv:1,  fam:"Resiliência",ic:"💪", nome:"De volta ao rumo",  desc:"Retomou após 3+ dias parado",      valor:(c.retomou?1:0), meta:1}
+    {id:"volta",nv:1,  fam:"Resiliência",ic:"💪", nome:"De volta ao rumo",  desc:"Voltar a estudar depois de 3 dias parado",      valor:(c.retomou?1:0), meta:1}
   ];
   const medalhas=def.map(function(m){
     return {id:m.id,familia:m.fam,icone:m.ic,nome:m.nome,desc:m.desc,nivel:m.nv,
@@ -1579,18 +1618,11 @@ function calcMedalhas(coberturaPct){
       falta:Math.max(0,m.meta-m.valor)};
   });
   const conquistadas=medalhas.filter(function(m){return m.ok;}).length;
-  const xp=c.diasEstudo*10+c.topicos5*15+c.revisoes*8+c.simulados*25+c.rts*12+conquistadas*50;
-  let idx=0;
-  for(let i=0;i<PATENTES.length;i++) if(xp>=PATENTES[i].xp) idx=i;
-  const atual=PATENTES[idx], prox=PATENTES[idx+1]||null;
-  const pct=prox?Math.min(100,Math.round((xp-atual.xp)/(prox.xp-atual.xp)*100)):100;
   // próxima medalha a cair: a não conquistada mais perto da meta
   const pendentes=medalhas.filter(function(m){return !m.ok&&m.meta>0;})
     .sort(function(a,b){ return (a.falta/a.meta)-(b.falta/b.meta); });
   return {medalhas:medalhas,conquistadas:conquistadas,total:medalhas.length,
-    xp:xp,contadores:c,
-    patente:{indice:idx,nome:atual.nome,xpBase:atual.xp,xpProx:prox?prox.xp:null,
-      proxNome:prox?prox.nome:null,pct:pct},
+    contadores:c,
     proxima:pendentes[0]||null};
 }
 
@@ -1654,6 +1686,14 @@ function registrarLeituraTopico(materia,topico){
   if(!materia||!topico) return false;
   const ag=indexarAgendaTopicos()[_normTexto(materia)+"|"+_normTexto(topico)];
   if(!ag) return false;          // tópico fora do cronograma: nada a marcar
+  /* Aula aberta antes da hora: só fica anotado que foi lida. Quem abre para
+     espiar não está dizendo que estudou; quem diz isso é a nota. */
+  if(_vivo()&&ag.key>fmt(new Date())){
+    if(!STATE.lidos) STATE.lidos={};
+    const t=getSequenciaTopicos().find(function(x){ return _normTexto(x.mat)===_normTexto(materia)&&_normTexto(x.top)===_normTexto(topico); });
+    if(!t||STATE.lidos[_chaveTop(t)]) return false;
+    STATE.lidos[_chaveTop(t)]=1; return true;
+  }
   if(!STATE.dias[ag.key]) STATE.dias[ag.key]={};
   congelarTopicosDia(ag.key);
   const d=STATE.dias[ag.key];
@@ -1676,18 +1716,630 @@ function reavaliarDiasAutomaticos(){
   return mudou;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   CRONOGRAMA VIVO (27/12/2026)
+   Até aqui o plano era uma tabela fixa: o dia 12 mostrava o 12º grupo
+   de tópicos, estudasse o aluno ou não. Faltar criava dívida, adiantar
+   não mudava nada, e o app só sabia perguntar o que fazer com os dias
+   perdidos.
+   Agora o plano é uma FILA. O que falta estudar é distribuído de hoje em
+   diante, pela rotina do aluno, e se refaz sozinho a cada dia aberto.
+
+   Três regras, e o resto decorre delas:
+   1. O PASSADO NÃO MUDA. Dia passado guarda só o que foi estudado nele
+      (STATE.dias[k].topicosFix). O que não foi feito volta para a fila,
+      e por isso não existe tópico atrasado.
+   2. HOJE FICA FIXO. A lista do dia é gravada na primeira vez que o app
+      abre (STATE.agenda[hoje].tops) e não troca enquanto o aluno estuda.
+   3. O CICLO 5+1+1 CONTA SESSÕES FEITAS, e não dias do calendário. Quem
+      some duas semanas volta exatamente de onde parou.
+
+   STATE.agenda[k] = {t, c, p, n, tops, seg, adn}
+     t  tipo do dia: coach, conteudo, rt, ex, mini, reforco, rg, treino,
+        prova, descanso, falta
+     c  ciclos já fechados antes deste dia; o dia de exercícios com c=2
+        é o da revisão 3
+     p  posição no ciclo, só em dia que conta como sessão
+     n  quantas vezes esta mesma revisão já foi oferecida
+     tops  tópicos do dia, só enquanto ele está aberto
+     seg   quantos tópicos seguiram para frente quando o dia fechou
+     adn   quantos foram adiantados
+   ══════════════════════════════════════════════════════════════════ */
+const PLANO_FOLGA_MINI=14;                     // mini simulado: pelo menos 14 dias antes da prova
+const PLANO_DIAS_RG=[7,8,6,9,5,10,4,11];       // Revisão Geral: o dia de estudo mais perto de 7 antes
+let _planoVer=0, _mapaMemo=null;
+function _vivo(){ return typeof STATE!=="undefined"&&STATE.plano==="vivo"&&!!STATE.inicio; }
+/* Chamada por save(): o futuro é calculado, e não gravado, então precisa ser
+   refeito quando algo muda. */
+function planoMudou(){ _planoVer++; }
+function _somaDias(k,n){ const d=parseDate(k); d.setDate(d.getDate()+n); return fmt(d); }
+function _difDias(a,b){ return Math.round((parseDate(b)-parseDate(a))/86400000); }
+function _chaveTop(t){ return t.mat+"||"+t.top; }
+function _nivelDe(n){ return n<=2?"baixa":n<=4?"media":"alta"; }
+function _estrelasDe(nivel){ return nivel==="alta"?5:nivel==="media"?3:nivel==="baixa"?2:0; }
+function _porSessao(h){ return Math.max(1,Math.floor((h||3)/MIN_POR_TOPICO_H)); }
+function _cicloDe(e){ return e.t==="ex"?e.c+1:(e.c||0); }   // tópico adiantado no dia de exercícios já é do ciclo seguinte
+
+/* ── Leitura e escrita dos tópicos de um dia ──
+   Dia de um tópico só guardava a nota solta em `percepcao`; dia de vários,
+   em listas por posição. No plano vivo as duas formas andam juntas, porque
+   um tópico adiantado transforma um dia de um em um dia de dois. */
+function _lerTopicos(k){
+  const d=(STATE.dias||{})[k]||{}, e=(STATE.agenda||{})[k]||{};
+  const tops=Array.isArray(e.tops)?e.tops:Array.isArray(d.topicosFix)?d.topicosFix:[];
+  const est=d.estrelasList||{}, perc=d.percepcoes||{};
+  const temLista=Object.keys(est).length>0||Object.keys(perc).length>0;
+  return tops.map(function(t,i){
+    /* No Dia 1 a nota solta é da clareza sobre o edital, e não de tópico. */
+    const n=temLista?(est[i]||_estrelasDe(perc[i]||"")):k===STATE.inicio?0:(d.estrelas||_estrelasDe(d.percepcao||""));
+    const lido=!!(d.lidosList||{})[i];
+    return {mat:t.mat,top:t.top,peso:t.peso,ad:t.ad,n:n||0,lido:lido,
+      feito:!!n||!!(d.lido&&d.exercicios)||(lido&&_respondeuTopico(t))};
+  });
+}
+function _respondeuTopico(t){
+  return getQuestoes(STATE.prefeitura,t.mat,t.top).some(function(q){ const h=statusQuestao(q.id); return !!(h&&h.n); });
+}
+function _gravarTopicos(d,arr){
+  d.topicosFix=arr.map(function(t){ return {mat:t.mat,top:t.top,peso:t.peso}; });
+  const est={},perc={},lidos={};
+  arr.forEach(function(t,i){ if(t.n){ est[i]=t.n; perc[i]=_nivelDe(t.n); } if(t.lido) lidos[i]=true; });
+  d.estrelasList=est; d.percepcoes=perc; d.lidosList=lidos;
+  const agg=aggregateEstrelas(est,arr.length);
+  if(agg!=null){ d.estrelas=agg; d.percepcao=_nivelDe(agg); }
+  else{ delete d.estrelas; delete d.percepcao; }
+}
+/* Tudo o que já foi estudado, para a fila não oferecer de novo. Vale a nota ou
+   as duas marcas (leu e respondeu): quem fez a sessão e esqueceu as estrelas
+   não estuda o tópico outra vez, só fica devendo a nota. */
+function topicosEstudados(){
+  const s=new Set(), h=fmt(new Date());
+  const ks=new Set(Object.keys(STATE.dias||{})); if((STATE.agenda||{})[h]) ks.add(h);
+  ks.forEach(function(k){ if(k<=h) _lerTopicos(k).forEach(function(t){ if(t.feito) s.add(_chaveTop(t)); }); });
+  return s;
+}
+function filaDeTopicos(fora){
+  const feitos=topicosEstudados(), hj=new Set((fora||[]).map(_chaveTop));
+  const q=getSequenciaTopicos().filter(function(t){ const k=_chaveTop(t); return !feitos.has(k)&&!hj.has(k); });
+  /* O prazo não cobre tudo e o aluno decidiu manter: ficam por último os
+     tópicos das matérias em que ele mais acerta. O peso por tópico é quase
+     igual em todas, então escolher pelo peso não mudaria nada. */
+  const ult=STATE.deixarPorUltimo;
+  if(!Array.isArray(ult)||!ult.length) return q;
+  const pos=function(t){ const i=ult.indexOf(t.mat); return i<0?0:ult.length-i; };
+  return q.map(function(t,i){ return [t,i]; }).sort(function(a,b){ return pos(a[0])-pos(b[0])||a[1]-b[1]; }).map(function(x){ return x[0]; });
+}
+
+/* ── O plano em si: puro, não lê nem grava STATE ── */
+function diaRevisaoGeral(prova,livres,de){
+  for(let i=0;i<PLANO_DIAS_RG.length;i++){
+    const k=_somaDias(prova,-PLANO_DIAS_RG[i]);
+    if(k>=de&&!livres.includes(parseDate(k).getDay())) return k;
+  }
+  return null;
+}
+function planejarDias(o){
+  const fila=o.fila.slice(), dias={}, prova=o.prova||null, livres=o.livres||[], minis=o.minis||[];
+  let p=o.p||0, c=o.c||0, of=o.of||1, temCiclo=!!o.temCiclo, fim=null, k=o.de;
+  const rg=prova&&!o.rgFeita&&!o.retaFinal?diaRevisaoGeral(prova,livres,o.de):null;
+  const soTreino=!!prova&&(!!o.rgFeita||!!o.retaFinal);
+  if(livres.length<7) for(let g=0;g<1500;g++,k=_somaDias(k,1)){
+    if(prova&&k>=prova){ if(k===prova) dias[k]={t:"prova",c:c}; break; }
+    if(livres.includes(parseDate(k).getDay())){ dias[k]={t:"descanso",c:c}; continue; }
+    if(rg&&k===rg){ dias[k]={t:"rg",c:c}; continue; }
+    if(soTreino||(rg&&k>rg)){ dias[k]={t:"treino",c:c}; continue; }
+    if(o.coach===k){ dias[k]={t:"coach",p:0,c:c}; p=1; continue; }
+    let t=null;
+    while(!t){
+      if(p<5){
+        if(fila.length) t="conteudo";
+        else if(temCiclo) p=5;                 // acabou o conteúdo: fecha o ciclo aberto e pronto
+        else t="reforco";
+      }
+      else if(p===5) t="rt";
+      else if(p===6){
+        if(o.exPronto===c+1){ c++; temCiclo=false; of=1; p=c%3?0:7; }
+        else t="ex";
+      }
+      else if((prova&&_difDias(k,prova)<PLANO_FOLGA_MINI)||minis.includes(c/3)){ p=0; of=1; }
+      else t="mini";
+    }
+    const e=dias[k]={t:t,p:t==="reforco"?0:p,c:c};
+    if(t==="conteudo"){ e.tops=fila.splice(0,o.n); fim=k; temCiclo=true; p++; continue; }
+    if(t==="reforco"){ if(!prova) break; continue; }
+    e.n=of; of=1;
+    if(t==="rt"){ p=6; continue; }
+    if(t==="ex"){ c++; temCiclo=false; p=c%3?0:7; }
+    else p=0;
+    if(!prova&&!fila.length) break;
+  }
+  return {dias:dias,fim:fila.length?null:fim,faltam:fila.length,fora:fila,rg:rg};
+}
+/* Primeira data em que a prova cabe: fim do conteúdo, Revisão Geral num dia de
+   estudo depois dele, e a semana de treino. */
+function previsaoProva(fim,livres){
+  for(let j=8;j<25;j++){
+    const p=_somaDias(fim,j), r=diaRevisaoGeral(p,livres,_somaDias(p,-30));
+    if(r&&r>fim) return p;
+  }
+  return _somaDias(fim,8);
+}
+
+/* ── Onde o aluno está no ciclo ── */
+function _avancar(p,c,t){
+  if(t==="rt") return {p:6,c:c};
+  if(t==="ex") return {p:(c+1)%3?0:7,c:c+1};
+  if(t==="mini") return {p:0,c:c};
+  if(t==="reforco") return {p:p,c:c};
+  return {p:Math.min(5,p+1),c:c};
+}
+function _sessaoFeita(k,e){
+  const d=(STATE.dias||{})[k]||{};
+  if(e.t==="coach") return true;
+  if(e.t==="conteudo") return _lerTopicos(k).some(function(t){ return t.feito; });
+  if(e.t==="rt") return !!d.rtFeito||!_topicosDoCiclo(e.c).some(function(f){ return f.perc&&f.perc!=="alta"; });
+  if(e.t==="ex") return !!d.revisaoFeita||_cicloRevisado(e.c);
+  if(e.t==="mini") return !!d.simuladoFeito||_minisFeitos().includes(e.c/3);
+  return true;
+}
+/* Revisão ignorada volta uma vez, no dia de estudo seguinte. Na segunda o plano
+   segue, porque travar o conteúdo novo por causa dela seria pior; a revisão
+   continua aberta no menu Revisões. */
+function _estadoAntes(k){
+  const A=STATE.agenda||{}, ks=Object.keys(A).filter(function(x){ return x<k; }).sort();
+  let r={p:0,c:0,of:1};
+  for(let i=ks.length-1;i>=0;i--){
+    const e=A[ks[i]]; if(e.p==null) continue;
+    const revisao=e.t==="rt"||e.t==="ex"||e.t==="mini";
+    if(_sessaoFeita(ks[i],e)||(revisao&&(e.n||1)>=2)) r=Object.assign(_avancar(e.p,e.c,e.t),{of:1});
+    else r={p:e.p,c:e.c,of:revisao?(e.n||1)+1:1};
+    break;
+  }
+  return r;
+}
+function _topicosDoCiclo(c,ate){
+  const A=STATE.agenda||{}, h=ate||fmt(new Date()), out=[];
+  Object.keys(A).sort().forEach(function(k){
+    if(k>h||_cicloDe(A[k])!==c) return;
+    out.push.apply(out,_itensDoDia(k,k<fmt(new Date())));
+  });
+  return out;
+}
+function _itensDoDia(k,soFeitos){
+  const l=_lerTopicos(k), est=(STATE.dias||{})[k]||{}, out=[];
+  l.forEach(function(t,i){
+    if(soFeitos&&!t.feito) return;
+    const o={key:k,mat:t.mat,top:t.top,est:est,perc:t.n?_nivelDe(t.n):null,text:t.mat+": "+t.top};
+    if(l.length>1) o.topIdx=i;
+    out.push(o);
+  });
+  return out;
+}
+function _cicloRevisado(c){
+  const l=_topicosDoCiclo(c);
+  return l.length>0&&l.every(function(t){ return !!t.est.exRevisao; });
+}
+function _minisFeitos(){
+  const out=[];
+  Object.keys(STATE.dias||{}).forEach(function(k){
+    const d=STATE.dias[k]||{}, e=(STATE.agenda||{})[k]||{};
+    if(!d.simuladoFeito) return;
+    if(d.miniNum) out.push(d.miniNum); else if(e.t==="mini") out.push(e.m||e.c/3);
+  });
+  return out;
+}
+function _parametros(st,de){
+  const A=STATE.agenda||{}, prova=STATE.prova||null;
+  const rgs=prova?Object.keys(A).filter(function(k){ return A[k].t==="rg"&&k<de&&_difDias(k,prova)<=11; }):[];
+  const rgFeita=rgs.length>=2||rgs.some(function(k){ return ((STATE.dias||{})[k]||{}).revisaoGeralFeita||_somaDias(k,1)===de&&k===fmt(new Date()); });
+  return {de:de,livres:STATE.diasLivres||[],n:_porSessao(STATE.horasDia),prova:prova,p:st.p,c:st.c,of:st.of,
+    temCiclo:st.temCiclo!=null?st.temCiclo:_topicosDoCiclo(st.c).length>0,
+    exPronto:st.p>=5&&_cicloRevisado(st.c)?st.c+1:0, minis:_minisFeitos(), rgFeita:rgFeita,
+    retaFinal:!!prova&&!rgFeita&&STATE.inicio<_somaDias(prova,-11)&&!diaRevisaoGeral(prova,STATE.diasLivres||[],de)};
+}
+/* De onde o futuro parte. Com o dia de hoje aberto, conta com ele feito: se não
+   for, amanhã a conta se refaz sozinha. */
+function _partida(h,ignorarHoje){
+  const e=ignorarHoje?null:(STATE.agenda||{})[h];
+  if(h<STATE.inicio) return {de:STATE.inicio,coach:STATE.inicio,st:{p:0,c:0,of:1,temCiclo:false},hoje:[]};
+  if(!e) return {de:h,coach:h===STATE.inicio?h:null,st:_estadoAntes(h),hoje:[]};
+  const st=e.p==null?_estadoAntes(h):Object.assign(_avancar(e.p,e.c,e.t),{of:1});
+  if(e.t==="conteudo") st.temCiclo=true;
+  return {de:_somaDias(h,1),coach:null,st:st,hoje:e.tops||[]};
+}
+function _mapaVivo(){
+  const h=fmt(new Date()), e=(STATE.agenda||{})[h];
+  const sig=[_planoVer,h,STATE.inicio,STATE.prova,STATE.diasLivres,STATE.horasDia,STATE.prefeitura,STATE.ordemPlano,STATE.deixarPorUltimo,
+    Object.keys(STATE.dias||{}).length,JSON.stringify((STATE.dias||{})[h]||0).length,e?e.t+(e.tops||[]).length:"-"].join("|");
+  if(_mapaMemo&&_mapaMemo.st===STATE&&_mapaMemo.sig===sig) return _mapaMemo.r;
+  const a=_partida(h), r=planejarDias(Object.assign(_parametros(a.st,a.de),{fila:filaDeTopicos(a.hoje),coach:a.coach}));
+  /* Fila vazia porque o resto do edital está na lista de hoje. */
+  if(!r.faltam&&!r.fim) r.fim=a.hoje.length?h:_ultimoConteudo();
+  _mapaMemo={st:STATE,sig:sig,r:r};
+  return r;
+}
+function _ultimoConteudo(){
+  const h=fmt(new Date());
+  return Object.keys(STATE.dias||{}).filter(function(k){ return k<=h&&_lerTopicos(k).some(function(t){ return t.feito; }); }).sort().pop()||null;
+}
+function _entrada(k){ return (STATE.agenda||{})[k]||_mapaVivo().dias[k]||null; }
+
+/* Tipo do dia, na mesma língua para o plano vivo e para o antigo. */
+function tipoDoDia(k){
+  if(!STATE.inicio||k<STATE.inicio) return "antes";
+  if(isProvaDay(k)) return "prova";
+  if(STATE.prova&&k>STATE.prova) return "fora";
+  if(_vivo()){
+    const e=_entrada(k); if(e) return e.t;
+    if(isDiaLivre(parseDate(k).getDay())) return "descanso";
+    return k<fmt(new Date())?"falta":"reforco";
+  }
+  if(isRevisaoGeralDay(k)) return "rg";
+  if(isSimuladoDay(k)) return "mini";
+  if(k===STATE.inicio) return "coach";
+  const p=getCicloPos(k);
+  return p===-1?"descanso":p===5?"rt":p===6?"ex":isRetaFinalDay(k)?"treino":"conteudo";
+}
+/* Resumo que a tela mostra: quando termina e quanto sobra até a prova. */
+function resumoDoPlano(){
+  if(!_vivo()) return null;
+  const m=_mapaVivo(), total=getSequenciaTopicos().length;
+  return {total:total,estudados:total-filaDeTopicos().length,faltam:m.faltam,fora:m.fora,fim:m.fim,rg:_chaveRG(),
+    antes:STATE.prova&&m.fim?_difDias(m.fim,STATE.prova):null,prova:STATE.prova||null,auto:!!STATE.provaAuto};
+}
+function _chaveRG(){
+  const m=_mapaVivo(); if(m.rg) return m.rg;
+  return Object.keys(STATE.agenda||{}).filter(function(k){ return STATE.agenda[k].t==="rg"&&STATE.prova&&k<STATE.prova&&_difDias(k,STATE.prova)<=11; }).sort().pop()||null;
+}
+
+/* ── A virada do dia ──
+   Fecha os dias que passaram, preenche os que o app não abriu e fixa a lista
+   de hoje. Devolve true quando mexeu em algo, para quem chama salvar. */
+function _fecharDia(k){
+  const e=STATE.agenda[k]; if(!Array.isArray(e.tops)) return;
+  const l=_lerTopicos(k), fica=l.filter(function(t){ return t.feito; });
+  if(!STATE.lidos) STATE.lidos={};
+  l.forEach(function(t){ if(!t.feito&&t.lido) STATE.lidos[_chaveTop(t)]=1; });
+  e.seg=l.filter(function(t){ return !t.feito&&!t.ad; }).length;
+  e.adn=fica.filter(function(t){ return t.ad; }).length;
+  const d=STATE.dias[k], coach=k===STATE.inicio;
+  if(l.length&&d){
+    if(fica.length){ d.lido=true; _gravarTopicos(d,fica); }
+    else{
+      ["topicosFix","estrelasList","percepcoes","lidosList","lido","exercicios","aberto","collapsed"].forEach(function(c){ delete d[c]; });
+      if(!coach){ delete d.estrelas; delete d.percepcao; }
+      if(!Object.keys(d).filter(function(c){ return c!=="registradoEm"; }).length) delete STATE.dias[k];
+    }
+  }
+  delete e.tops;
+}
+function abrirDia(){
+  if(!_vivo()) return false;
+  const h=fmt(new Date()); if(!STATE.agenda) STATE.agenda={}; if(!STATE.dias) STATE.dias={};
+  const A=STATE.agenda; let mudou=false, faltas=0, seguiram=0, adiantou=0;
+  Object.keys(A).sort().forEach(function(k){
+    if(k>h){ delete A[k]; mudou=true; }        // relógio do aparelho voltou no tempo
+    else if(k<h&&Array.isArray(A[k].tops)){ _fecharDia(k); seguiram+=A[k].seg; adiantou+=A[k].adn; mudou=true; }
+  });
+  if(A[h]||h<STATE.inicio) return mudou;
+  const ini=STATE.inicio, ult=Object.keys(A).sort().pop();
+  for(let k=ult?_somaDias(ult,1):ini;k<h;k=_somaDias(k,1)){
+    const st=_estadoAntes(k), d=STATE.dias[k];
+    if(k===ini) A[k]={t:"coach",p:0,c:0};
+    else if(STATE.prova&&k===STATE.prova) A[k]={t:"prova",c:st.c};
+    else if(STATE.prova&&k>STATE.prova) A[k]={t:"descanso",c:st.c};     // entre uma prova e o próximo plano ninguém deve nada
+    /* Aluno com o app antigo ainda aberto em outro aparelho: o dia tem
+       registro, só não tem agenda. */
+    else if(d&&Array.isArray(d.topicosFix)&&_lerTopicos(k).some(function(t){ return t.feito; })) A[k]={t:"conteudo",p:st.p<5?st.p:4,c:st.c};
+    else if(isDiaLivre(parseDate(k).getDay())) A[k]={t:"descanso",c:st.c};
+    else{ A[k]={t:"falta",c:st.c}; faltas++; }
+    mudou=true;
+  }
+  planoMudou();
+  if(STATE.prova&&h>STATE.prova){ if(!STATE.provaAuto||!filaDeTopicos().length) return mudou; }
+  if(STATE.provaAuto) _atualizarPrevisao();
+  const a=_partida(h), r=planejarDias(Object.assign(_parametros(a.st,a.de),{fila:filaDeTopicos(),coach:a.coach}));
+  const e=r.dias[h]; if(!e) return mudou;
+  A[h]=Object.assign({},e); if(e.tops) A[h].tops=e.tops.map(function(t){ return {mat:t.mat,top:t.top,peso:t.peso}; });
+  /* Registro que já existe em hoje (migração) entra depois dos tópicos do plano. */
+  const d=STATE.dias[h];
+  if(d&&Array.isArray(d.topicosFix)&&d.topicosFix.length){
+    const planejados=A[h].tops||[]; delete A[h].tops;
+    const ja=_lerTopicos(h), tem=new Set(ja.map(_chaveTop));
+    const lista=planejados.filter(function(t){ return !tem.has(_chaveTop(t)); }).concat(ja.map(function(t){ return Object.assign(t,{ad:1}); }));
+    A[h].tops=lista.map(function(t){ return t.ad?{mat:t.mat,top:t.top,peso:t.peso,ad:1}:{mat:t.mat,top:t.top,peso:t.peso}; });
+    _gravarTopicos(d,lista);
+  }
+  /* Aula aberta antes da hora chega marcada como lida. */
+  const lidos=STATE.lidos||{}, ts=A[h].tops||[];
+  if(ts.some(function(t){ return lidos[_chaveTop(t)]; })){
+    if(!STATE.dias[h]) STATE.dias[h]={};
+    const l=_lerTopicos(h); l.forEach(function(t){ if(lidos[_chaveTop(t)]){ t.lido=true; delete lidos[_chaveTop(t)]; } });
+    _gravarTopicos(STATE.dias[h],l);
+  }
+  planoMudou();
+  if(adiantou) STATE.avisoPlano={k:h,tipo:"adiantou",n:adiantou};
+  else if(faltas||seguiram) STATE.avisoPlano={k:h,tipo:"ajuste",n:faltas};
+  else if(STATE.avisoPlano&&STATE.avisoPlano.k!==h) delete STATE.avisoPlano;
+  return true;
+}
+/* Sem data marcada, a prova é uma previsão e anda junto com o plano. */
+function _atualizarPrevisao(){
+  const h=fmt(new Date()), a=_partida(h), fila=filaDeTopicos(a.hoje);
+  if(!fila.length&&!a.hoje.length){
+    const f=_ultimoConteudo(); if(f&&(!STATE.prova||STATE.prova<f)) STATE.prova=previsaoProva(f,STATE.diasLivres||[]);
+    return;
+  }
+  const prova=STATE.prova; STATE.prova=null;
+  const r=planejarDias(Object.assign(_parametros(a.st,a.de),{fila:fila,coach:a.coach}));
+  STATE.prova=(r.fim||(!fila.length&&h))?previsaoProva(r.fim||h,STATE.diasLivres||[]):prova;
+  if(STATE.prova&&STATE.prova<=h) STATE.prova=_somaDias(h,8);
+  planoMudou();
+}
+/* A rotina ou a prova mudou: o dia de hoje só é refeito se ainda está intacto. */
+function replanejar(){
+  if(!_vivo()) return;
+  const h=fmt(new Date()), A=STATE.agenda||(STATE.agenda={});
+  abrirDia();
+  if(A[h]&&!_hojeComecou()){
+    delete A[h];
+    const d=STATE.dias[h];
+    if(d){ delete d.topicosFix; delete d.lidosList; delete d.lido; delete d.exercicios; if(!Object.keys(d).length) delete STATE.dias[h]; }
+  }
+  planoMudou(); abrirDia();
+  if(STATE.provaAuto) _atualizarPrevisao();
+  planoMudou();
+}
+function _hojeComecou(){
+  const h=fmt(new Date());
+  return _diaFeito(h)||_lerTopicos(h).some(function(t){ return t.n||t.lido||t.feito; });
+}
+
+/* ── Estudar fora da ordem ──
+   A nota de um tópico do futuro entra em HOJE, que é quando ele foi estudado.
+   Antes ela ia para o dia em que o tópico estava marcado, e o plano não
+   percebia que o aluno tinha se adiantado. Devolve {key, ti}. */
+function prepararRegistro(mat,top){
+  const ag=indexarAgendaTopicos()[_normTexto(mat)+"|"+_normTexto(top)], h=fmt(new Date());
+  if(!_vivo()||!ag||(ag.key<=h&&!ag.fora)) return ag?{key:ag.key,ti:ag.ti}:null;
+  comecarHoje();                               // começou antes do combinado: o plano começa junto
+  abrirDia();
+  const A=STATE.agenda, e=A[h]||(A[h]={t:"descanso",c:_estadoAntes(h).c});
+  const t=getSequenciaTopicos().find(function(x){ return _normTexto(x.mat)===_normTexto(mat)&&_normTexto(x.top)===_normTexto(top); });
+  if(!t) return null;
+  if(!STATE.dias[h]) STATE.dias[h]={};
+  const l=_lerTopicos(h); if(!Array.isArray(e.tops)) e.tops=[];
+  const k=_chaveTop(t), lido=!!(STATE.lidos||{})[k]; if(lido) delete STATE.lidos[k];
+  e.tops.push({mat:t.mat,top:t.top,peso:t.peso,ad:1});
+  l.push({mat:t.mat,top:t.top,peso:t.peso,n:0,lido:lido});
+  _gravarTopicos(STATE.dias[h],l);
+  planoMudou();
+  return {key:h,ti:l.length-1};
+}
+/* Aluno que faz o Dia 1 antes da data marcada: o plano começa hoje, senão o
+   primeiro dia de verdade amanheceria sem nada para estudar. */
+function comecarHoje(){
+  const h=fmt(new Date());
+  if(!_vivo()||h>=STATE.inicio) return STATE.inicio;
+  if(STATE.dias[STATE.inicio]){ STATE.dias[h]=Object.assign(STATE.dias[h]||{},STATE.dias[STATE.inicio]); delete STATE.dias[STATE.inicio]; }
+  STATE.inicio=h; planoMudou(); abrirDia();
+  return h;
+}
+/* "Apagar registro" de hoje: some a nota e somem os adiantados, que voltam
+   para o lugar deles na fila. */
+function planoDiaLimpo(k){
+  const e=(STATE.agenda||{})[k];
+  if(e&&Array.isArray(e.tops)) e.tops=e.tops.filter(function(t){ return !t.ad; });
+  planoMudou();
+}
+
+/* ── Ciclos de revisão e mini simulados ──
+   Quem identifica uma revisão é o NÚMERO do ciclo, e não a data: a data anda
+   com o plano, e o resultado do aluno não pode se perder no caminho. `rid` é o
+   que entra na chave do resultado; revisão de antes do plano vivo mantém a
+   data, senão a nota antiga sumiria. */
+function _todasEntradas(){
+  const h=fmt(new Date()), A=STATE.agenda||{}, M=_mapaVivo().dias, o={};
+  Object.keys(A).forEach(function(k){ if(k<=h) o[k]=A[k]; });
+  Object.keys(M).forEach(function(k){ if(!o[k]) o[k]=M[k]; });
+  return o;
+}
+function ciclosDoPlano(){
+  const h=fmt(new Date());
+  if(!_vivo()){
+    const out=[]; if(!STATE.inicio) return out;
+    const f=new Date(), fim=STATE.prova||fmt(new Date(f.getFullYear(),f.getMonth()+3,f.getDate()));
+    let n=0;
+    for(let k=STATE.inicio;k<=fim;k=_somaDias(k,1)){
+      if(getCicloPos(k)!==6) continue;
+      const d=parseDate(k), dow=d.getDay(); d.setDate(d.getDate()+(dow===0?-6:1-dow));
+      n++; out.push({num:n,key:k,rid:k,topicos:getTopicosFracos(d)});
+    }
+    return out;
+  }
+  const E=_todasEntradas(), tops={}, ex={};
+  Object.keys(E).sort().forEach(function(k){
+    const e=E[k], c=_cicloDe(e);
+    const l=k>h||(!(STATE.agenda||{})[k])?(e.tops||[]).map(function(t){ return {key:k,mat:t.mat,top:t.top,est:{},perc:null,text:t.mat+": "+t.top}; }):_itensDoDia(k,k<h);
+    if(l.length) (tops[c]=tops[c]||[]).push.apply(tops[c],l);
+    if(e.t==="ex"&&!(ex[e.c]&&((STATE.dias||{})[ex[e.c]]||{}).revisaoFeita)) ex[e.c]=k;
+  });
+  const cedo={}; Object.keys(STATE.dias||{}).forEach(function(k){ const n=(STATE.dias[k]||{}).revisaoNum; if(n) cedo[n-1]=k; });
+  return Object.keys(tops).map(Number).sort(function(a,b){ return a-b; }).map(function(c){
+    const l=tops[c], key=cedo[c]||ex[c]||(l.every(function(t){ return !!t.perc; })?l[l.length-1].key:null);
+    return key?{num:c+1,key:key,rid:((STATE.agenda||{})[key]||{}).leg?key:"c"+(c+1),topicos:l}:null;
+  }).filter(Boolean);
+}
+function minisDoPlano(){
+  if(!_vivo()){
+    const out=[]; if(!STATE.inicio||!STATE.prova) return out;
+    for(let k=STATE.inicio;k<=STATE.prova;k=_somaDias(k,1)) if(isSimuladoDay(k)){
+      const u=getNumRevisao(getPrevNonFreeDay(k));
+      out.push({num:u/3,key:k,rid:k,revNums:[Math.max(1,u-2),u-1,u].filter(function(n,i,a){ return n>0&&a.indexOf(n)===i; })});
+    }
+    return out;
+  }
+  const E=_todasEntradas(), por={};
+  const poe=function(num,k,e){ if(por[num]&&((STATE.dias||{})[por[num].key]||{}).simuladoFeito) return;
+    por[num]={num:num,key:k,rid:e&&e.leg?k:"c"+num,revNums:(e&&e.rv)||[3*num-2,3*num-1,3*num]}; };
+  Object.keys(E).sort().forEach(function(k){ if(E[k].t==="mini") poe(E[k].m||E[k].c/3,k,E[k]); });
+  Object.keys(STATE.dias||{}).forEach(function(k){ const d=STATE.dias[k]||{}; if(d.miniNum&&d.simuladoFeito) por[d.miniNum]={num:d.miniNum,key:k,rid:((STATE.agenda||{})[k]||{}).leg?k:"c"+d.miniNum,revNums:[3*d.miniNum-2,3*d.miniNum-1,3*d.miniNum]}; });
+  return Object.keys(por).map(Number).sort(function(a,b){ return a-b; }).map(function(n){ return por[n]; });
+}
+/* Dia em que o registro de uma revisão ou simulado feito antes da hora entra. */
+function diaDoRegistro(k){ const h=fmt(new Date()); return _vivo()&&k>h?h:k; }
+
+/* ── Simular sem gravar ──
+   É o que a configuração usa para mostrar o plano antes de o aluno decidir. */
+function primeiroDiaDeEstudo(de,livres){
+  let k=de; for(let i=0;i<7;i++,k=_somaDias(k,1)) if(!livres.includes(parseDate(k).getDay())) return k;
+  return de;
+}
+function simularPlano(o){
+  o=o||{}; const h=fmt(new Date());
+  const guarda={}; ["prefeitura","diasLivres","horasDia","prova","inicio","ordemPlano","agenda","dias","plano"].forEach(function(c){ guarda[c]=STATE[c]; });
+  try{
+    if(o.prefeitura) STATE.prefeitura=o.prefeitura;
+    if(o.diasLivres) STATE.diasLivres=o.diasLivres;
+    if(o.horasDia) STATE.horasDia=o.horasDia;
+    if(o.novo||!STATE.inicio){
+      STATE.ordemPlano="recomendada"; STATE.agenda={}; STATE.dias={}; STATE.plano="vivo";
+      STATE.inicio=primeiroDiaDeEstudo(h,STATE.diasLivres||[]);
+    }
+    const livres=STATE.diasLivres||[]; if(livres.length>=7) return null;
+    const total=getSequenciaTopicos().length; if(!total) return null;
+    const a=_partida(h,!_hojeComecou()), fila=filaDeTopicos(a.hoje);
+    const roda=function(prova,n){ STATE.prova=prova; const x=_parametros(a.st,a.de); if(n) x.n=n;
+      return planejarDias(Object.assign(x,{fila:fila,coach:a.coach})); };
+    const solto=roda(null), fimSolto=solto.fim||(a.hoje.length?h:_ultimoConteudo())||h;
+    const prev=previsaoProva(fimSolto,livres), n=_porSessao(STATE.horasDia);
+    const out={inicio:STATE.inicio,total:total,restantes:fila.length+a.hoje.length,n:n,fimLivre:fimSolto,previsao:prev<=h?_somaDias(h,8):prev,
+      fim:fimSolto,antes:null,rg:null,faltam:0,cabem:total,fora:[]};
+    if(o.prova){
+      const r=roda(o.prova);
+      out.fim=r.faltam?null:(r.fim||fimSolto); out.rg=r.rg; out.faltam=r.faltam; out.fora=r.fora; out.cabem=total-r.faltam;
+      out.antes=out.fim?_difDias(out.fim,o.prova):null;
+      if(r.faltam){
+        for(let m=n+1;m<=12;m++) if(!roda(o.prova,m).faltam){ out.horasQueCobrem=m*MIN_POR_TOPICO_H; break; }
+      }
+    }
+    return out;
+  } finally { Object.assign(STATE,guarda); planoMudou(); }
+}
+/* Matérias por acerto nas questões, da mais forte para a mais fraca. Só entra
+   quem tem resposta suficiente para a média dizer alguma coisa. */
+function materiasMaisFortes(){
+  const ac=calcAcertoPorTopico(), m={};
+  Object.keys(ac).forEach(function(k){ const a=ac[k], x=m[a.mat]||(m[a.mat]={n:0,ok:0}); x.n+=a.respondidas; x.ok+=a.certas; });
+  return Object.keys(m).filter(function(k){ return m[k].n>=5; }).sort(function(a,b){ return m[b].ok/m[b].n-m[a].ok/m[a].n; });
+}
+
+/* ── Quem já usava o app ──
+   Congela o passado do jeito que ele aconteceu e passa o resto para a fila.
+   Precisa ler tudo com as regras antigas ANTES de ligar o plano vivo. */
+function migrarParaVivo(){
+  if(!STATE.inicio||STATE.plano==="vivo") return false;
+  const h=fmt(new Date()), ini=STATE.inicio, D=STATE.dias||(STATE.dias={});
+  if(ini>h&&!Object.keys(D).length){ STATE.plano="vivo"; STATE.agenda={}; planoMudou(); return true; }
+  const rec=function(k){ return getTopicosDoDia(k).map(function(t){ return {mat:t.mat,top:t.top,peso:t.peso}; }); };
+  const lido={}, base={}; Object.keys(D).forEach(function(k){ lido[k]=rec(k); base[k]=getTopicosDiaBase(k).length; });
+  const tipos={}, fimPassado=STATE.prova&&STATE.prova<h?STATE.prova:h;
+  for(let k=ini;k<=fimPassado;k=_somaDias(k,1)) tipos[k]={t:tipoDoDia(k),p:getCicloPos(k)};
+  const A={}, futuros=[]; let c=0, temCiclo=false, revs=[];
+  STATE.agenda=A;                                    // _lerTopicos olha a agenda primeiro: aqui ela precisa estar vazia
+  const limpa=function(d){ ["transferido","recuperado","skipped"].forEach(function(x){ delete d[x]; }); };
+  Object.keys(D).sort().forEach(function(k){
+    const d=D[k]||{};
+    /* Nota solta num dia que ganhou tópico de recuperação vale só para os
+       tópicos do plano, nunca para o extra. */
+    if(d.percepcao&&k!==ini&&!Object.keys(d.percepcoes||{}).length&&!Object.keys(d.estrelasList||{}).length&&base[k]<lido[k].length){
+      d.estrelasList={}; for(let i=0;i<base[k];i++) d.estrelasList[i]=d.estrelas||_estrelasDe(d.percepcao);
+    }
+    if(lido[k].length) d.topicosFix=lido[k];
+    if(k>h){
+      _lerTopicos(k).forEach(function(t){ if(t.n||t.lido) futuros.push(t); });
+      if(d.simuladoFeito&&!(D[h]||{}).simuladoFeito) futuros.sim=d;
+      delete D[k];
+    }
+  });
+  Object.keys(tipos).sort().forEach(function(k){
+    if(k===h) return;
+    const x=tipos[k], d=D[k], l=d?_lerTopicos(k).filter(function(t){ return t.feito; }):[];
+    if(d) limpa(d);
+    if(k===ini&&x.t!=="descanso") A[k]={t:"coach",p:0,c:c};
+    else if(l.length){ A[k]={t:"conteudo",p:x.p>=0&&x.p<5?x.p:4,c:c};
+      if(d.simuladoFeito){ d.miniNum=Math.max(1,Math.round(c/3)); A[k].leg=1; } }
+    else if(x.t==="rt"&&d&&d.rtFeito) A[k]={t:"rt",p:5,c:c,n:2};
+    else if(x.t==="ex"&&temCiclo){ A[k]={t:"ex",p:6,c:c,n:2,leg:1}; c++; temCiclo=false; revs.push(c); }
+    else if(d&&d.simuladoFeito) A[k]={t:"mini",p:7,c:c,n:2,leg:1,m:Math.max(1,Math.round(c/3)),rv:revs.slice(-3)};
+    else if(x.t==="rg") A[k]={t:"rg",c:c};
+    else if(x.t==="descanso"||x.t==="prova") A[k]={t:x.t,c:c};
+    else A[k]={t:"falta",c:c};
+    if(d&&!coachDe(k)){ if(l.length){ _gravarTopicos(d,l); temCiclo=true; }
+      else if(Array.isArray(d.topicosFix)){ ["topicosFix","estrelasList","percepcoes","lidosList","lido","exercicios"].forEach(function(y){ delete d[y]; }); if(!Object.keys(d).length) delete D[k]; } }
+    else if(d) delete d.topicosFix;
+  });
+  function coachDe(k){ return k===ini; }
+  /* Hoje: se o aluno já tinha começado, a lista antiga dele vale até meia-noite. */
+  const dh=D[h], comecou=dh&&h>ini&&(_diaFeito(h)||_lerTopicos(h).some(function(t){ return t.n||t.lido; }));
+  if(dh) limpa(dh);
+  STATE.plano="vivo"; STATE.extrasPorDia={}; STATE.recuperacao=[];
+  delete STATE.recuperacaoData; delete STATE.redistribuindo; delete STATE.diasRedistribuir; delete STATE.recoveryShownDate;
+  if(comecou&&tipos[h]){
+    const st=_estadoAntes(h), t=tipos[h].t;
+    if(t==="rt"||t==="ex"||t==="mini") A[h]={t:t,p:t==="rt"?5:t==="ex"?6:7,c:st.c,n:1};
+    else if(t==="descanso"||t==="rg") A[h]={t:t,c:st.c};
+    else A[h]={t:"conteudo",p:Math.min(4,st.p),c:st.c};
+    const l=_lerTopicos(h);
+    if(l.length&&A[h].t==="conteudo"){ A[h].tops=l.map(function(x){ return {mat:x.mat,top:x.top,peso:x.peso}; }); _gravarTopicos(dh,l); }
+  } else if(dh&&h!==ini){ ["topicosFix","estrelasList","percepcoes","lidosList"].forEach(function(y){ delete dh[y]; }); if(!Object.keys(dh).length) delete D[h]; }
+  else if(dh) delete dh.topicosFix;
+  planoMudou();
+  /* O que estava registrado em dia futuro é estudo adiantado: conta hoje. */
+  STATE.lidos=STATE.lidos||{};
+  futuros.forEach(function(t){
+    if(!t.n){ STATE.lidos[_chaveTop(t)]=1; return; }
+    const r=prepararRegistro(t.mat,t.top); if(!r||r.key!==h) return;
+    const l=_lerTopicos(h); l[r.ti==null?0:r.ti].n=t.n; l[r.ti==null?0:r.ti].lido=true; _gravarTopicos(D[h],l); planoMudou();
+  });
+  abrirDia();
+  if(futuros.sim){ if(!D[h]) D[h]={}; D[h].simuladoFeito=true; D[h].simuladoScore=futuros.sim.simuladoScore; D[h].miniNum=Math.floor(_estadoAntes(h).c/3)+1; }
+  STATE.avisoPlano={k:h,tipo:"novo"};
+  planoMudou();
+  return true;
+}
+/* Prova vencida: os dias entre ela e o novo plano não são falta de ninguém. */
+function comecarNovoCiclo(){
+  if(!_vivo()||!STATE.prova) return;
+  const h=fmt(new Date()), A=STATE.agenda, c=_estadoAntes(h).c;
+  for(let k=_somaDias(STATE.prova,1);k<h;k=_somaDias(k,1)) if(!A[k]) A[k]={t:"descanso",c:c};
+  planoMudou();
+}
+/* Porta única: liga o plano vivo em quem ainda não tem e vira o dia. */
+function garantirPlanoVivo(){
+  if(!STATE.inicio) return false;
+  const m=migrarParaVivo(), v=abrirDia();
+  /* Data prevista que ficou curta (rotina mudada em outro aparelho, por
+     exemplo) se corrige sozinha: previsão não deixa tópico de fora. */
+  if(_vivo()&&STATE.provaAuto&&_mapaVivo().faltam){ _atualizarPrevisao(); return true; }
+  return v||m;
+}
+
 /* ── Export para Node (testes). No navegador, as funções já são globais. ── */
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={calcCoberturaEdital,calcAntecipacao,calcPrazoConteudo,calcAdiamentoProva,getLimiteConteudo,MIN_POR_TOPICO_H,
+  module.exports={calcCoberturaEdital,calcAntecipacao,calcPrazoConteudo,getLimiteConteudo,MIN_POR_TOPICO_H,
     fmt,parseDate,isDiaLivre,isDiaEstudo,getCicloPos,getNumRevisao,
     getMaterias,getTopicos,getTopicoDiaByKey,getTopicosDiaBase,getTopicosDoDia,
     getSequenciaTopicos,ORDEM_RECOMENDADA,
     getExtrasDoDia,getPrevNonFreeDay,isSimuladoDay,calcRevisoes,calcExpectedPerSubject,getTopicosFracos,buildAgendaSemanaICS,isProvaDay,isRevisaoGeralDay,isRetaFinalDay,
-    _densityFor,aggregateEstrelas,calcStreaks,calcHeatmapConsistencia,calcRitmoSemanal,calcMarcos,MARCOS_SEQUENCIA,calcRumo,RUMO_TAGS,calcMesConsistencia,calcMedalhas,PATENTES,
+    _densityFor,aggregateEstrelas,calcStreaks,calcHeatmapConsistencia,calcRitmoSemanal,calcMarcos,MARCOS_SEQUENCIA,calcRumo,RUMO_TAGS,calcMesConsistencia,calcMedalhas,
     calcDominio,DOMINIO_MIN_AMOSTRA,calcAcertoPorTopico,ACERTO_MIN_AMOSTRA,
     getAulas,getAulaLink,getProvedores,getProvedor,contarTopicosComAula,_normTexto,
     getQuestoes,temQuestoes,contarQuestoes,listarQuestoes,statusQuestao,registrarResposta,podarHistoricoExercicios,PODA_JANELA_DIAS,apagarHistoricoExercicios,calcExercicios,
     indexarAgendaTopicos,
     congelarTopicosDia,registrarEstudoEmDiaLivre,topicoExercitado,marcarDiaAutomatico,registrarLeituraTopico,reavaliarDiasAutomaticos,
-    getConteudo,temConteudo,contarTopicosComConteudo};
+    getConteudo,temConteudo,contarTopicosComConteudo,
+    planejarDias,diaRevisaoGeral,previsaoProva,planoMudou,tipoDoDia,resumoDoPlano,abrirDia,replanejar,comecarHoje,prepararRegistro,planoDiaLimpo,
+    ciclosDoPlano,minisDoPlano,diaDoRegistro,simularPlano,primeiroDiaDeEstudo,migrarParaVivo,garantirPlanoVivo,comecarNovoCiclo,
+    materiasMaisFortes,topicosEstudados,filaDeTopicos};
 }
