@@ -1837,6 +1837,7 @@ function renderTudo(){
   // Streak
   const streak=calcStreak();
   document.getElementById("streakCount").textContent=streak;
+  const elDias=document.querySelector(".streak-label"); if(elDias) elDias.textContent=streak===1?"dia de estudo":"dias consecutivos";
   // Saudação
   const hr=new Date().getHours();
   const saud=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite";
@@ -1962,9 +1963,9 @@ function renderBussola(prog){
     <svg class="bz-svg" viewBox="0 0 120 120" role="img" aria-label="Bússola do seu rumo de estudos">
       <defs>
         <radialGradient id="bzFace" cx="36%" cy="30%" r="80%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".95"/>
-          <stop offset="58%" stop-color="#FBF6EC" stop-opacity=".7"/>
-          <stop offset="100%" stop-color="#E4D8C2" stop-opacity=".65"/>
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="58%" stop-color="#FBF6EC"/>
+          <stop offset="100%" stop-color="#EAE0D1"/>
         </radialGradient>
         <filter id="bzInset" x="-30%" y="-30%" width="160%" height="160%">
           <feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
@@ -1976,12 +1977,12 @@ function renderBussola(prog){
           <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode/></feMerge>
         </filter>
       </defs>
-      <circle cx="60" cy="60" r="52" class="bz-aro"/>
-      <circle cx="60" cy="60" r="44" class="bz-fundo" fill="url(#bzFace)" filter="url(#bzInset)"/>
-      <text x="60" y="20" class="bz-card bz-n">N</text>
-      <text x="60" y="107" class="bz-card">S</text>
-      <text x="107" y="65" class="bz-card">L</text>
-      <text x="13" y="65" class="bz-card">O</text>
+      <circle cx="60" cy="60" r="57" class="bz-aro"/>
+      <circle cx="60" cy="60" r="54" class="bz-fundo" fill="url(#bzFace)" filter="url(#bzInset)"/>
+      <text x="60" y="19" class="bz-card bz-n">N</text>
+      <text x="60" y="109" class="bz-card">S</text>
+      <text x="106" y="63" class="bz-card">L</text>
+      <text x="14" y="63" class="bz-card">O</text>
       <g class="bz-base${girando?" bz-girando":""}" style="transform:rotate(${girando?0:r.angulo}deg)">
         <g class="bz-osc">
           <polygon points="60,22 68,60 60,54 52,60" class="bz-norte"/>
@@ -2001,12 +2002,12 @@ function renderBussola(prog){
       </div>
     </div>
     <dl class="ds-nums">
-      ${novo?`<div class="ds-num"><dt>Edital</dt><dd><div class="v">${cob.total} <small>tópicos</small></div></dd></div>`:`${fim?`<div class="ds-num"><dt>Fim do conteúdo</dt><dd><div class="v">${fim[0]}</div>
+      ${novo?`<div class="ds-num"><dt>Edital</dt><dd><div class="v">${cob.total} <small>tópicos</small></div></dd></div>`:`${fim?`<div class="ds-num"><dt>Fim do conteúdo</dt><dd><div class="v${/^\d/.test(fim[0])?"":" txt"}">${fim[0]}</div>
         <div class="s">${fim[1]}</div></dd></div>`:""}
       <div class="ds-num"><dt>Edital estudado</dt><dd><div class="v">${cob.pct}%</div>
         <div class="ds-barra"><i style="width:${cob.pct}%"></i></div>
         <div class="s">${cob.cobertos} de ${cob.total} tópicos</div></dd></div>`}
-      ${dias!==null?`<div class="ds-num"><dt>Prova</dt><dd><div class="v">${passou?"encerrada":dias===0?"hoje":`${dias} <small>${dias===1?"dia":"dias"}</small>`}</div>
+      ${dias!==null?`<div class="ds-num"><dt>Prova</dt><dd><div class="v${passou||dias===0?" txt":""}">${passou?"encerrada":dias===0?"hoje":`${dias} <small>${dias===1?"dia":"dias"}</small>`}</div>
         <div class="s">${parseDate(STATE.prova).toLocaleDateString("pt-BR")}</div></dd></div>`:""}
     </dl>
     ${rev&&!vespera?`<div class="ds-aviso"><span><b>${rev===1?"1 revisão pendente":rev+" revisões pendentes"}</b></span>
@@ -3446,7 +3447,7 @@ function renderMapaCalorPage(targetId){
   if(leg) leg.innerHTML=novo?"":"<i></i>onde o plano espera você hoje";
   let html=_lista.map(m=>{
     const total=m.totalTop||(topicos[m.nome]||[]).length;
-    const nome=`<div><h3>${esc(m.nome)}</h3><div class="p">${rotuloPeso()} ${m.peso}%</div></div>`;
+    const nome=`<div class="ds-peso${usaPrioridadeEditorial()?" pri":""}"><b>${m.peso}%</b><span>${usaPrioridadeEditorial()?"prioridade":"peso"}</span></div><div class="ds-mat-n"><h3>${esc(m.nome)}</h3></div>`;
     if(novo) return `<div class="ds-mat novo">${nome}<div class="ds-dom"><div class="r">${total} tópicos</div></div></div>`;
     const exp=Math.max(0,Math.min(100,Math.round(expectedProg[m.nome]??cob.pct))), gap=m.prog-exp;
     const st=m.prog===0?(exp>12?["abaixo",`Ainda não começou, e o plano já espera ${exp}%`]:["","Ainda não começou"]):gap>=5?["",`${gap}% à frente do plano`]:gap>=-12?["","No ritmo do plano"]:["abaixo",`${-gap}% abaixo do plano`];
@@ -3665,6 +3666,9 @@ function limparBuscaConteudo(){
 /* Cartao unico do cronograma. Os nove tipos de dia tinham cada um a sua
    moldura, cor e etiqueta; agora mudam so o conteudo e o estado. */
 const _CR_NOMES=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const _CR_ICO={
+  rt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+  ex:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>'};
 const _CR_VISTO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 function _cronCartao(o){
   const est={hoje:"Hoje",feito:_CR_VISTO+"Concluído",falta:"Sem registro"}[o.estado]||o.rotulo||"";
@@ -3690,16 +3694,18 @@ function _cronDiaFeito(key,fracos){
 
 function renderBarraSemanal(seg){
   const hojeKey=fmt(new Date());
-  let feitos=0,total=0,html="";
+  let feitos=0,total=0,html="",segs="";
   for(let i=0;i<7;i++){
     const d=new Date(seg); d.setDate(d.getDate()+i);
     const key=fmt(d), ok=_cronDiaFeito(key,getCicloPos(key)===6?getTopicosFracos(seg,key):null), prev=_diaPrevisto(key);
     if(prev){ total++; if(ok) feitos++; }
     const st=ok?"feito":prev&&key<hojeKey?"falta":"";
+    if(prev) segs+=`<i class="${st}"></i>`;
     const nome=_CR_NOMES[d.getDay()];
     html+=`<button type="button" class="cr-faixa-dia ${st}${key===hojeKey?" e-hoje":""}" data-action="irParaDia" data-key="${key}" aria-label="${nome}, dia ${d.getDate()}${ok?", concluído":st?", sem registro":""}"><span>${nome.slice(0,3)}</span><b>${d.getDate()}</b></button>`;
   }
   document.getElementById("spbDays").innerHTML=html;
+  const elSegs=document.getElementById("spbSegs"); if(elSegs) elSegs.innerHTML=segs;
   const completa=total>0&&feitos===total;
   document.getElementById("semanaProgressBar").classList.toggle("completa",completa);
   document.getElementById("spbStat").innerHTML=completa?_CR_VISTO+"Semana concluída":total?`${feitos} de ${total} <span class="so-pc">${total===1?"dia":"dias"} </span>${total===1?"concluído":"concluídos"}`:"";
@@ -3714,9 +3720,9 @@ function getSemanaInicio(){
 function navegarSemana(d){ STATE.semanaOffset+=d; save(); renderSemana(); }
 
 /* ── Anotações da semana ── */
-function renderNotasSemana(seg){
+function renderNotasSemana(seg,vao){
   const nota=esc((STATE.notasSemana||{})[fmt(seg)]||"");
-  return `<section class="cr-dia cr-notas"><div class="cr-dia-cab"><label class="cr-dia-nome" for="crNotas">Anotações da semana</label></div>
+  return `<section class="cr-dia cr-notas"${vao?` style="--vao:${vao}"`:""}><div class="cr-dia-cab"><label class="cr-dia-nome" for="crNotas">Anotações da semana</label></div>
     <textarea id="crNotas" placeholder="Escreva aqui seus lembretes" data-input="salvarNotaSemana">${nota}</textarea></section>`;
 }
 let _notaSemTimer=null;
@@ -3918,7 +3924,7 @@ function renderMes(){
     const lbl=`${n}, ${txt}${ok?", concluído":st?", sem registro":""}${hoje?", hoje":""}`;
     html+=acao?`<button type="button" class="${cls}" ${acao} aria-label="${esc(lbl)}"><b>${n}</b><span>${esc(txt)}</span>${extra}</button>`:`<div class="${cls}"><b>${n}</b><span>${esc(txt)}</span></div>`;
   }
-  document.getElementById("mesStat").innerHTML=total?`${feitos} de ${total} <span class="so-pc">dias </span>concluídos`:"";
+  document.getElementById("mesStat").innerHTML=total?`<span>${feitos} de ${total} <span class="so-pc">dias </span>concluídos</span>`:"";
   document.getElementById("calGrid").innerHTML=html;
 }
 
@@ -3960,7 +3966,10 @@ function renderSemana(){
     else if(pos===5) html+=renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,getTopicosFracos(seg,key));
     else html+=renderDiaNormal(dia,i,key,est,isHoje,isPast);
   }
-  html+=renderNotasSemana(seg);
+  /* Dia aberto na primeira fileira ocupa duas. O caderno pega o que sobrar da
+     ultima, e a grade fecha sem buraco. */
+  const altos=(html.split('<section class="cr-dia').slice(1,5).filter(h=>/^[^"]*\baberto\b/.test(h))).length;
+  html+=renderNotasSemana(seg,altos?4-(7+altos)%4:0);
   document.getElementById("semanaGrid").innerHTML=html;
   setTimeout(()=>repaintAllStars(),0);
 }
@@ -5038,7 +5047,7 @@ function renderDiaRetornoTecnico(dia,key,est,isHoje,isPast,fraquezas){
     }
     corpo+=medidos+`<div class="cr-pe"><button type="button" class="cr-link" data-action="toggleDia" data-key="${key}">Fechar</button></div>`;
   }
-  return _cronCartao({dia,key,hoje:isHoje,abre:!!tem,aberto,estado:_cronEstado(feito,isHoje,isPast),classe:aberto?"aberto":"",corpo:`<h3>Retorno Técnico</h3>${corpo}`});
+  return _cronCartao({dia,key,hoje:isHoje,abre:!!tem,aberto,estado:_cronEstado(feito,isHoje,isPast),classe:(aberto?"aberto ":"")+"rev",corpo:`<h3 class="cr-tipo">${_CR_ICO.rt}Retorno Técnico</h3>${corpo}`});
 }
 
 function renderDiaLivre(d,key,isHoje){
@@ -5065,8 +5074,8 @@ function renderDiaDomingo(dia,key,est,isHoje,isPast,topicos){
   const ts=Array.isArray(topicos)?topicos.filter(t=>t.est&&t.est.percepcao):[];
   const total=ts.length, feitos=ts.filter(t=>STATE.dias[t.key]?.exRevisao).length;
   const tudo=(total>0&&feitos===total)||!!est.revisaoFeita, n=getNumRevisao(key);
-  return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(tudo||_diaFeito(key),isHoje,isPast),corpo:`
-    <h3>Exercícios da revisão ${n}</h3>
+  return _cronCartao({dia,key,hoje:isHoje,estado:_cronEstado(tudo||_diaFeito(key),isHoje,isPast),classe:"rev",corpo:`
+    <h3 class="cr-tipo">${_CR_ICO.ex}Exercícios da revisão ${n}</h3>
     ${total?`<div class="cr-prog"><div><i style="width:${Math.round(100*feitos/total)}%"></i></div><span>${feitos} de ${total} tópicos</span></div>
     <button type="button" class="cr-btn${isHoje&&!tudo?" forte":""}" data-action="irParaExercicios" data-num="${n}">${tudo?"Ver os exercícios":"Fazer os exercícios"}</button>`
     :`<p>Questões dos tópicos que você estudar nesta semana.</p>`}`});
