@@ -280,7 +280,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
      "feedback": {
       "a": "As duas exclusividades são da Caixa Econômica Federal, por força do Decreto-Lei 759/1969, e não do Banco do Brasil.",
       "b": "O penhor civil é monopólio legal da Caixa Econômica Federal, e as loterias federais são exploradas por ela com exclusividade.",
-      "d": "A sociedade de crédito direto empresta capital próprio por plataforma eletrônica e não opera penhor civil."
+      "d": "A sociedade de crédito direto concede crédito por plataforma eletrônica e não opera penhor civil."
      }
     },
     {
@@ -291,7 +291,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa B está correta. Pela Resolução CMN 2.099/1994, o banco múltiplo deve ter no mínimo duas carteiras, e uma delas precisa ser obrigatoriamente comercial ou de investimento.</p><p>A A erra ao admitir apenas uma carteira. A C transforma a carteira de desenvolvimento em requisito obrigatório, o que não está no texto. A D aumenta o mínimo para três e cria uma exigência inexistente de duas carteiras comerciais.</p><p>Regra de bolso: banco múltiplo é no mínimo duas carteiras, uma delas comercial ou de investimento.</p>",
+     "comentario": "<p>A alternativa B está correta. Pela Resolução CMN 5.060/2023, o banco múltiplo deve ter no mínimo duas carteiras, e uma delas precisa ser obrigatoriamente comercial ou de investimento.</p><p>A A erra ao admitir apenas uma carteira. A C transforma a carteira de desenvolvimento em requisito obrigatório, o que não está no texto. A D aumenta o mínimo para três e cria uma exigência inexistente de duas carteiras comerciais.</p><p>Regra de bolso: banco múltiplo é no mínimo duas carteiras, uma delas comercial ou de investimento.</p>",
      "enunciado": "<p>Uma instituição pretende ser classificada como banco múltiplo. Ao revisar sua estrutura, o responsável verifica o número e a composição das carteiras. Qual configuração atende à regra apresentada no material?</p>",
      "alternativas": {
       "a": "Uma carteira apenas, desde que seja a de investimento.",
@@ -402,7 +402,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa A está correta. A Sociedade de Crédito Direto, SCD, empresta exclusivamente com capital próprio. A Sociedade de Empréstimo entre Pessoas, SEP, conecta credor e devedor e não utiliza capital próprio.</p><p>A B inverte as duas figuras. A C confunde fintechs de crédito com corretoras e distribuidoras. A D troca a SCD por uma instituição de pagamento, que não pode conceder empréstimos com recursos de clientes.</p><p>Regra de bolso: na SCD o dinheiro é da fintech; na SEP, é de outra pessoa.</p>",
+     "comentario": "<p>A alternativa A está correta. A Sociedade de Crédito Direto, SCD, empresta com capital próprio ou com repasses e empréstimos do BNDES, admitidos desde 2024, e assume o risco de crédito. A Sociedade de Empréstimo entre Pessoas, SEP, conecta credor e devedor e não utiliza capital próprio.</p><p>A B inverte as duas figuras. A C confunde fintechs de crédito com corretoras e distribuidoras. A D troca a SCD por uma instituição de pagamento, que não pode conceder empréstimos com recursos de clientes.</p><p>Regra de bolso: a SCD empresta e fica com o risco; na SEP, o dinheiro é de outra pessoa.</p>",
      "enunciado": "<p>Um cliente compara duas fintechs de crédito. A primeira empresta recursos próprios. A segunda conecta pessoas que têm dinheiro a pessoas que precisam de crédito. Qual classificação corresponde às duas instituições, respectivamente?</p>",
      "alternativas": {
       "a": "SCD e SEP, nessa ordem.",
@@ -412,9 +412,9 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
      },
      "gabarito": "a",
      "feedback": {
-      "b": "A SEP conecta credor e devedor, enquanto a SCD empresta exclusivamente capital próprio.",
+      "b": "A SEP conecta credor e devedor, enquanto a SCD empresta e assume o risco de crédito.",
       "c": "CTVM e DTVM intermediam o acesso ao mercado de capitais, e não exercem as funções descritas.",
-      "d": "Instituição de pagamento não é a fintech que empresta capital próprio, enquanto a SCD exerce essa função."
+      "d": "Instituição de pagamento não concede empréstimo com recursos de clientes, e a SCD não é a que conecta pessoas."
      }
     },
     {
@@ -4271,18 +4271,18 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa D está correta. O consentimento no open finance depende de manifestação ativa, deve possuir finalidade determinada e prazo limitado a 12 meses, além de ser revogável a qualquer momento.</p><p>A A cria uma adesão presumida que o sistema não admite. A B elimina o limite temporal obrigatório. A C transforma em definitivo um consentimento que pode ser cancelado pelo cliente.</p><p>Regra de bolso: consentimento no open finance é ativo, específico, temporário e revogável.</p>",
+     "comentario": "<p>A alternativa D está correta. O consentimento no open finance depende de manifestação ativa, deve possuir finalidade determinada e prazo de validade compatível com ela, além de ser revogável a qualquer momento. O teto fixo de 12 meses saiu da norma com a Resolução Conjunta 7/2023.</p><p>A A cria uma adesão presumida que o sistema não admite. A B dispensa a finalidade, que é obrigatória. A C transforma em definitivo um consentimento que pode ser cancelado pelo cliente.</p><p>Regra de bolso: consentimento no open finance é ativo, específico, com prazo ligado à finalidade e revogável.</p>",
      "enunciado": "<p>Um cliente autoriza uma instituição a receber seu histórico financeiro para uma finalidade específica. Sobre esse consentimento no open finance, qual afirmação está correta?</p>",
      "alternativas": {
       "a": "Pode ser presumido quando o cliente já mantém relacionamento antigo com as duas instituições.",
-      "b": "Pode ser concedido sem prazo quando a finalidade estiver claramente informada ao cliente.",
+      "b": "Pode ser concedido sem finalidade definida quando o cliente já conhece a instituição receptora.",
       "c": "Torna-se definitivo depois do primeiro compartilhamento realizado entre as instituições.",
-      "d": "Exige manifestação ativa, tem prazo máximo de 12 meses e é revogável a qualquer momento."
+      "d": "Exige manifestação ativa, tem prazo compatível com a finalidade e é revogável a qualquer momento."
      },
      "gabarito": "d",
      "feedback": {
       "a": "O compartilhamento exige manifestação ativa e não pode decorrer de adesão automática ou presumida.",
-      "b": "O consentimento precisa ter prazo determinado e está limitado a 12 meses.",
+      "b": "A finalidade determinada é requisito do consentimento, e conhecer a instituição não a dispensa.",
       "c": "O consentimento continua revogável a qualquer momento mesmo depois de iniciado o compartilhamento."
      }
     },
@@ -4684,18 +4684,18 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa D está correta. Na SCD, o dinheiro utilizado na operação é da própria instituição e ela assume o risco de crédito; na SEP, a plataforma conecta credor e devedor e o risco do calote pertence ao credor.</p><p>A B troca completamente os modelos. A C atribui capital próprio e risco à SEP. A A retira da SCD justamente a exposição que decorre de emprestar seus próprios recursos.</p><p>Regra de bolso: SCD, dinheiro e risco da instituição; SEP, dinheiro e risco do credor.</p>",
+     "comentario": "<p>A alternativa D está correta. A SCD empresta com capital próprio ou com repasses e empréstimos do BNDES, admitidos desde a Resolução CMN 5.159/2024, e nos dois casos assume o risco de crédito; na SEP, a plataforma conecta credor e devedor e o risco do calote pertence ao credor.</p><p>A B troca completamente os modelos. A C atribui capital próprio e risco à SEP. A A retira da SCD justamente a exposição de quem é o credor da operação.</p><p>Regra de bolso: a SCD empresta e fica com o risco; na SEP, dinheiro e risco são do credor.</p>",
      "enunciado": "<p>Um investidor compara uma Sociedade de Crédito Direto com uma Sociedade de Empréstimo entre Pessoas. Qual alternativa apresenta corretamente a diferença central entre SCD e SEP?</p>",
      "alternativas": {
       "a": "SCD e SEP apenas intermediam operações e transferem o risco de crédito ao investidor.",
       "b": "A SCD apenas intermedia credores e devedores; a SEP empresta exclusivamente com capital próprio.",
       "c": "SCD e SEP usam recursos próprios e assumem igualmente o risco de inadimplência do devedor.",
-      "d": "A SCD usa capital próprio e assume o risco; a SEP intermedia e o risco fica com o credor."
+      "d": "A SCD assume o risco do crédito que concede; a SEP intermedia e o risco fica com o credor."
      },
      "gabarito": "d",
      "feedback": {
-      "a": "A SCD possui exposição direta porque utiliza seu próprio capital nas operações de crédito.",
-      "b": "A alternativa inverte as duas figuras, pois quem utiliza capital próprio é a SCD.",
+      "a": "A SCD possui exposição direta, porque é ela que empresta e responde pela perda se o devedor não pagar.",
+      "b": "A alternativa inverte as duas figuras, pois quem empresta e assume o risco é a SCD.",
       "c": "A SEP não empresta recursos próprios e não assume o risco de inadimplência do devedor."
      }
     },
@@ -4707,7 +4707,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa B está correta. A SCD não pode captar recursos do público para financiar suas operações, sendo admitida a emissão de ações como forma de capitalização da própria empresa.</p><p>A A transforma a SCD em captadora de depósitos. A C usa uma atividade permitida para criar uma exceção de captação inexistente. A D condiciona a vedação à relação do poupador com a carteira de crédito.</p><p>Regra de bolso: SCD empresta capital próprio e não se financia com depósito de poupador.</p>",
+     "comentario": "<p>A alternativa B está correta. A SCD não pode captar recursos do público para financiar suas operações, sendo admitida a emissão de ações como forma de capitalização da própria empresa.</p><p>A A transforma a SCD em captadora de depósitos. A C usa uma atividade permitida para criar uma exceção de captação inexistente. A D condiciona a vedação à relação do poupador com a carteira de crédito.</p><p>Regra de bolso: a SCD empresta capital próprio ou recursos do BNDES, e nunca depósito de poupador.</p>",
      "enunciado": "<p>Uma SCD pretende financiar sua expansão captando depósitos diretamente de poupadores. A administração argumenta que isso é possível porque a sociedade concede crédito por plataforma eletrônica. Segundo o texto, essa operação é:</p>",
      "alternativas": {
       "a": "Permitida, porque a SCD pode captar depósitos do público para financiar sua carteira.",
@@ -4717,7 +4717,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
      },
      "gabarito": "b",
      "feedback": {
-      "a": "A SCD utiliza capital próprio e possui vedação expressa à captação de recursos do público.",
+      "a": "A SCD possui vedação expressa à captação de recursos do público, e depósito de poupador é exatamente isso.",
       "c": "A possibilidade de adquirir direitos creditórios não cria autorização para captar depósitos do público.",
       "d": "A vedação não depende de os poupadores também serem tomadores de crédito da instituição."
      }
@@ -4764,7 +4764,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
      "feedback": {
       "a": "Arranjo de pagamento é um conjunto de regras e procedimentos e não se transforma automaticamente em instituição financeira.",
       "c": "SEP é uma plataforma de intermediação de empréstimos e não corresponde ao sistema de pagamento descrito.",
-      "d": "SCD concede crédito com capital próprio e não é a definição de instituidor de um arranjo."
+      "d": "SCD concede crédito e assume o risco, o que não é a definição de instituidor de um arranjo."
      }
     },
     {
@@ -5286,7 +5286,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
      "usar_em": [
       "simulado"
      ],
-     "comentario": "<p>A alternativa C está correta. A isenção de Imposto de Renda na LCA é exclusiva da pessoa física. Para a empresa, os dois produtos são tributados igual, então vence o que paga a taxa bruta maior: o CDB a 100% do CDI.</p><p>A A aplica à empresa um benefício que é da pessoa física, e é o erro que a questão está testando. A B inventa uma blindagem que não existe. A D inverte a exigência do lastro: quem precisa ter carteira de crédito do agronegócio é o banco que emite a LCA, não o cliente que compra.</p><p>Se o mesmo cliente fosse pessoa física, a conta viraria: 92% do CDI isento pode render mais que 100% do CDI tributado, e aí a comparação passa a ser pela taxa líquida.</p>",
+     "comentario": "<p>A alternativa C está correta. O benefício de Imposto de Renda na LCA é exclusivo da pessoa física. Para a empresa, os dois produtos são tributados igual, então vence o que paga a taxa bruta maior: o CDB a 100% do CDI.</p><p>A A aplica à empresa um benefício que é da pessoa física, e é o erro que a questão está testando. A B inventa uma blindagem que não existe. A D inverte a exigência do lastro: quem precisa ter carteira de crédito do agronegócio é o banco que emite a LCA, não o cliente que compra.</p><p>Se o mesmo cliente fosse pessoa física, a conta viraria. A LCA emitida até 2026 é isenta e entrega os 92% do CDI. A emitida a partir de 2027 paga 5% (Lei 15.588/2026) e entrega 87,4%. As duas superam o CDB a 100% do CDI, que líquido rende no máximo 85%.</p>",
      "enunciado": "<p>Você atende uma empresa, pessoa jurídica com fins lucrativos, que quer aplicar parte do caixa em um produto conservador. O diretor financeiro está em dúvida entre um CDB pagando 100% do CDI e uma LCA pagando 92% do CDI, com o mesmo prazo e o mesmo risco de crédito. A orientação correta é:</p>",
      "alternativas": {
       "a": "Escolher a LCA, porque a isenção de Imposto de Renda garante retorno líquido maior que o do CDB.",
@@ -5496,7 +5496,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa A está correta. O tesoureiro esbarra em dois problemas. O primeiro é tributário: o benefício fiscal do CRA abrange apenas a pessoa física, então a empresa (PJ) paga Imposto de Renda normalmente pela tabela regressiva. O segundo é regulatório: desde fevereiro de 2024 (Resolução CMN 5.118), o governo proibiu lastrear esses certificados com dívidas de companhias que não pertencem ao agronegócio ou setor imobiliário.</p><p>A alternativa B erra na regra do imposto de renda. A alternativa C erra duplamente ao ignorar as restrições tributárias e de lastro. A alternativa D erra ao atestar a validade de um lastro explicitamente vetado.</p>",
+     "comentario": "<p>A alternativa A está correta. O tesoureiro esbarra em dois problemas. O primeiro é tributário: o benefício fiscal do CRA abrange apenas a pessoa física, então a empresa (PJ) paga Imposto de Renda normalmente pela tabela regressiva. O segundo é regulatório: a Resolução CMN 5.118/2024 proibiu lastrear esses certificados com títulos de dívida de companhias abertas de fora do setor, e a Resolução CMN 5.212/2025 estendeu a proibição a qualquer pessoa jurídica, aberta, fechada ou limitada.</p><p>A alternativa B erra na regra do imposto de renda. A alternativa C erra duplamente ao ignorar as restrições tributárias e de lastro. A alternativa D erra ao atestar a validade de um lastro explicitamente vetado.</p>",
      "enunciado": "<p>O tesoureiro de uma grande rede de farmácias (pessoa jurídica com fins lucrativos) pede a aquisição de um CRA que utiliza como lastro debêntures de uma companhia aérea, sem relação com o campo. Com base na regulação vigente de recebíveis e de isenções fiscais, você deve avisá-lo de que:</p>",
      "alternativas": {
       "a": "A rede pagará Imposto de Renda normalmente, e a norma veda a utilização de lastro emitido por empresas não relacionadas ao setor.",
@@ -5508,7 +5508,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
      "feedback": {
       "b": "A pessoa jurídica não goza de nenhum benefício tributário no investimento em CRA, pagando a tabela completa.",
       "c": "A operação possui duas restrições cruciais, tanto na ausência da isenção fiscal para a empresa quanto na regra de lastro.",
-      "d": "A regulação tornou as regras de lastro mais restritivas (Resolução 5.118), sendo vedado o uso de dívidas alheias ao setor."
+      "d": "A regulação tornou as regras de lastro mais restritivas (Resoluções CMN 5.118/2024 e 5.212/2025), sendo vedado o uso de dívidas alheias ao setor."
      }
     },
     {
@@ -5914,8 +5914,8 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa D está correta. O benefício fiscal da isenção de Imposto de Renda em produtos como a LCI e a LCA atende estritamente o investidor pessoa física. Se uma pessoa jurídica com fins lucrativos (como uma construtora ou padaria) aplicar sobras de caixa no mesmo produto, ela sofrerá a tributação normal pela tabela regressiva.</p><p>A B erra ao generalizar o benefício para todo o mercado empresarial. A C inverte quem são os perfis isentos e tributados pela lei. A A erra ao limitar o mapa da isenção fiscal apenas à caderneta de poupança, ignorando todos os papéis securitizados e letras que possuem a mesma vantagem.</p>",
-     "enunciado": "<p>O mercado financeiro oferece títulos isentos de Imposto de Renda como forma de direcionar dinheiro para setores específicos. Ao comparar a tributação de uma Letra de Crédito do Agronegócio (LCA) oferecida para um investidor pessoa física e para uma pessoa jurídica com fins lucrativos, observa-se que:</p>",
+     "comentario": "<p>A alternativa D está correta. O benefício fiscal da isenção de Imposto de Renda em produtos como a LCI e a LCA atende estritamente o investidor pessoa física. Se uma pessoa jurídica com fins lucrativos (como uma construtora ou padaria) aplicar sobras de caixa no mesmo produto, ela sofrerá a tributação normal pela tabela regressiva. A data importa: nas letras emitidas a partir de 2027, a pessoa física passa a pagar 5% na fonte (Lei 15.588/2026), e a empresa continua na tabela regressiva.</p><p>A B erra ao generalizar o benefício para todo o mercado empresarial. A C inverte quem são os perfis isentos e tributados pela lei. A A erra ao limitar o mapa da isenção fiscal apenas à caderneta de poupança, ignorando todos os papéis securitizados e letras que possuem a mesma vantagem.</p>",
+     "enunciado": "<p>O mercado financeiro oferece títulos isentos de Imposto de Renda como forma de direcionar dinheiro para setores específicos. Ao comparar a tributação de uma Letra de Crédito do Agronegócio (LCA) emitida e integralizada em 2026, oferecida para um investidor pessoa física e para uma pessoa jurídica com fins lucrativos, observa-se que:</p>",
      "alternativas": {
       "a": "Ambos recolhem imposto na fonte, pois a isenção de Imposto de Renda na renda fixa aplica-se exclusivamente à caderneta de poupança.",
       "b": "Ambos os investidores contam com isenção total de Imposto de Renda, pois o benefício fiscal pertence à estrutura do produto.",
@@ -11403,7 +11403,7 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "revisao"
      ],
      "comentario": "<p>A alternativa C está correta. A LCI possui carência mínima regulamentar de seis meses (Resolução CMN 5.215/2025 para papéis sem índice de preços), durante a qual o emissor é vedado de efetuar o resgate ou recomprar o título, o que torna o ativo totalmente incompatível com a necessidade de liquidez imediata da reserva.</p><p>As alternativas A, B e D erram ao afirmar que a carência é de um dia, usar prazos defasados de 12 meses com resgates por taxa ou tentar contornar normas legais de títulos com seguros de vida.</p>",
-     "enunciado": "<p>Um cliente ingressa na agência e deseja aplicar R$ 50 mil referentes à sua reserva de emergência em uma Letra de Crédito Imobiliário (LCI), atraído pela isenção de Imposto de Renda Pessoa Física. Considerando a regulamentação do CMN sobre prazos de carência sem atualização por índice de preços e a finalidade da reserva de emergência, a orientação correta do gerente deve ser:</p>",
+     "enunciado": "<p>Um cliente ingressa na agência e deseja aplicar R$ 50 mil referentes à sua reserva de emergência em uma Letra de Crédito Imobiliário (LCI), atraído pelo benefício no Imposto de Renda da pessoa física. Considerando a regulamentação do CMN sobre prazos de carência sem atualização por índice de preços e a finalidade da reserva de emergência, a orientação correta do gerente deve ser:</p>",
      "alternativas": {
       "a": "Informar que a LCI possui prazo de carência de 12 meses fixos, mas que a instituição pode realizar o resgate antecipado diário mediante cobrança de taxa administrativa.",
       "b": "Recomendar a LCI de forma irrestrita, pois o prazo mínimo de carência exigido pelo CMN para títulos imobiliários é de apenas 1 dia útil.",
@@ -11815,17 +11815,17 @@ window.QUESTOES_DATA = Object.assign(window.QUESTOES_DATA || {}, {
       "simulado",
       "revisao"
      ],
-     "comentario": "<p>A alternativa B está correta. Rendimentos de CDB e Tesouro Direto são tributados definitivamente na fonte e encerram a tributação ali, enquanto aplicações como LCI, LCA, LCD e poupança são classificadas como rendimentos isentos para a pessoa física.</p><p>As alternativas A, C e D erram ao inverter a isenção de LCI/LCA com a tributação do CDB, incluir títulos de renda fixa na tabela progressiva ou tributar a poupança pela tabela regressiva.</p>",
+     "comentario": "<p>A alternativa B está correta. Rendimentos de CDB e Tesouro Direto são tributados definitivamente na fonte e encerram a tributação ali, enquanto LCD e poupança entram na ficha de rendimentos isentos da pessoa física. A LCI e a LCA também entram ali quando emitidas até 31/12/2026; as emitidas a partir de 2027 pagam 5% na fonte (Lei 15.588/2026).</p><p>As alternativas A, C e D erram ao inverter o tratamento de LCD e poupança com o do CDB, incluir títulos de renda fixa na tabela progressiva ou tributar a poupança pela tabela regressiva.</p>",
      "enunciado": "<p>O Imposto de Renda Pessoa Física (IRPF) organiza as receitas do contribuinte nas fichas de rendimentos tributáveis, isentos e de tributação exclusiva na fonte. A respeito da correta classificação dos rendimentos de aplicações financeiras para a pessoa física, é correto afirmar que:</p>",
      "alternativas": {
-      "a": "Rendimentos de LCI e LCA sofrem tributação exclusiva na fonte de 15%, enquanto CDBs e RDBs são isentos de Imposto de Renda.",
-      "b": "CDBs e Tesouro Direto são tributados exclusivamente na fonte, e LCI, LCA e poupança são isentos de Imposto de Renda.",
+      "a": "Rendimentos de LCD e poupança sofrem tributação exclusiva na fonte de 15%, enquanto CDBs e RDBs são isentos de Imposto de Renda.",
+      "b": "CDBs e Tesouro Direto são tributados exclusivamente na fonte, e LCD e poupança não pagam Imposto de Renda.",
       "c": "Os rendimentos de renda fixa privada são classificados na ficha de rendimentos tributáveis sujeitos ao ajuste anual na declaração.",
       "d": "O rendimento da caderneta de poupança é tributado exclusivamente na fonte, pela tabela regressiva da renda fixa."
      },
      "gabarito": "b",
      "feedback": {
-      "a": "LCI e LCA para pessoa física são isentas de Imposto de Renda, enquanto CDB e RDB sofrem tributação na fonte.",
+      "a": "LCD e poupança não pagam Imposto de Renda na pessoa física, enquanto CDB e RDB sofrem tributação na fonte.",
       "c": "Títulos como CDBs e Tesouro Direto sofrem tributação definitiva na fonte e não vão para a tabela progressiva anual.",
       "d": "A caderneta de poupança para a pessoa física é isenta e não tributada pela tabela regressiva."
      }
