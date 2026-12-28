@@ -144,7 +144,7 @@ const ACTIONS={
   abrirSuporte:()=>abrirSuporte(),
   // Conteúdo de estudo do tópico
   abrirConteudo:d=>abrirConteudo(d.mat,d.top),
-  voltarDoConteudo:()=>navTo(_conteudoVoltarPara||"cronograma"),
+  voltarDoConteudo:()=>voltarDoConteudo(),
   contSetStar:d=>contSetStar(+d.n),
   contPraticar:()=>contPraticar(),
   contProximo:()=>contProximo(),
@@ -1709,7 +1709,11 @@ function alvoNavegacao(pg){
            nav:    "nav-"+(modo?"questoes":({conteudo:"materias",edital:"materias",coach:"hoje"})[pg]||pg),
            aba:    modo?pg:null };
 }
-function navTo(pg){
+/* Abrir o Cronograma, por qualquer caminho, e o mesmo que apertar "Hoje": semana
+   atual e o cartao do dia (pedido do dono, 27/12/2026). A unica excecao e o
+   Voltar de uma aula aberta la: ai `volta` traz a rolagem de onde o aluno saiu. */
+let _cronVolta=null;
+function navTo(pg,volta){
   /* Tela nova comeca do alto. Antes herdava a rolagem da anterior. */
   if(STATE.pagina!==pg) window.scrollTo({top:0,behavior:"instant"});
   STATE.pagina=pg; save();
@@ -1731,9 +1735,8 @@ function navTo(pg){
     b.setAttribute("aria-selected",String(on));
   });
   if(pg==="cronograma"){
-    setCronView(STATE.cronView||"semana");
-    // Mobile: aluno cai direto no card de hoje (visão semanal, semana atual)
-    if(window.innerWidth<=768&&(STATE.cronView||"semana")==="semana"&&!STATE.semanaOffset) scrollAteCardHoje();
+    if(volta!=null){ setCronView(STATE.cronView||"semana"); window.scrollTo({top:volta,behavior:"instant"}); }
+    else { STATE.semanaOffset=0; STATE.mesOffset=0; setCronView("semana"); scrollAteCardHoje(); }
   }
   if(pg==="dashboard")  { renderMapaCalorPage("mapaGrid"); renderDashboard(); }
   if(pg==="materias")   renderMaterias();
@@ -1931,7 +1934,7 @@ function renderBussola(prog){
   const girando=r.angulo==null;
   // Mostrador com profundidade: gradiente radial de luz + sombra interna
   // (SVG filter, porque box-shadow inset não vale para forma SVG).
-  el.innerHTML=`<section class="ds-card ds-rumo bz-${r.nivel}">
+  el.innerHTML=`<div class="ds-topo"><section class="ds-card ds-rumo bz-${r.nivel}">
     <svg class="bz-svg" viewBox="0 0 120 120" role="img" aria-label="Bússola do seu rumo de estudos">
       <defs>
         <radialGradient id="bzFace" cx="36%" cy="30%" r="80%">
@@ -1973,18 +1976,10 @@ function renderBussola(prog){
         <button type="button" class="ds-link" data-action="abrirDe" data-page="coach">Ver análise do Coach</button>
       </div>
     </div>
-    <dl class="ds-nums">
-      ${novo?`<div class="ds-num"><dt>Edital</dt><dd><div class="v">${cob.total} <small>tópicos</small></div></dd></div>`:`${fim?`<div class="ds-num"><dt>Fim do conteúdo</dt><dd><div class="v${/^\d/.test(fim[0])?"":" txt"}">${fim[0]}</div>
-        <div class="s">${fim[1]}</div></dd></div>`:""}
-      <div class="ds-num"><dt>Edital estudado</dt><dd><div class="v">${cob.pct}%</div>
-        <div class="ds-barra"><i style="width:${cob.pct}%"></i></div>
-        <div class="s">${cob.cobertos} de ${cob.total} tópicos</div></dd></div>`}
-      ${dias!==null?`<div class="ds-num"><dt>Prova</dt><dd><div class="v${passou||dias===0?" txt":""}">${passou?"encerrada":dias===0?"hoje":`${dias} <small>${dias===1?"dia":"dias"}</small>`}</div>
-        <div class="s">${parseDate(STATE.prova).toLocaleDateString("pt-BR")}</div></dd></div>`:""}
-    </dl>
+    ${fim&&!novo?`<dl class="ds-fim"><dt>Fim do conteúdo</dt><dd><b${/^\d/.test(fim[0])?"":' class="txt"'}>${fim[0]}</b><span>${fim[1]}</span></dd></dl>`:""}
     ${rev&&!vespera?`<div class="ds-aviso"><span><b>${rev===1?"1 revisão pendente":rev+" revisões pendentes"}</b></span>
       <button type="button" class="ds-link" data-action="navTo" data-page="revisoes">Fazer agora</button></div>`:""}
-  </section>`;
+  </section>${_provaHtml(cob,passou?-1:dias)}</div>`;
 }
 
 
@@ -2643,6 +2638,15 @@ function _hjPassos(l,semVez){
         <div class="hj-item-topo"><h3 class="hj-item-tit">${s.tit}</h3>${s.meta?`<span class="hj-item-tempo">${s.meta}</span>`:""}</div>
         ${s.sub?`<p class="hj-item-sub">${s.sub}</p>`:""}${s.pe?`<div class="hj-item-pe">${s.pe}</div>`:""}</div></article>`).join("")}</div>`;
 }
+/* O cartao da prova, igual na tela Hoje e no Dashboard. E a unica area verde
+   escura das duas: larga, ela virava mancha, e o dono recusou nas duas telas. */
+function _provaHtml(cob,dias,extra){
+  const data=STATE.prova?parseDate(STATE.prova).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}):"";
+  const topo=dias===null?"":dias<0?`<p class="hj-prova-n txt"><b>Prova encerrada</b></p>`:dias===0?`<p class="hj-prova-n txt"><b>Hoje</b> é o dia da prova</p>`
+    :`<p class="hj-prova-n"><b>${dias}</b> ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p>`;
+  return `<section class="hj-prova" aria-label="Sua prova">${topo}${data?`<p>${data}</p>`:""}
+      <div class="qf-regua" role="img" aria-label="${cob.pct}% do edital estudado"><i style="width:${cob.pct}%"></i></div><p>${cob.cobertos} de ${cob.total} tópicos estudados</p>${extra?`<p>${extra}</p>`:""}</section>`;
+}
 function renderHoje(){
   const hojeKey=fmt(new Date());
   const est=STATE.dias[hojeKey]||{};
@@ -2768,9 +2772,7 @@ function renderHoje(){
       pe:s.ir?bt(s.botao,s.ir==="simulado"?`data-action="irParaSimulados" data-key="${hojeKey}"`:nav(s.ir)):s.treino&&!concl?bt("Registrar treino",`data-action="marcarTreinoFeito" data-key="${hojeKey}"`):""})),tipo==="prova"));
 
   /* A unica peca escura da tela, pequena, e diz uma coisa so: a prova. */
-  const dataProva=STATE.prova?parseDate(STATE.prova).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}):"";
-  const prova=dias>0?`<section class="hj-prova" aria-label="Sua prova"><p class="hj-prova-n"><b>${dias}</b> ${dias===1?"dia":"dias"} ${STATE.provaAuto?"até a data prevista":"para a prova"}</p><p>${dataProva}</p>
-      <div class="qf-regua" role="img" aria-label="${cob.pct}% do edital estudado"><i style="width:${cob.pct}%"></i></div><p>${cob.cobertos} de ${cob.total} tópicos estudados</p>${streak>1?`<p>${streak} dias seguidos de estudo</p>`:""}</section>`:"";
+  const prova=dias>0?_provaHtml(cob,dias,streak>1?`${streak} dias seguidos de estudo`:""):"";
   const agenda=px.length?`<section class="hj-agenda"><h2>Próximos dias</h2><ol>${px.map(p=>`<li class="${p.livre?"livre":""}"><span class="hj-ag-dia">${p.dia}</span><span><b>${p.nome}</b>${esc(p.tit)}${p.sub?`<small>${p.sub}</small>`:""}</span></li>`).join("")}</ol>
       <button type="button" class="q-link" data-action="irParaHojeCronograma">Ver o cronograma</button></section>`:"";
 
@@ -3524,12 +3526,7 @@ function scrollAteCard(key,tentativa){
   },t?180:320);
 }
 function scrollAteCardHoje(){ scrollAteCard(fmt(new Date())); }
-function irParaHojeCronograma(){
-  STATE.semanaOffset=0; STATE.cronView="semana"; save();
-  navTo("cronograma");
-  // navTo ja pinta a semana; a espera cobre o caso de a pagina trocar de aba
-  scrollAteCardHoje();
-}
+function irParaHojeCronograma(){ navTo("cronograma"); }
 
 function navegarMes(d){ STATE.mesOffset=(STATE.mesOffset||0)+d; save(); renderMes(); }
 
@@ -4136,6 +4133,10 @@ function renderExercicioFim(){
    cada linha do dia multi-tópico e na tela Hoje. */
 let _conteudoAtual=null;        // {mat, top} do tópico aberto
 let _conteudoVoltarPara=null;   // de onde o aluno veio, para o botão voltar
+function voltarDoConteudo(){
+  const p=_conteudoVoltarPara||"cronograma", y=_cronVolta; _cronVolta=null;
+  navTo(p,p==="cronograma"?y:null);
+}
 
 function _btnConteudo(mat,top,rotulo){
   if(!temConteudo(STATE.prefeitura,mat,top)) return "";
@@ -4151,7 +4152,7 @@ function abrirConteudo(mat,top){
   if(typeof registrarEstudoEmDiaLivre==="function"&&registrarEstudoEmDiaLivre()) _mudou=true;
   if(_mudou) save();
   _conteudoAtual={mat,top};
-  _conteudoVoltarPara=STATE.pagina==="conteudo"?_conteudoVoltarPara:STATE.pagina;
+  if(STATE.pagina!=="conteudo"){ _conteudoVoltarPara=STATE.pagina; _cronVolta=STATE.pagina==="cronograma"?window.scrollY:null; }
   navTo("conteudo");
   /* O html tem rolagem suave. Sem o "instant", o Próximo conteúdo saía do
      fim de uma aula e atravessava a outra inteira de baixo para cima. */
