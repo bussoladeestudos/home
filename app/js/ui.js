@@ -19,7 +19,7 @@ function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
 const SUPORTE_URL = "mailto:suporte@bussoladeestudos.com.br?subject=Suporte%20B%C3%BAssola%20de%20Estudos";   // <-- link do Fale Conosco
 
 /* ── COACH COM IA (redação) ──
-   URL do Cloudflare Worker que redige a Palavra do Coach (cloud/coach-ia-worker.js).
+   URL do Cloudflare Worker que redige a análise do Coach (cloud/coach-ia-worker.js).
    Vazio = desativado (Coach usa só o motor de regras, como sempre).
    A chave da IA vive NO WORKER — nunca neste repositório (regra do handoff).
    Cache: 1 chamada por aluno/dia, guardada em STATE.coachIA {texto,data}. */
@@ -50,6 +50,7 @@ const ACTIONS={
   // navegação e layout
   navTo:d=>navTo(d.page),
   abrirDe:d=>abrirDe(d.page),
+  coErradas:()=>coErradas(),
   voltarDaPagina:()=>voltarDaPagina(),
   irParaHojeCronograma:()=>irParaHojeCronograma(),
   irParaExercicios:d=>{navTo("revisoes");scrollToExercicio(+d.num);},
@@ -1709,10 +1710,12 @@ function alvoNavegacao(pg){
            nav:    "nav-"+(modo?"questoes":({conteudo:"materias",edital:"materias",coach:"hoje"})[pg]||pg),
            aba:    modo?pg:null };
 }
-/* Abrir o Cronograma, por qualquer caminho, e o mesmo que apertar "Hoje": semana
-   atual e o cartao do dia (pedido do dono, 27/12/2026). A unica excecao e o
-   Voltar de uma aula aberta la: ai `volta` traz a rolagem de onde o aluno saiu. */
-let _cronVolta=null;
+/* Abrir o Cronograma nao tira o aluno do lugar: mesma semana, mesma visao, do alto.
+   Chegamos a levar sempre ao dia, e o dono desfez depois de usar (27/12/2026). Quem
+   leva ao dia e o botao Hoje, que por isso chama a atencao. `_cronVolta` guarda a
+   rolagem de quem abriu uma aula por la; `_cronVisto` faz o app recem-aberto comecar
+   na semana atual, porque semanaOffset fica salvo e e relativo ao dia de hoje. */
+let _cronVolta=null, _cronVisto=false;
 function navTo(pg,volta){
   /* Tela nova comeca do alto. Antes herdava a rolagem da anterior. */
   if(STATE.pagina!==pg) window.scrollTo({top:0,behavior:"instant"});
@@ -1735,8 +1738,10 @@ function navTo(pg,volta){
     b.setAttribute("aria-selected",String(on));
   });
   if(pg==="cronograma"){
-    if(volta!=null){ setCronView(STATE.cronView||"semana"); window.scrollTo({top:volta,behavior:"instant"}); }
-    else { STATE.semanaOffset=0; STATE.mesOffset=0; setCronView("semana"); scrollAteCardHoje(); }
+    if(!_cronVisto){ _cronVisto=true; STATE.semanaOffset=0; STATE.mesOffset=0; }
+    setCronView(STATE.cronView||"semana");
+    if(volta!=null) window.scrollTo({top:volta,behavior:"instant"});
+    else chamarBotaoHoje();
   }
   if(pg==="dashboard")  { renderMapaCalorPage("mapaGrid"); renderDashboard(); }
   if(pg==="materias")   renderMaterias();
@@ -2161,15 +2166,17 @@ function renderHabito(){
    O motor de regras continua diagnosticando (montarCoachDiagnostico coleta
    APENAS números e nomes de matérias já calculados); a IA apenas redige.
    Fallback garantido: sem URL, sem rede, sem login, file:// ou erro ->
-   buildCoachHtml segue com o texto de regras. */
+   a página segue com o texto de regras (_coResumo). */
 function montarCoachDiagnostico(prog,conf,ritmo,projecao,totalRev){
-  const materias=calcMateriasStats();
-  const cob=calcCobertura(), det=calcProgressoDetalhado(), pl=resumoDoPlano();
-  const atras=materias.filter(m=>m.prog>0&&m.prog<cob.pct-10).sort((a,b)=>b.peso-a.peso).slice(0,2)
-    .map(m=>({nome:m.nome,peso:m.peso,progPct:m.prog,confPct:m.conf,dominioPct:m.dominio}));
-  // Risco = peso alto com pouco domínio (confiança já pesada pela cobertura)
-  const fracas=materias.filter(m=>m.prog>0&&m.dominio<50).sort((a,b)=>(100-a.dominio)*a.peso<(100-b.dominio)*b.peso?1:-1).slice(0,2)
-    .map(m=>({nome:m.nome,peso:m.peso,confPct:m.conf,dominioPct:m.dominio,topicosVistos:m.avaliados,topicosTotal:m.totalTop}));
+  const cob=calcCobertura(), det=calcProgressoDetalhado(), pl=resumoDoPlano(), esp=calcExpectedPerSubject();
+  /* Atrasada e a materia que o PLANO ja esperava mais adiante. Comparar com a
+     media do edital acusava toda materia que o plano ainda nao tinha aberto. */
+  const atras=calcMateriasStats().filter(m=>(esp[m.nome]||0)-m.prog>12).sort((a,b)=>b.peso-a.peso).slice(0,2)
+    .map(m=>({nome:m.nome,peso:m.peso,progPct:m.prog,esperadoPct:esp[m.nome]}));
+  /* Fraca se mede pelo acerto nas questoes, e nao por quanto falta estudar. */
+  const mats=_coMaterias(), fracas=mats.filter(m=>m.pct<ALERTA_ACERTO_OK).sort((a,b)=>(100-b.pct)*b.peso-(100-a.pct)*a.peso).slice(0,2)
+    .map(m=>({nome:m.nome,peso:m.peso,acertoPct:m.pct,questoesRespondidas:m.n}));
+  const T=_coTotal();
   return {
     nome:(STATE.nome||"").split(" ")[0]||"Candidato",
     concurso:(EDITAIS[STATE.prefeitura]||{}).nome||"",
@@ -2178,10 +2185,15 @@ function montarCoachDiagnostico(prog,conf,ritmo,projecao,totalRev){
        nele. Mandar os dias do calendario faria a IA cobrar o que ja foi absorvido. */
     aderenciaPct:pl&&pl.total?Math.round(100*(pl.total-pl.faltam)/pl.total):prog,
     ritmo:ritmo&&ritmo.emoji==="🟢"?"acima do planejado":ritmo&&ritmo.emoji==="🟡"?"moderado":"abaixo do planejado",
+    diasAntesDaProvaQueTerminaOConteudo:pl&&!pl.auto&&!pl.faltam?pl.antes:null,
+    topicosQueNaoCabem:pl?pl.faltam:0,
     diasConcluidos:det.done, diasEsperados:det.done,
     sequenciaDias:calcStreak(),
     topicosCobertos:cob.cobertos, totalTopicos:cob.total, coberturaPct:cob.pct,
     confiancaMediaPct:conf,
+    questoesRespondidas:T.n, acertoQuestoesPct:T.pct, metaDeAcertoPct:ALERTA_ACERTO_OK,
+    materiaMaisForte:mats.length&&mats[0].pct>=ALERTA_ACERTO_OK?{nome:mats[0].nome,acertoPct:mats[0].pct}:null,
+    topicosParaReforcar:_coFracos().slice(0,3).map(t=>({topico:t.top,materia:t.mat,motivo:t.porque})),
     revisoesPendentes:totalRev,
     diasSemRegistro:0,   // dia perdido volta para a fila: não há o que cobrar
     materiasAtrasadas:atras, materiasFracas:fracas,
@@ -2194,7 +2206,7 @@ async function atualizarCoachIA(diag){
   if(typeof location!=="undefined"&&location.protocol==="file:") return;
   const hoje=fmt(new Date());
   if(STATE.coachIA&&STATE.coachIA.data===hoje&&STATE.coachIA.texto) return; // cache do dia
-  if(!Object.values(STATE.dias).some(d=>d.percepcao)) return; // onboarding fica com o guia de regras
+  if(!calcCobertura().cobertos) return;   // sem tópico estudado a página explica o método, e a IA não teria o que dizer
   if(typeof firebase==="undefined"||!firebase.auth||!firebase.auth().currentUser) return;
   _coachIABusy=true;
   try{
@@ -2209,25 +2221,9 @@ async function atualizarCoachIA(diag){
   }catch(e){ /* silencioso: o texto de regras permanece */ }
   _coachIABusy=false;
 }
-function getCoachIAHtml(){
-  const c=STATE.coachIA;
-  if(!c||!c.texto||c.data!==fmt(new Date())) return null;
-  const pars=String(c.texto).split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  if(!pars.length) return null;
-  return pars.map((p,i)=>`<p style="margin:0 0 ${i<pars.length-1?".8rem":"0"}">${esc(p)}</p>`).join("");
-}
 
-/* Gera o HTML da análise do Coach — usado no Dashboard (painel) e na
-   página "Palavra do Coach" (menu Recursos). */
-/* Aviso de cobertura do edital.
-   Antes, quando a data da prova nao comportava todos os topicos, o excedente
-   era descartado em silencio e o aluno estudava sem saber que nao zeraria o
-   edital. Agora o sistema diz na cara: quanto cobre, o que fica de fora e o
-   que fazer. Fonte dos numeros: calcCoberturaEdital() no engine. */
 function _dm(iso){ try{ return parseDate(iso).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}); }catch(e){ return iso; } }
 
-/* Linha de marcos do plano. O dono nao encontrava a data da Revisao Geral em
-   lugar nenhum: ela existia no motor, mas nunca era escrita na tela. */
 /* A data da prova e escolhida pelo aluno nas certificacoes; nos concursos ela
    vem do edital. So faz sentido sugerir antecipacao no primeiro caso. */
 function _provaEhEscolhidaPeloAluno(){
@@ -2235,33 +2231,6 @@ function _provaEhEscolhidaPeloAluno(){
   return !!(ed&&!ed.dataProva);
 }
 
-/* Sugestao de antecipar a prova.
-   Terminar cedo deixou de ser efeito colateral: virou informacao acionavel. */
-function getSugestaoAntecipacaoHtml(){
-  if(typeof calcAntecipacao!=="function") return "";
-  if(!_provaEhEscolhidaPeloAluno()) return "";
-  let a=null; try{ a=calcAntecipacao(); }catch(e){}
-  if(!a||!a.podeAntecipar) return "";
-  return `<div style="margin:0 0 .8rem;font-size:.85rem;color:#14532d;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.28);border-radius:8px;padding:.6rem .8rem;line-height:1.45">
-    <strong>🎯 Você pode marcar a prova mais cedo.</strong>
-    <p style="margin:.35rem 0 .15rem">No ritmo atual, o conteúdo termina em <strong>${_dm(a.fimConteudo)}</strong>, com <strong>${a.semanasFolga} semana(s)</strong> de sobra antes da Revisão Geral.</p>
-    <p style="margin:.15rem 0 0">Mantendo o método, a prova poderia ser já em <strong>${_dm(a.provaMinima)}</strong>. Se preferir manter a data atual, esse tempo vira reforço com questões, o que também é bom.</p>
-  </div>`;
-}
-
-function getMarcosHtml(){
-  if(!STATE.prova||!STATE.inicio||STATE.prova<fmt(new Date())) return "";
-  let lim=null; try{ lim=getLimiteConteudo(); }catch(e){}
-  if(!lim) return "";
-  const rg=fmt(lim);
-  /* O dia em que o conteudo termina de verdade, e nao a vespera da Revisao Geral. */
-  const pl=resumoDoPlano(), feito=pl&&pl.estudados>=pl.total;
-  return `<p style="margin:0 0 .7rem;font-size:.78rem;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .7rem">
-    📌 <strong>Marcos do plano:</strong> ${feito?"conteúdo concluído":pl&&pl.fim?`conteúdo até <strong>${_dm(pl.fim)}</strong>`:"conteúdo até a Revisão Geral"} ·
-    Revisão Geral em <strong>${_dm(rg)}</strong> ·
-    prova em <strong>${_dm(STATE.prova)}</strong>.
-    Entre a Revisão Geral e a prova só há exercícios e treino.</p>`;
-}
 
 function fmtHoras(v){
   const H=Math.floor(v), M=Math.round((v-H)*60);
@@ -2269,157 +2238,6 @@ function fmtHoras(v){
   return M?`${H}h${String(M).padStart(2,"0")}min`:`${H}h`;
 }
 
-/* Aviso de cobertura do edital.
-   Texto curto de proposito: e um alerta de decisao, nao um relatorio.
-   Sem travessao (regra do projeto). Passe semTitulo=true quando o container
-   ja tiver titulo proprio, como no pop-up. */
-function getAvisoCoberturaHtml(cPronta,semTitulo){
-  if(typeof calcCoberturaEdital!=="function") return "";
-  let c=cPronta; if(!c){ try{ c=calcCoberturaEdital(); }catch(e){ return ""; } }
-  if(!c||c.cobre||!c.total) return "";
-  const pct=Math.round((c.agendados/c.total)*100);
-  const fora=c.materias.map(m=>
-    `<li style="margin:.1rem 0">${esc(m.nome)}: <strong>${m.agendados===0?"todos os "+m.total:m.faltam+" de "+m.total}</strong></li>`
-  ).join("");
-  const sg=c.sugestoes||{};
-  const saidas=[];
-  if(sg.horas&&sg.horas.basta)
-    saidas.push(`<li style="margin:.1rem 0"><strong>${fmtHoras(c.horasNecessarias)} por dia</strong>, em vez de ${fmtHoras(sg.horas.atuais)}. Resolve sozinho.</li>`);
-  if(sg.diasLivres&&sg.diasLivres.atuais>0&&sg.diasLivres.ganho>0)
-    saidas.push(`<li style="margin:.1rem 0"><strong>Menos descanso</strong> (hoje ${sg.diasLivres.atuais}): abre ${sg.diasLivres.ganho} vagas${sg.diasLivres.resolve?", e resolve":`, ainda faltam ${c.faltam-sg.diasLivres.ganho}`}.</li>`);
-  if(sg.prazo)
-    saidas.push(`<li style="margin:.1rem 0"><strong>Mais prazo</strong>: cerca de ${sg.prazo.semanasAMais} semana(s).</li>`);
-  const titulo=semTitulo?"":`<strong>⚠️ Este prazo não cobre o edital.</strong><br>`;
-  return `<div style="margin:0 0 .8rem;font-size:.85rem;color:#7c2d12;background:rgba(234,88,12,.07);border:1px solid rgba(234,88,12,.25);border-radius:8px;padding:.6rem .8rem;line-height:1.45">
-    ${titulo}Cabem <strong>${c.agendados} de ${c.total}</strong> tópicos (${pct}%) até a Revisão Geral, em <strong>${c.limiteConteudo?_dm(c.limiteConteudo):"7 dias antes da prova"}</strong>.
-    <p style="margin:.5rem 0 .15rem"><strong>Ficam de fora:</strong></p>
-    <ul style="margin:0 0 0 1.1rem;padding:0">${fora}</ul>
-    <p style="margin:.5rem 0 .15rem"><strong>Como resolver:</strong></p>
-    <ul style="margin:0 0 0 1.1rem;padding:0">${saidas.join("")}</ul>
-  </div>`;
-}
-
-function buildCoachHtml(prog, conf, ritmo, projecao, totalRev){
-  if(!STATE.inicio){
-    return `<span style="color:#94a3b8">Configure sua certificação para ativar o Coach Bússola.</span>`;
-  }
-
-  const diasRestantes=calcDiasRestantes();
-  const streak=calcStreak();
-  const materias=calcMateriasStats();
-  const overallProg=prog;
-
-  // ── Diagnóstico por matéria ──────────────────────────────────────
-  const atrasadas=materias.filter(m=>m.prog>0&&m.prog<overallProg-10).sort((a,b)=>(b.peso-a.peso));
-  const fracos=materias.filter(m=>m.conf<50&&m.conf>0).sort((a,b)=>(a.conf-b.conf));
-  const adiantadas=materias.filter(m=>m.prog>overallProg+10).sort((a,b)=>(b.prog-a.prog));
-
-  // ── Bloco 1: Situação Geral ────────────────────────────────────
-  const temSessoes=Object.values(STATE.dias).some(d=>d.percepcao);
-  let situacaoEmoji, situacaoTxt;
-  if(!temSessoes){
-    situacaoEmoji="🆕"; situacaoTxt="Nenhuma sessão registrada ainda";
-  } else if(ritmo.emoji==="🟢"){ situacaoEmoji="🟢"; situacaoTxt="Plano em dia"; }
-  else if(ritmo.emoji==="🟡"){ situacaoEmoji="🟡"; situacaoTxt="Ritmo moderado"; }
-  else { situacaoEmoji="🔴"; situacaoTxt="Prazo curto para o edital"; }
-
-  const det=calcProgressoDetalhado();
-  const cob=calcCobertura();
-
-  // ── Monta parágrafo de assessoria ─────────────────────────────
-  let html=`<div class="coach-text">`;
-
-  /* O aviso de cobertura vem ANTES da ramificacao, de proposito.
-     Estava dentro de dois dos tres ramos e nao aparecia no terceiro — por isso
-     um plano de 30 dias com 1h/dia passava sem alerta nenhum. */
-  html+=getMarcosHtml();
-  html+=getAvisoCoberturaHtml();
-  html+=getSugestaoAntecipacaoHtml();
-
-  if(!temSessoes){
-    const primeiroNome=STATE.nome.split(" ")[0]||"Candidato";
-    const topPeso=materias.slice().sort((a,b)=>b.peso-a.peso).slice(0,3);
-    html+=`<p style="margin:0 0 .7rem">Olá, <strong>${esc(primeiroNome)}</strong>! Seu plano está configurado para <strong>${diasRestantes!==null?diasRestantes+" dias":"?"} de preparação</strong>. Bem-vindo à <strong>Bússola de Estudos</strong> — veja como a ferramenta funciona:</p>`;
-    html+=`<p style="margin:0 0 .5rem;font-size:.83rem;color:#1e40af;font-weight:600;border-left:3px solid #3b82f6;padding-left:.6rem">🎯 Hoje — sua missão diária</p>`;
-    html+=`<p style="margin:0 0 .6rem;font-size:.82rem;color:#475569;padding-left:.9rem">A aba <strong>Hoje</strong> mostra o tópico do dia, permite avaliar sua confiança com ⭐ estrelas e marca a sessão como concluída. O ícone <span style="color:#ef4444">!</span> no menu desaparece ao concluir.</p>`;
-    html+=`<p style="margin:0 0 .5rem;font-size:.83rem;color:#065f46;font-weight:600;border-left:3px solid #22c55e;padding-left:.6rem">📅 Cronograma — o Método Bússola (5+1+1)</p>`;
-    html+=`<p style="margin:0 0 .6rem;font-size:.82rem;color:#475569;padding-left:.9rem">5 dias de conteúdo → 1 <strong>Retorno Técnico</strong> (reavalie a confiança por tópico) → 1 <strong>Exercícios de Revisão</strong> (pratique questões). A cada 3 ciclos, um <strong>Mini Simulado</strong> é inserido automaticamente.</p>`;
-    html+=`<p style="margin:0 0 .5rem;font-size:.83rem;color:#78350f;font-weight:600;border-left:3px solid #f59e0b;padding-left:.6rem">🔄 Revisões — ciclos de consolidação</p>`;
-    html+=`<p style="margin:0 0 .6rem;font-size:.82rem;color:#475569;padding-left:.9rem">A cada ciclo de Exercícios concluído, um ciclo de revisão é liberado. Registre os exercícios para desbloqueios em cascata. O <strong>Dashboard</strong> rastreia cobertura e confiança por matéria.</p>`;
-    const topStr=topPeso.map(m=>`<strong>${m.nome}</strong> (${m.peso}%)`).join(", ");
-    html+=`<p style="margin:0;font-size:.82rem;color:#475569">Para começar: acesse <strong>Hoje</strong>, leia o edital, avalie com as estrelas e siga o cronograma. Priorize: ${topStr}.</p>`;
-  } else if(getCoachIAHtml()){
-    // ── Redação da IA (diagnóstico continua vindo do motor de regras) ──
-    html+=getCoachIAHtml();
-    html+=`<p style="margin:.8rem 0 0;font-size:.68rem;color:#94a3b8">✦ Redigido com IA a partir dos seus números de hoje</p>`;
-  } else {
-    // ── Parágrafo 1: situação geral ────────────────────────────
-    let p1="";
-    const pl=resumoDoPlano(), fimStr=!pl||!pl.fim||pl.estudados>=pl.total?"":pl.auto||pl.antes==null?`O conteúdo termina em <strong>${_dm(pl.fim)}</strong>. `
-      :`O conteúdo termina <strong>${pl.antes} ${pl.antes===1?"dia":"dias"} antes da prova</strong>. `;
-    const nomeUsuario=STATE.nome.split(" ")[0]||"Candidato";
-    const diasStr=diasRestantes!==null?STATE.prova<fmt(new Date())?"":diasRestantes===0?" A prova é hoje.":` ${diasRestantes===1?"Falta":"Faltam"} <strong>${diasRestantes} ${diasRestantes===1?"dia":"dias"}</strong> para a prova.`:"";
-    if(ritmo.emoji==="🟢"){
-      p1=`<strong>${esc(nomeUsuario)}</strong>, seu plano está em dia. ${fimStr}Até aqui são <strong>${det.done} ${det.done===1?"dia":"dias"}</strong> de estudo.${diasStr}`;
-    } else if(ritmo.emoji==="🟡"){
-      p1=`<strong>${esc(nomeUsuario)}</strong>, dá tempo, com pouca folga. ${fimStr}Até aqui são <strong>${det.done} ${det.done===1?"dia":"dias"}</strong> de estudo.${diasStr}`;
-    } else {
-      p1=`<strong>${esc(nomeUsuario)}</strong>, no ritmo atual <strong>${Math.abs(projecao||0)} tópicos</strong> não cabem até a prova.${diasStr} A tela Hoje mostra as saídas: mais tempo por dia, outra data ou deixar os tópicos em que você já vai bem por último.`;
-    }
-    if(STATE.prova&&STATE.prova<fmt(new Date())) p1=`<strong>${esc(nomeUsuario)}</strong>, sua prova foi em <strong>${_dm(STATE.prova)}</strong>. Conte na tela Hoje como foi e monte o próximo plano.`;
-    else if(streak>1) p1+=` Você mantém uma sequência de <strong>${streak} dias consecutivos</strong> de estudo — ótima consistência.`;
-    html+=`<p style="margin:0 0 .8rem">${p1}</p>`;
-
-    // ── Parágrafo 2: cobertura e confiança ─────────────────────
-    let p2="";
-    if(cob.cobertos>0){
-      const confTexto=conf>=80?"boa segurança no que já viu":conf>=60?"segurança razoável, com margem para crescer":conf>=40?"segurança moderada, os exercícios precisam de mais atenção":"segurança baixa, revise antes de avançar";
-      const domGeral=calcDominio(conf,cob.pct).dominio;
-      p2=`Você cobriu <strong>${cob.cobertos} de ${cob.total} tópicos</strong> do edital (${cob.pct}%). A confiança média de <strong>${conf}%</strong> mostra ${confTexto}, mas ela vale só sobre o conteúdo já estudado. Pesando pela cobertura, seu domínio real do edital hoje é de <strong>${domGeral}%</strong>.`;
-    }
-    if(p2) html+=`<p style="margin:0 0 .8rem;font-size:.87rem;color:#334155">${p2}</p>`;
-
-    // ── Parágrafo 3: diagnóstico de matérias ───────────────────
-    let p3="";
-    const matAtrasadas=materias.filter(m=>m.prog>0&&m.prog<cob.pct-10).sort((a,b)=>b.peso-a.peso);
-    const matFracas=materias.filter(m=>m.prog>0&&m.dominio<50).sort((a,b)=>((100-a.dominio)*a.peso<(100-b.dominio)*b.peso?1:-1));
-    const matOk=materias.filter(m=>m.prog>=cob.pct-5);
-    if(matAtrasadas.length>0){
-      const lista=matAtrasadas.slice(0,2).map(m=>`<strong>${m.nome}</strong> (peso ${m.peso}%, ${cob.pct-m.prog}% abaixo da média)`).join(" e ");
-      p3+=`As matérias que precisam de atenção são ${lista}. `;
-    }
-    if(matFracas.length>0){
-      const lista=matFracas.slice(0,2).map(m=>`<strong>${m.nome}</strong> (domínio ${m.dominio}%, ${m.avaliados} de ${m.totalTop} tópicos)`).join(" e ");
-      p3+=`Domínio baixo do edital em ${lista}. Vale reforçar com exercícios no dia de Retorno Técnico e avançar nos tópicos que faltam. `;
-    }
-    if(!matAtrasadas.length&&!matFracas.length&&matOk.length>0){
-      p3=`Todas as matérias estudadas estão no ritmo. Continue avançando no conteúdo sistematicamente.`;
-    }
-    if(p3) html+=`<p style="margin:0 0 .8rem;font-size:.87rem;color:#334155">${p3}</p>`;
-
-    // ── Parágrafo 4: ação recomendada ──────────────────────────
-    let p4="";
-    if(totalRev>0){
-      p4=`🔔 Há <strong>${totalRev} revisão(ões) pendentes</strong>. Acesse a aba <strong>Revisões</strong> para consolidar o conteúdo já estudado — a revisão espaçada é fundamental para fixação.`;
-    } else if(matAtrasadas.length>0){
-      const top=matAtrasadas[0];
-      p4=`💡 Recomendo dedicar a sessão de hoje a <strong>${top.nome}</strong> (${top.peso}% ${usaPrioridadeEditorial()?"de prioridade de estudo":"do edital"}). Avance ${Math.min(5,top.peso)}% desta semana para reequilibrar o cronograma.`;
-    } else if(matFracas.length>0){
-      const top=matFracas[0];
-      p4=`💡 Use o próximo <strong>Retorno Técnico</strong> para reforçar <strong>${top.nome}</strong> com exercícios práticos. Meta: elevar o domínio de ${top.dominio}% para 60%+.`;
-    } else if(diasRestantes!==null&&diasRestantes>0&&diasRestantes<30){
-      p4=`🏁 Você está na reta final. Com ${diasRestantes} dias, foque em <strong>simulados cronometrados</strong> e revisões dos tópicos de maior peso.`;
-    } else if(projecao!==null&&projecao<0){
-      p4=`O prazo atual deixa <strong>${Math.abs(projecao)} tópicos</strong> de fora. Escolha na tela <strong>Hoje</strong> como quer seguir.`;
-    } else {
-      p4=`✅ Tudo em ordem por hoje. Continue no ritmo, registre sua sessão ao final do dia e mantenha a sequência.`;
-    }
-    if(p4) html+=`<p style="margin:0;font-size:.87rem;color:#334155">${p4}</p>`;
-  }
-
-  html+=`</div>`;
-  return html;
-}
 
 /* ── PÁGINA EXPORTAR PARA AGENDA ── */
 function _agendaSegundaAtual(){
@@ -2475,54 +2293,131 @@ function renderAgendaPage(){
   </div>`;
 }
 
-/* ── PÁGINA PALAVRA DO COACH ── */
+/* ── ANÁLISE DO COACH ──
+   Cada tela responde uma pergunta: Hoje diz o que fazer, o Dashboard mostra os
+   numeros e esta pagina interpreta. Por isso ela nao repete numero das outras:
+   diz o que esta bem, o que reforcar e o que vem ate a prova. */
+const _CO_ORIGEM={hoje:"Hoje",dashboard:"Dashboard",cronograma:"Cronograma"};
+/* Topicos a reforcar. O acerto nas questoes manda; a nota de confianca so entra
+   quando ainda nao ha questoes suficientes. Peso da materia desempata. */
+function _coFracos(){
+  const med=acertoTopicos(), peso={}; getMaterias().forEach(m=>peso[m.nome]=m.peso||1);
+  const vistos=new Set();
+  return _confTopicosEstudados().filter(t=>{ const k=t.mat+"||"+t.top; if(vistos.has(k)) return false; vistos.add(k); return true; }).map(t=>{
+    const m=med[t.mat+"||"+t.top]||{respondidas:0,certas:0,erros:0};
+    if(m.medido&&m.pct<ALERTA_ACERTO_OK&&m.erros>=ALERTA_MIN_ERROS) return {...t,treina:true,risco:(100-m.pct)*peso[t.mat],
+      porque:(t.declarado===100?"Você deu 5 estrelas, mas acertou ":"Você acertou ")+`${m.certas} de ${m.respondidas} questões`};
+    if(!m.medido&&t.declarado===33) return {...t,treina:false,risco:60*peso[t.mat],porque:"Você marcou confiança baixa"};
+    return null;
+  }).filter(Boolean).sort((a,b)=>b.risco-a.risco);
+}
+/* Acerto por materia, so com amostra que permita dizer alguma coisa. */
+function _coMaterias(){
+  const o={}; Object.values(acertoTopicos()).forEach(t=>{ const m=o[t.mat]||(o[t.mat]={n:0,ok:0}); m.n+=t.respondidas; m.ok+=t.certas; });
+  return getMaterias().map(m=>({nome:m.nome,peso:m.peso,...(o[m.nome]||{n:0,ok:0})})).filter(m=>m.n>=10).map(m=>({...m,pct:Math.round(100*m.ok/m.n)})).sort((a,b)=>b.pct-a.pct);
+}
+function _coTotal(){
+  const t=Object.values(acertoTopicos()).reduce((a,x)=>({n:a.n+x.respondidas,ok:a.ok+x.certas}),{n:0,ok:0});
+  return {n:t.n,pct:t.n?Math.round(100*t.ok/t.n):null};
+}
+function _coResumo(pl,cob,conf){
+  const nTop=n=>n===1?"1 tópico":n+" tópicos", nDias=n=>n===1?"1 dia":n+" dias";
+  const plano=!pl?"":pl.estudados>=pl.total?"Você já estudou o edital inteiro. Daqui até a prova, o que conta é questão e revisão."
+    :pl.faltam?`No ritmo atual, <strong>${nTop(pl.faltam)}</strong> ${pl.faltam===1?"não cabe":"não cabem"} até a prova.`
+    :pl.auto||pl.antes==null?`No seu ritmo, o conteúdo termina em <strong>${_dm(pl.fim)}</strong>.`
+    :pl.antes>=14?`Seu plano está em dia: o conteúdo termina <strong>${nDias(pl.antes)} antes da prova</strong>.`:`Dá tempo, com pouca folga: o conteúdo termina <strong>${nDias(pl.antes)} antes da prova</strong>.`;
+  const T=_coTotal(), pct=T.pct;
+  const q=T.n>=10?`Nas questões, você acertou <strong>${pct}%</strong>. ${pct>=ALERTA_ACERTO_OK?`Está acima dos ${ALERTA_ACERTO_OK}% que o app usa como meta.`:`A meta do app é ${ALERTA_ACERTO_OK}%, então vale treinar mais antes de confiar na nota.`}`
+    :T.n?`Você respondeu ${T.n===1?"1 questão":T.n+" questões"} até aqui, e ainda é pouco para eu medir o que ficou.`
+    :`Você ainda não respondeu questões. Por enquanto só tenho as suas notas de confiança, ${conf>=80?"que estão altas":conf>=50?"que estão na média":"que estão baixas"}. As questões é que mostram o que ficou de verdade.`;
+  const ms=_coMaterias(), bom=ms[0], ruim=ms[ms.length-1];
+  const mat=ms.length>1&&bom.pct-ruim.pct>=10?`Seu ponto forte é <strong>${esc(bom.nome)}</strong> (${bom.pct}% de acerto). O que mais pede atenção é <strong>${esc(ruim.nome)}</strong> (${ruim.pct}%), que vale ${ruim.peso}% ${usaPrioridadeEditorial()?"da prioridade de estudo":"da prova"}.`:"";
+  return {pct,n:T.n,parelho:!!ms.length&&ruim.pct>=ALERTA_ACERTO_OK,ps:[[plano,q].filter(Boolean).join(" "),mat].filter(Boolean)};
+}
+/* No maximo tres, na ordem em que valem mais. */
+function _coPrioridades(pl,fracos,res){
+  const nav=pg=>`data-action="navTo" data-page="${pg}"`, b=(t,at)=>`<div class="cont-acao"><button type="button" class="cont-btn" ${at}>${t}</button></div>`, l=[];
+  if(_planoPergunta(pl)) l.push({tit:"Resolva o prazo",sub:"As saídas já estão calculadas: mais tempo por dia, outra data ou deixar tópicos para o fim.",pe:b("Ver as saídas",nav("hoje"))});
+  const rev=buildBlocosRevisao().find(x=>x.estado==="disponivel"&&x.total>0);
+  if(rev) l.push({tit:`Faça a Revisão ${rev.num}`,sub:"Está liberada. É uma questão de cada tópico que você estudou no ciclo.",pe:b("Fazer a revisão",nav("revisoes"))});
+  const sim=_simLista().find(x=>!x.feito&&x.aberto);
+  if(sim) l.push({tit:sim.tipo==="geral"?"Faça a Revisão Geral":`Faça o Mini Simulado ${sim.num}`,sub:sim.tipo==="geral"?"É o ensaio da prova, com todo o edital que você estudou.":"Está liberado. Ele junta as três últimas revisões.",pe:b("Abrir o simulado",`data-action="irParaSimulados" data-key="${sim.key}"`)});
+  if(res.n<10) l.push({tit:"Responda questões do que já estudou",sub:"Dez já bastam para esta análise ficar mais precisa.",pe:b("Responder questões",nav("exercicios"))});
+  else if(fracos.length) l.push({tit:fracos.length===1?"Reforce o tópico abaixo":"Reforce os tópicos abaixo",sub:"Refaça primeiro as questões que você errou. Releia a aula só se errar de novo.",pe:fracos.some(f=>f.treina)?b("Refazer as que errei",'data-action="coErradas"'):""});
+  if(!l.length) l.push({tit:"Siga o plano do dia",sub:"Não há nada atrasado nem tópico fraco. O melhor agora é seguir em frente.",pe:b("Ver o dia de hoje",nav("hoje"))});
+  return l.slice(0,3);
+}
+/* O dono nao encontrava a data da Revisao Geral em lugar nenhum: ela existia
+   no motor, mas nunca era escrita na tela. */
+function _coMarcos(pl,cob){
+  if(!STATE.prova) return "";
+  let rg=null; try{ rg=fmt(getLimiteConteudo()); }catch(e){}
+  const hoje=fmt(new Date()), feito=pl&&pl.estudados>=pl.total, falta=cob.total-cob.cobertos;
+  const em=k=>{ const n=_difDias(hoje,k); return n===0?"hoje":n===1?"amanhã":n>0?`em ${n} dias`:""; };
+  const l=[feito?{ok:1,t:"Conteúdo concluído",s:"todos os tópicos estudados"}
+    :pl&&pl.fim?{k:pl.fim,t:"Fim do conteúdo",s:`${falta===1?"falta 1 tópico":`faltam ${falta} tópicos`}`}:null,
+    rg&&rg>=hoje?{k:rg,t:"Revisão Geral",...(pl&&pl.faltam?{s:`até aqui, ${pl.faltam===1?"1 tópico fica":pl.faltam+" tópicos ficam"} de fora`,alerta:1}:{s:"o ensaio, com o edital inteiro"})}:null,{k:STATE.prova,t:STATE.provaAuto?"Data prevista da prova":"Prova",s:em(STATE.prova)}].filter(Boolean);
+  return `<section class="hj-agenda co-marcos"><h2>Até a prova</h2><ol>${l.map(m=>`<li class="${m.ok?"feito":""}${m.alerta?" alerta":""}"><span class="hj-ag-dia">${m.ok?_HJ_VISTO:_dm(m.k)}</span><span>${m.t}<small>${m.s}</small></span></li>`).join("")}</ol>
+      <button type="button" class="q-link" data-action="navTo" data-page="cronograma">Ver o cronograma</button></section>`;
+}
+function coErradas(){ _exFiltro={materia:"",topicos:[],niveis:[],soErradas:true,soNaoRespondidas:false}; _exChegadaPorAtalho(""); }
 function renderCoachPage(){
-  const el=document.getElementById("coachPageConteudo");
-  if(!el) return;
-  const prog=calcProgresso();
-  const conf=calcConfiancaMedia();
-  const ritmo=calcRitmo();
-  const projecao=calcProjecao();
-  const totalRev=revisoesPendentes();
-  el.innerHTML=`
-    <div class="coach-block" style="margin-bottom:1rem;">
-      <div class="coach-header"><span class="coach-badge">✦ Coach Bússola</span></div>
-      <div class="coach-text">${buildCoachHtml(prog,conf,ritmo,projecao,totalRev)}</div>
-    </div>
-    <div style="background:#FBF6ED;border:1px solid #ECE2D1;border-radius:14px;padding:1rem 1.25rem;">
-      <div style="font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A7322;margin-bottom:.4rem;">💡 Dica do dia</div>
-      <div style="font-size:.9rem;color:#4A4339;line-height:1.6;">${getDicaDoDia()}</div>
-    </div>`;
-  // Registra a leitura do dia (persiste e sincroniza) e apaga o badge
-  const hojeKey=fmt(new Date());
-  if(STATE.inicio&&STATE.coachLidoEm!==hojeKey){
-    STATE.coachLidoEm=hojeKey;
-    save();
-    updateNavBadges();
+  const el=document.getElementById("coachPageConteudo"); if(!el) return;
+  const hoje=fmt(new Date()), origem=_CO_ORIGEM[_voltarPara]?_voltarPara:"hoje", primeiro=((STATE.nome||"").trim().split(/\s+/)[0])||"";
+  const volta=`<button type="button" class="co-voltar" data-action="voltarDaPagina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Voltar para ${_CO_ORIGEM[origem]}</button>`;
+  if(!STATE.inicio){ el.innerHTML=`<div class="hj-wrap">${volta}<div class="q-nada"><h2>Configure sua certificação</h2><p>Com ela e a sua rotina, o Coach passa a acompanhar você.</p></div></div>`; return; }
+  const pl=resumoDoPlano(), cob=calcCobertura(), conf=calcConfiancaMedia()||0, passou=!!STATE.prova&&STATE.prova<hoje, noDia=STATE.prova===hoje, novo=!cob.cobertos;
+  const cartao=(tit,lado,corpo)=>`<section class="qc hj-dia"><div class="qc-cab"><h2>${tit}</h2><span>${lado||""}</span></div>${corpo}</section>`;
+  const nav=pg=>`data-action="navTo" data-page="${pg}"`, bt=(t,at)=>`<div class="cont-acao"><button type="button" class="cont-btn" ${at}>${t}</button></div>`;
+  let fala=[], ia=false, principal="", lado="";
+  if(noDia) fala=["Hoje é o dia da prova, e não há nada para corrigir agora. Leia cada questão até o fim e confie no que treinou. Boa prova."];
+  else if(passou){ fala=[`Sua prova foi em <strong>${_dm(STATE.prova)}</strong>. Conte como foi, e eu monto o próximo passo com o que você já estudou.`]; principal=cartao("O que fazer agora","",_hjPassos([{tit:"Conte como foi a prova",sub:`Os ${cob.cobertos} tópicos que você estudou continuam contando.`,pe:bt("Abrir a tela Hoje",nav("hoje"))}])); }
+  else if(novo){
+    fala=["Ainda não tenho o que analisar. Assim que você der nota ao primeiro tópico, esta página passa a mostrar o que vai bem, o que reforçar e o que vem até a prova."];
+    principal=cartao("Como o seu plano funciona","",_hjPassos([
+      {tit:"Cinco dias de conteúdo",sub:"Em cada tópico: aula, questões e uma nota de confiança.",pe:bt("Ver o dia de hoje",nav("hoje"))},
+      {tit:"Um dia de Retorno Técnico",sub:"Você relê os tópicos de menor confiança e dá uma nota nova."},
+      {tit:"Um dia de revisão",sub:"Uma questão de cada tópico que você estudou nos cinco dias."},
+      {tit:"Um Mini Simulado a cada três ciclos",sub:"Ele junta as três últimas revisões e mostra o que ficou."}]));
+    lado=_coMarcos(pl,cob);
+  } else {
+    const fracos=_coFracos(), res=_coResumo(pl,cob,conf), c=STATE.coachIA;
+    ia=!!(c&&c.texto&&c.data===hoje);
+    /* O texto da IA e dado de fora: passa por esc(), e travessao vira virgula. */
+    fala=ia?String(c.texto).split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>esc(s.replace(/\s*[—–]\s*/g,", "))):res.ps;
+    const ver=fracos.slice(0,5), prio=_coPrioridades(pl,fracos,res);
+    principal=cartao("O que fazer agora",prio.length>1?"por ordem de importância":"",_hjPassos(prio))
+      +cartao("Onde reforçar",fracos.length>5?`5 de ${fracos.length} tópicos`:"",ver.length?`<ul class="hj-rever co-rever">${ver.map(f=>`<li><span><b>${esc(f.top)}</b><small>${esc(f.mat)}</small></span><span class="co-porque">${f.porque}</span>${f.treina?`<button type="button" class="q-link" data-action="treinarErradas" data-mat="${esc(f.mat)}" data-top="${esc(f.top)}">Refazer erradas</button>`
+        :temConteudo(STATE.prefeitura,f.mat,f.top)?`<button type="button" class="q-link" data-action="abrirConteudo" data-mat="${esc(f.mat)}" data-top="${esc(f.top)}">Rever a aula</button>`:""}</li>`).join("")}</ul>`
+        :`<p class="co-nada">${res.n<10?"Nenhum tópico com confiança baixa. Quando você responder mais questões, eu mostro aqui os tópicos em que o acerto ficou abaixo da nota que você deu.":"Nenhum tópico fraco. Seu acerto está acima da meta em tudo o que deu para medir."}</p>`);
+    lado=_coMarcos(pl,cob);
+    /* Sugerir prova mais cedo so faz sentido para quem ja andou e esta acertando. */
+    let a=null; try{ a=_provaEhEscolhidaPeloAluno()?calcAntecipacao():null; }catch(e){}
+    if(a&&a.podeAntecipar&&cob.pct>=25&&res.parelho&&!fracos.length) lado+=`<section class="co-nota"><h2>Dá para fazer a prova antes</h2><p>Neste ritmo, ela poderia ser já em <strong>${_dm(a.provaMinima)}</strong>. Se você mantiver ${_dm(STATE.prova)}, a folga vira treino com questões.</p><button type="button" class="q-link" data-action="openSetupModal">Mudar a data da prova</button></section>`;
+    const cv=pl&&pl.faltam?calcCoberturaEdital():null;
+    if(cv&&cv.materias.length) lado+=`<section class="co-nota"><h2>O que fica de fora hoje</h2><ul>${cv.materias.map(m=>`<li><span>${esc(m.nome)}</span><b>${m.faltam} de ${m.total}</b></li>`).join("")}</ul></section>`;
   }
+  if(!noDia&&!passou) lado+=`<section class="co-nota"><h2>Dica de estudo</h2><p>${getDicaDoDia()}</p></section>`;
+  el.innerHTML=`<div class="hj-wrap">${volta}
+    <header class="hj-topo"><p class="hj-data">${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</p><h1><span>Sua análise${primeiro?", "+esc(primeiro):""}</span></h1></header>
+    <div class="hj-cols${lado?"":" uma"}"><div class="hj-main">
+      <section class="hj-coach" aria-label="Análise do Coach"><span class="hj-coach-ico" aria-hidden="true">${_HJ_BUSSOLA}</span>
+        <div><h2>Coach <small>assistente da Bússola</small></h2>${fala.map(p=>`<p>${p}</p>`).join("")}${ia?`<small class="co-ia">Escrito por IA com os seus números de hoje.</small>`:""}</div></section>
+      ${principal}</div>${lado?`<aside class="hj-ao-lado">${lado}</aside>`:""}</div></div>`;
+  // Registra a leitura do dia (persiste e sincroniza)
+  if(STATE.coachLidoEm!==hoje){ STATE.coachLidoEm=hoje; save(); }
 }
 
 /* ── PÁGINA HOJE ── */
-function getDicaDoDia(){
-  const hojeKey=fmt(new Date());
-  const pos=getCicloPos(hojeKey);
-  const streak=calcStreak();
-  const dias=calcDiasRestantes();
-  const totalRev=revisoesPendentes();
-  const diaIdx=new Date().getDate()%5;
-  const dicas=[
-    "Resolver questões sem consultar o material fortalece mais a memória do que releituras sucessivas.",
-    "Errou uma questão? Revise apenas o ponto específico do erro — não releia todo o conteúdo.",
-    "Pequenas sessões diárias superam maratonas semanais. Consistência vence intensidade.",
-    "Faça uma pausa ativa de 5 min a cada 50 min. Seu cérebro consolida melhor o que aprendeu.",
-    "Antes de estudar um tópico novo, tente lembrar o que já sabe sobre ele. Isso potencializa o aprendizado."
-  ];
-  if(pos===6||totalRev>0) return "A revisão de hoje é o que impede o esquecimento de amanhã. Resolva questões, não releia.";
-  if(streak>=7) return `${streak} dias consecutivos. A disciplina já está trabalhando a seu favor — continue.`;
-  if(dias!==null&&dias>0&&dias<=30) return `Faltam ${dias} dias. Priorize revisões e exercícios. Conteúdo novo só vale se consolidado.`;
-  if(dias!==null&&dias>0&&STATE.dias&&Object.keys(STATE.dias).length===0) return "Não tente recuperar tudo de uma vez. Faça apenas a próxima tarefa do dia.";
-  return dicas[diaIdx];
-}
+/* So tecnica de estudo. Ritmo, revisao e prazo ja estao na analise ao lado. */
+const _DICAS=["Tente responder antes de reler. Puxar da memória fixa mais do que ler de novo.",
+  "Errou uma questão? Releia só o ponto do erro, e não a aula inteira.",
+  "Trinta minutos por dia rendem mais do que uma maratona no domingo.",
+  "Antes de abrir um tópico novo, diga em voz alta o que você já sabe sobre ele.",
+  "Explique o tópico como se fosse para um cliente. Onde você travar é o que falta estudar.",
+  "Misture matérias na hora de treinar. Na prova elas também vêm misturadas.",
+  "Leia o enunciado até o fim antes das alternativas. Muita questão se perde na pressa."];
+function getDicaDoDia(){ const d=new Date(); return _DICAS[Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/86400000)%_DICAS.length]; }
 
 /* ── TELA HOJE: helpers da rotina do dia ────────────────────────────────
    A tela se chama Hoje, então o dia tem que ser o primeiro e o maior bloco.
@@ -2902,8 +2797,6 @@ function toggleRevCiclo(num){
   else _revCicloAberto.add(num);
   renderExerciciosSection();
 }
-
-
 
 
 /* Linha de simulado: usa a mesma _qLinha das revisoes. */
@@ -3442,8 +3335,6 @@ function confirmarRevisaoGeral(){
 }
 
 
-
-
 function getSimuladoInfo(simuladoKey){
   const m=minisDoPlano().find(x=>x.key===simuladoKey);
   if(!m) return {revNums:[],topicos:[],lastRev:0};
@@ -3526,7 +3417,16 @@ function scrollAteCard(key,tentativa){
   },t?180:320);
 }
 function scrollAteCardHoje(){ scrollAteCard(fmt(new Date())); }
-function irParaHojeCronograma(){ navTo("cronograma"); }
+function irParaHojeCronograma(){
+  STATE.semanaOffset=0; STATE.mesOffset=0; STATE.cronView="semana"; _cronVisto=true;
+  navTo("cronograma",STATE.pagina==="cronograma"?window.scrollY:0);   // com lugar de volta, navTo nao chama o botao
+  scrollAteCardHoje();
+}
+/* Tres pulsos e para. Animacao sem fim num botao sempre visivel vira ruido. */
+function chamarBotaoHoje(){
+  const b=document.getElementById("btn-hoje-cron"); if(!b) return;
+  b.classList.remove("chama"); void b.offsetWidth; b.classList.add("chama");
+}
 
 function navegarMes(d){ STATE.mesOffset=(STATE.mesOffset||0)+d; save(); renderMes(); }
 
@@ -4667,7 +4567,6 @@ function toggleExRevisao(key){
     renderRevisoesPage();
   }
 }
-
 
 
 /* O id antigo (ex-rev-N) nao existia mais e o atalho parava no topo. */
