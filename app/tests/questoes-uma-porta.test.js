@@ -47,9 +47,16 @@ test("os tres modos abrem a pagina Questoes e acendem a aba certa",()=>{
   }
 });
 
+test("pagina sem linha no menu acende a secao de onde ela sai",()=>{
+  const alvo=fnDoUi("alvoNavegacao",{});
+  for(const [p,n] of [["coach","hoje"],["conteudo","materias"],["edital","materias"]]){
+    const r=alvo(p); assert.equal(r.pagina,"page-"+p); assert.equal(r.nav,"nav-"+n,p+" acende "+n);
+  }
+});
+
 test("uma pagina comum continua se comportando como antes",()=>{
   const alvo=fnDoUi("alvoNavegacao",{});
-  for(const p of ["hoje","cronograma","materias","dashboard","coach","edital"]){
+  for(const p of ["hoje","cronograma","materias","dashboard","agenda"]){
     const r=alvo(p);
     assert.equal(r.pagina,"page-"+p);
     assert.equal(r.painel,"page-"+p);
@@ -149,10 +156,12 @@ test("a linha de simulado tem um atributo style so por elemento",()=>{
   assert.ok(h.includes('id="sc-body-k"')&&h.includes('id="statuscard-k"'),"o cronograma acha o cartao por esses ids");
 });
 
-test("o laranja entra no texto das abas com contraste para ler",()=>{
+/* O texto das abas foi laranja por um dia; em 27/12/2026 o dono pediu o verde de volta. */
+test("o texto das abas é verde e tem contraste para ler",()=>{
   const L=h=>{ const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
   const C=(a,b)=>{ const x=L(a),y=L(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
   const cor=n=>css.match(new RegExp("--"+n+":(#[0-9A-Fa-f]{6})"))[1];
-  assert.match(css,/\.qst-aba\{[^}]*color:#C2360F/); assert.match(css,/\.qst-aba\.on\{ background:var\(--g-900\); color:#FF5E3A \}/);
-  assert.ok(C("#C2360F",cor("menta"))>=4.5); assert.ok(C("#FF5E3A",cor("g-900"))>=4.5);
+  assert.match(css,/\.qst-aba\{[^}]*color:#1C7A4B/); assert.match(css,/\.qst-aba\.on,\.qst-aba\.on svg\{ color:#E5F4B5 \} \.qst-aba\.on\{ background:#173E2C \}/);
+  for(const m of css.match(/\.qst-(aba|nome|sub)[^{]*\{[^}]*\}/g)) assert.doesNotMatch(m,/#C2360F|#FF5E3A/i);
+  assert.ok(C("#1C7A4B",cor("menta"))>=4.5); assert.ok(C("#E5F4B5","#173E2C")>=4.5);
 });

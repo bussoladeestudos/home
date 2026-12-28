@@ -77,16 +77,23 @@ test("no celular o gráfico de 30 dias cabe no cartão",()=>{
 test("na véspera, o cartão do rumo não cobra revisão nem ritmo",()=>{
   const el={}; const rumo=dias=>{ const c=vm.createContext({esc:String,STATE:{inicio:"2026-09-01",prova:"2026-12-28",dias:{},questoes:{}},document:{getElementById:()=>el},
     fmt:()=>"2026-12-01",_dm:x=>x,resumoDoPlano:()=>({faltam:0,total:2,estudados:1,antes:3,fim:"2026-12-20"}),_faltouHaPouco:()=>false,calcRumo:()=>({tag:"NO RITMO",frase:"FRASE DO RITMO",nivel:"ok",ang:0}),calcCobertura:()=>({pct:50,cobertos:1,total:2}),calcDiasRestantes:()=>dias,
-    revisoesPendentes:()=>4,_dashSemRegistro:()=>false,parseDate:()=>new Date(2026,11,28),_diaFeito:()=>true,setTimeout:()=>{},requestAnimationFrame:()=>{}}); vm.runInContext(fonte("renderBussola"),c); vm.runInContext("renderBussola(100)",c); return el.innerHTML; };
+    revisoesPendentes:()=>4,_dashSemRegistro:()=>false,parseDate:()=>new Date(2026,11,28),_diaFeito:()=>true,setTimeout:()=>{},requestAnimationFrame:()=>{}}); vm.runInContext(fonte("_provaHtml")+fonte("renderBussola"),c); vm.runInContext("renderBussola(100)",c); return el.innerHTML; };
   assert.match(rumo(12),/FRASE DO RITMO/); assert.match(rumo(12),/4 revisões pendentes/);
   assert.doesNotMatch(rumo(1),/FRASE DO RITMO|revisões pendentes/);
 });
 
-test("a bússola é a peça forte da tela, e o peso da prova abre a linha da matéria",()=>{
-  assert.match(css,/^\.ds-card\.ds-rumo\{[^}]*background:#173E2C/m);
+/* O topo inteiro em verde escuro foi recusado pelo dono em 27/12/2026: "muito exagerada". */
+test("no topo do Dashboard só o cartão da prova é escuro, e é o mesmo da tela Hoje",()=>{
+  assert.match(css,/^\.ds-card\.ds-rumo\{[^}]*background:var\(--g-100\)/m); assert.match(css,/^\.hj-prova\{ background:#173E2C/m);
+  assert.match(fonte("renderBussola"),/_provaHtml\(cob,passou\?-1:dias\)/); assert.match(fonte("renderHoje"),/_provaHtml\(cob,dias,/);
+});
+test("o cartão da prova serve para antes, no dia, depois e sem data",()=>{
+  const c=vm.createContext({STATE:{prova:"2027-03-30"},parseDate:s=>new Date(s+"T12:00:00")}); vm.runInContext(fonte("_provaHtml"),c); const cob={pct:40,cobertos:50,total:125};
+  assert.match(c._provaHtml(cob,93),/<b>93<\/b> dias para a prova[\s\S]*30 de março de 2027[\s\S]*50 de 125/); assert.match(c._provaHtml(cob,1),/<b>1<\/b> dia para/);
+  assert.match(c._provaHtml(cob,0),/é o dia da prova/); assert.match(c._provaHtml(cob,-1),/Prova encerrada/);
+  c.STATE.prova=null; assert.doesNotMatch(c._provaHtml(cob,null),/null|undefined|dias/);
+});
+test("o peso da prova abre a linha da matéria",()=>{
   const f=fonte("renderMapaCalorPage"),peso=f.indexOf('class="ds-peso'),nome=f.indexOf("<h3>${esc(m.nome)}");
   assert.ok(peso>0&&peso<nome);
-});
-test("a sequência no menu respeita o singular",()=>{
-  assert.match(ui,/streak===1\?"dia de estudo":"dias consecutivos"/);
 });

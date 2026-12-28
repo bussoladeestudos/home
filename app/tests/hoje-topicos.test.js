@@ -59,3 +59,7 @@ test('o app inteiro chama a fonte pelo nome que existe',()=>{
   assert.doesNotMatch(css,/font-family:[^;}]*Hanken Grotesque/);
   assert.doesNotMatch(index,/Hanken[ +]Grotesque/);
 });
+test('as estrelas de confiança têm estilo próprio: sem ele viram cinco caixinhas do navegador',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'../css/app.css'),'utf8');
+  assert.match(css,/\.hj-item-estrelas button\s*\{[^}]*background:none; border:0/); assert.match(css,/\.hj-item-estrelas button\.on\s*\{/);
+});

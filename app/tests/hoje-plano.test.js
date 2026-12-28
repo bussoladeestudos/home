@@ -7,21 +7,23 @@ const test=require("node:test"),assert=require("node:assert/strict"),vm=require(
 const raiz=path.join(__dirname,".."), read=f=>fs.readFileSync(path.join(raiz,f),"utf8").replace(/\r\n/g,"\n");
 const ui=read("js/ui.js"), motor=read("js/engine.js"); global.window={}; require(path.join(raiz,"editais.js"));
 const fonte=n=>{ const m=ui.match(new RegExp("^function "+n+"\\(.*\\}\\n","m"))||ui.match(new RegExp("^function "+n+"\\([\\s\\S]*?\\n\\}\\n","m")); assert.ok(m,n+" não encontrada"); return m[0]; };
-const TIPOS=ui.match(/^const _HJ_TIPOS=\{[\s\S]*?\n\};\n/m)[0];
-const FN=["fmtHoras","_confTopicosEstudados","calcConfiancaMedia","calcCobertura","calcDiasRestantes","_planoPergunta","_semAjuste","_avisoPlanoTexto","renderHoje","_hojeProximos","renderTopicosHoje","_hojeRecem","isHojeDia1","_proxConteudoDoPlano","revisoesPendentes","buildBlocosRevisao","_avisoPlanoHtml","planoSaida","_hojeCicloEncerradoHtml","cicloResultado","_aceitarPrazo","_rotuloHoras","_dm","calcStreak","calcRitmo","calcProgresso","_diaCobrado","_cronCartao","_cronEstado","renderDiaNormal","linhaTopico","nivelToStars","starToNivel","_faltouHaPouco"];
+const TIPOS=(ui.match(/^const _HJ_TIPOS=\{[\s\S]*?\n\};\n/m)||[""])[0]+(ui.match(/^const _HJ_BUSSOLA=.*\n/m)||[""])[0];
+const FN=["fmtHoras","_confTopicosEstudados","calcConfiancaMedia","calcCobertura","calcDiasRestantes","_planoPergunta","_semAjuste","_hjCoach","_hjPassos","_provaHtml","renderHoje","_hojeProximos","renderTopicosHoje","_hojeRecem","isHojeDia1","_proxConteudoDoPlano","revisoesPendentes","buildBlocosRevisao","_avisoPlanoHtml","planoSaida","_hojeCicloEncerradoHtml","cicloResultado","_aceitarPrazo","_rotuloHoras","_dm","calcStreak","calcRitmo","calcProgresso","_diaCobrado","_cronCartao","_cronEstado","renderDiaNormal","linhaTopico","nivelToStars","starToNivel","_faltouHaPouco"];
 function app(hoje,extra){
   const tela={innerHTML:""}, rel={h:hoje}, D=class extends Date{ constructor(...a){ super(...(a.length?a:[rel.h+"T12:00:00"])); } };
   const c=vm.createContext({Date:D,console,EDITAIS:global.window.EDITAIS_DATA,QUESTOES:{},CONTEUDO:{},_HJ_VISTO:"<svg></svg>",TXT_ALERTA_CONF:"",esc:String,save(){},renderTudo(){},document:{getElementById:()=>tela},showToast(){},_btnConteudo:()=>"<button>Ler</button>",_btnAula:()=>"",sinalTopico:()=>({alerta:false}),
     STATE:Object.assign({plano:"vivo",prefeitura:"cpaAnbima",ordemPlano:"recomendada",inicio:hoje,prova:"2027-06-19",horasDia:1,diasLivres:[0],dias:{},agenda:{},extrasPorDia:{},questoes:{},exDias:{}},extra||{})});
   vm.runInContext(motor,c); vm.runInContext(ui.match(/^const _CR_NOMES=.*\n/m)[0]+ui.match(/^const _CR_VISTO=.*\n/m)[0]+TIPOS+"let _hojeVistos=null;"+FN.map(fonte).join(""),c);
-  const run=s=>vm.runInContext(s,c), a={S:c.STATE,run,ir(k){ rel.h=k; run("garantirPlanoVivo()"); return a; },aviso:()=>run("_avisoPlanoTexto()+_avisoPlanoHtml()"),tela(){ run("renderHoje()"); return tela.innerHTML; },
+  const run=s=>vm.runInContext(s,c), a={S:c.STATE,run,ir(k){ rel.h=k; run("garantirPlanoVivo()"); return a; },aviso:()=>run("_avisoPlanoHtml()"),coach(){ return a.tela().match(/class="hj-coach"[\s\S]*?<p>([\s\S]*?)<\/p>/)[1]; },tela(){ run("renderHoje()"); return tela.innerHTML; },
     estudar(){ const k=rel.h,t=run(`tipoDoDia("${k}")`); if(t==="conteudo"){ const T=run(`getTopicosDiaBase("${k}")`),l={},q={}; T.forEach((_,i)=>{l[i]=4;q[i]="media";}); c.STATE.dias[k]={topicosFix:T,estrelasList:l,percepcoes:q,estrelas:4,percepcao:"media"}; } else if(t==="coach") c.STATE.dias[k]={percepcao:"alta"}; else if(t==="rt") c.STATE.dias[k]={rtFeito:true}; else if(t==="ex") c.STATE.dias[k]={revisaoFeita:true}; run("planoMudou()"); },
     ate(k){ while(rel.h<k){ a.estudar(); const d=new Date(rel.h+"T12:00:00"); d.setDate(d.getDate()+1); a.ir(d.toISOString().slice(0,10)); } return a; }};
   return a.ir(hoje);
 }
-test("em dia, a tela não diz nada; faltou, uma linha calma com a consequência",()=>{
-  const a=app("2026-12-28").ate("2027-01-06"); assert.equal(a.aviso(),""); a.ir("2027-01-12"); const h=a.aviso();
-  assert.match(h,/Plano ajustado/); assert.match(h,/\d+ dias antes da prova/); assert.doesNotMatch(h,/<button|atras|perdid|falt/i,"sem pergunta e sem cobrança");
+test("faltou: o Coach conta a consequência com calma, sem pergunta e sem cobrança",()=>{
+  const a=app("2026-12-28").ate("2027-01-06"); assert.equal(a.aviso(),"");
+  const dia=["12","13","14","15"].find(d=>a.ir("2027-01-"+d).run("tipoDoDia(fmt(new Date()))")==="conteudo"&&a.run("(STATE.avisoPlano||{}).k===fmt(new Date())"));
+  assert.ok(dia,"faltou um dia de conteúdo depois da falta"); assert.equal(a.aviso(),""); const c=a.coach();
+  assert.match(c,/já voltou para o plano/); assert.match(c,/\d+ dias antes da prova/); assert.doesNotMatch(c,/atras|perdid[oa]s? |falt(ou|a)|culpa/i);
 });
 test("não cabe: três saídas que resolvem, e decidir depois só vale por hoje",()=>{
   const novo=()=>app("2026-12-28",{prova:"2027-04-24"}).ate("2027-01-10").ir("2027-02-17");
@@ -44,39 +46,46 @@ test("a sequência conta Retorno Técnico e exercícios, igual ao Dashboard",()=
 test("a frase da bússola só vira condição para quem faltou há pouco",()=>{
   const a=app("2026-12-28").ate("2027-01-20"); assert.equal(a.run("_faltouHaPouco()"),false); a.ir("2027-01-25"); assert.equal(a.run("_faltouHaPouco()"),true);
 });
-test("nenhum texto novo usa travessão",()=>{ [TIPOS,...["_avisoPlanoHtml","_avisoPlanoTexto","planoSaida","_hojeCicloEncerradoHtml","renderHoje","_hojeProximos","renderPlanoSetup","renderRotinaSetup"].map(fonte)].forEach(t=>assert.doesNotMatch(t.replace(/\/\*[\s\S]*?\*\//g,""),/—/)); });
+test("nenhum texto novo usa travessão",()=>{ [TIPOS,...["_avisoPlanoHtml","_hjCoach","_hjPassos","planoSaida","_hojeCicloEncerradoHtml","renderHoje","_hojeProximos","renderPlanoSetup","renderRotinaSetup"].map(fonte)].forEach(t=>assert.doesNotMatch(t.replace(/\/\*[\s\S]*?\*\//g,""),/—/)); });
 
-/* Peso visual da tela Hoje (27/12/2026), aprovado em imagem pelo dono. */
+/* A tela Hoje que orienta (27/12/2026), aprovada em imagem pelo dono. Ele
+   recusou o bloco verde largo, os textos que se contradiziam e o "Coach" solto
+   no meio da frase. */
 const ate=(a,t)=>{ let n=0; while(a.run(`tipoDoDia(fmt(new Date()))`)!==t){ a.estudar(); const d=a.run('(()=>{const d=new Date();d.setDate(d.getDate()+1);return fmt(d)})()'); a.ir(d); assert.ok(++n<200,"nunca chegou em "+t); } return a; };
-const botoes=h=>(h.match(/class="q-btn"/g)||[]).length;
-test("Hoje: uma peça forte, o Coach dentro dela, e no máximo um botão principal nela",()=>{
-  for(const t of ["conteudo","rt","ex","descanso","mini","treino","rg","prova"]){
-    const h=ate(app("2026-12-28",{nome:"Ana Souza"}),t).tela();
-    assert.equal((h.match(/class="qh /g)||[]).length,1,t); assert.equal((h.match(/class="hj-coach"/g)||[]).length,1,t); assert.ok(botoes(h)<=1,t+": "+botoes(h));
-    assert.doesNotMatch(h,/hj-agora|hj-depois|hj-rodape|hj-card|[→✦—]/,t);
+const vez=h=>(h.match(/hj-item[^"]* prox[^"]*"[\s\S]*?hj-item-tit">([^<]*)</)||[])[1], conta=(h,x)=>h.split(x).length-1;
+test("todo dia tem título que orienta, o Coach identificado e o caminho em passos, sem o bloco verde",()=>{
+  for(const [t,frase] of [["conteudo",/Hoje são \d tópicos|Hoje é 1 tópico/],["rt",/dia de rever/],["ex",/dia de revisão/],["descanso",/Hoje é descanso/],["mini",/dia de simulado/],["treino",/Hoje é treino/],["rg",/ensaio da prova/],["prova",/Chegou o dia/]]){
+    const h=ate(app("2026-12-28",{nome:"Ana Souza"}),t).tela(), h1=h.match(/<h1>[\s\S]*?<\/h1>/)[0].replace(/<[^>]*>/g,"");
+    assert.match(h1,/^Bo[am] (dia|tarde|noite), Ana\. /,t); assert.match(h1,frase,t);
+    assert.equal(conta(h,'class="qh'),0,t+": o bloco verde largo não volta"); assert.equal(conta(h,'class="hj-coach"'),1,t); assert.match(h,/Coach <small>assistente da Bússola<\/small>/,t);
+    assert.ok(conta(h,"hj-item ")+conta(h,'hj-item"')>=(t==="descanso"?0:2),t+": faltou o caminho"); assert.ok(conta(h," prox")<=1,t);
+    assert.doesNotMatch(h,/hj-agora|hj-depois|undefined|null|NaN|[→✦—]/,t);
   }
 });
-test("no dia da prova ninguém manda fechar o dia nem fala em ajustar o plano",()=>{
+test("sem nome no cadastro, a saudação não chama ninguém de você",()=>{ assert.match(ate(app("2026-12-28"),"conteudo").tela(),/<h1><span>Boa tarde\. /); });
+test("Dia 1: depois das estrelas o Coach não pede de novo o que já foi feito",()=>{
+  const a=app("2026-12-28",{nome:"Ana"}); a.run("temConteudo=()=>true"); assert.equal(vez(a.tela()),"Leia a análise do edital"); assert.match(a.coach(),/veja o que a banca/); assert.equal(conta(a.tela(),"feito"),0);
+  a.S.dias["2026-12-28"]={percepcao:"alta",estrelas:5}; let h=a.tela();
+  assert.equal(vez(h),"Estude o primeiro tópico"); assert.equal(conta(h,"hj-item feito"),2); assert.match(h,/data-action="abrirConteudo"[^>]*>Começar a aula/); assert.doesNotMatch(a.coach(),/análise do edital|plano ficou claro|banca/);
+  a.S.dias["2026-12-28"]={percepcao:"baixa",estrelas:2}; assert.match(a.coach(),/ainda não ficou claro/);
+});
+test("no dia da prova ninguém fala em ajustar o plano nem mostra número ou agenda",()=>{
   const h=ate(app("2026-12-28"),"prova").tela();
-  assert.match(h,/Chegou o dia/); assert.match(h,/Boa prova/); assert.doesNotMatch(h,/feche o dia|embalo|ajustad|restantes|Próximos dias/i);
+  assert.match(h,/Boa prova/); assert.doesNotMatch(h,/ajust|Próximos dias|hj-prova|voltou para o plano/i);
 });
-test("o ajuste do plano é contado pelo Coach, e a pergunta continua sendo pergunta",()=>{
-  const a=app("2026-12-28").ate("2027-01-06"), dia=["12","13","14","15"].find(d=>a.ir("2027-01-"+d).run("tipoDoDia(fmt(new Date()))")==="conteudo"&&a.aviso());
-  assert.ok(dia,"faltou um dia de conteúdo depois da falta"); const h=a.tela();
-  assert.match(h.slice(h.indexOf("hj-coach"),h.indexOf("Ver análise")),/Plano ajustado/);
-  const b=app("2026-12-28",{prova:"2027-04-24"}).ate("2027-01-10").ir("2027-02-17"), p=b.tela();
-  assert.match(p,/tópicos não cabem/); assert.doesNotMatch(p,/segue no caminho/);
-  b.run('planoSaida("depois")'); assert.doesNotMatch(b.tela(),/segue no caminho/,"com tópico de fora, isso seria mentira");
+test("com tópico que não cabe, o Coach nunca diz que está em dia",()=>{
+  const b=ate(app("2026-12-28",{prova:"2027-04-24"}).ate("2027-01-10").ir("2027-02-17"),"conteudo");
+  assert.match(b.tela(),/tópicos não cabem/); assert.match(b.coach(),/ficam de fora até a prova/);
+  b.run('planoSaida("depois")'); assert.doesNotMatch(b.tela(),/não cabem/); assert.match(b.coach(),/prazo está curto/); assert.doesNotMatch(b.coach(),/em dia/);
 });
-test("dia concluído vira comemoração e manda praticar, sem voltar para a primeira aula",()=>{
-  const a=ate(app("2026-12-28"),"conteudo"); assert.match(a.tela(),/<b>0<\/b> de \d+ tópic/); a.estudar(); const h=a.tela();
-  assert.match(h,/hj-fecho[^>]*role="status"/); assert.match(h,/Dia concluído/); assert.match(h,/confiança média 4 de 5/);
-  assert.match(h,/class="q-btn" data-action="hojePraticar"/); assert.doesNotMatch(h,/Começar rotina/);
+test("dia concluído comemora, diz o que vem amanhã e oferece praticar",()=>{
+  const a=ate(app("2026-12-28",{nome:"Ana"}),"conteudo"); assert.doesNotMatch(a.tela(),/hj-fecho|hojePraticar/); a.estudar(); const h=a.tela();
+  assert.match(h,/hj-fecho[^>]*role="status"/); assert.match(h,/Dia concluído, Ana\./); assert.match(a.coach(),/confiança média 4 de 5\. Amanhã/); assert.match(h,/data-action="hojePraticar"/); assert.equal(vez(h),undefined);
 });
 test("descanso não cobra nada e oferece adiantar; Retorno Técnico lista os de menor nota",()=>{
   const d=ate(app("2026-12-28"),"descanso"); d.run('temConteudo=()=>true'); const h=d.tela();
-  assert.match(h,/Nada obrigatório/); assert.match(h,/Se quiser adiantar/); assert.match(h,/data-page="exercicios"/); assert.equal(botoes(h),0);
-  const r=ate(app("2026-12-28"),"rt").tela(); assert.match(r,/Comece por estes/); assert.ok((r.match(/aria-label="Confiança/g)||[]).length<=5);
+  assert.match(h,/não tem tarefa/); assert.match(h,/Se quiser adiantar/); assert.match(h,/data-page="exercicios"/); assert.equal(vez(h),undefined);
+  const r=ate(app("2026-12-28"),"rt").tela(), n=conta(r,'aria-label="Confiança'); assert.ok(n>0&&n<=5,"lista de "+n);
 });
 test("próximos dias mostra quatro, com o descanso à vista",()=>{
   const a=ate(app("2026-12-28"),"conteudo"), l=a.run("_hojeProximos(4)"); assert.equal(l.length,4); assert.equal(l[0].nome,"Amanhã");

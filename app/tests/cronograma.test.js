@@ -86,7 +86,7 @@ test("a grade de quatro colunas do dono continua",()=>{
 });
 test("o Dashboard não cobra dia perdido: mostra quando o conteúdo termina",()=>{
   const el={},bz=plano=>{ const c=vm.createContext({esc:String,STATE:{inicio:"2026-09-01",prova:"2027-01-28",dias:{},questoes:{}},document:{getElementById:()=>el},fmt:()=>"2026-12-27",_dm:s=>s.slice(8)+"/"+s.slice(5,7),
-    resumoDoPlano:()=>plano,_faltouHaPouco:()=>false,calcRumo:()=>({tag:"No ritmo",frase:"FRASE",nivel:"norte",angulo:0}),calcCobertura:()=>({pct:50,cobertos:54,total:108}),calcDiasRestantes:()=>30,revisoesPendentes:()=>0,_dashSemRegistro:()=>false,parseDate:()=>new Date(2027,0,28),_diaFeito:()=>true}); vm.runInContext(fonte("renderBussola")+"renderBussola(26)",c); return el.innerHTML; };
+    resumoDoPlano:()=>plano,_faltouHaPouco:()=>false,calcRumo:()=>({tag:"No ritmo",frase:"FRASE",nivel:"norte",angulo:0}),calcCobertura:()=>({pct:50,cobertos:54,total:108}),calcDiasRestantes:()=>30,revisoesPendentes:()=>0,_dashSemRegistro:()=>false,parseDate:()=>new Date(2027,0,28),_diaFeito:()=>true}); vm.runInContext(fonte("_provaHtml")+fonte("renderBussola")+"renderBussola(26)",c); return el.innerHTML; };
   const base={faltam:0,total:108,estudados:54,antes:18,fim:"2027-01-10",prova:"2027-01-28"};
   assert.match(bz(base),/Fim do conteúdo/); assert.match(bz(base),/10\/01/); assert.match(bz(base),/18 dias antes da prova/); assert.doesNotMatch(bz(base),/Plano cumprido|26%/);
   assert.match(bz({...base,faltam:20,antes:null,fim:null}),/20 tópicos fora/); assert.match(bz({...base,estudados:108}),/concluído/); assert.match(bz({...base,auto:true}),/previsão/);
@@ -132,4 +132,28 @@ test("dia aberto na primeira fileira não deixa buraco: o caderno pega a sobra",
 });
 test("a peça forte da tela é uma só: a barra do período, em verde fundo",()=>{
   assert.match(css,/^\.cr-nav\{[^}]*background:#173E2C/m);
+});
+
+/* O dono pediu que abrir o Cronograma levasse ao dia, usou, e voltou atras no mesmo dia (27/12/2026):
+   abrir nao mexe no lugar, e quem leva ao dia e so o botao Hoje, que passou a chamar a atencao. */
+test("abrir o Cronograma não pula para o dia; quem leva é o botão Hoje",()=>{
+  const log=[], el=()=>({classList:{add(){},remove(){},toggle(){}},setAttribute(){},removeAttribute(){},dataset:{},style:{}});
+  const c=vm.createContext({STATE:{pagina:"hoje",semanaOffset:3,mesOffset:2,cronView:"semana"},save(){},document:{getElementById:()=>el(),querySelectorAll:()=>[],querySelector:()=>null},
+    window:{scrollY:640,innerWidth:390,scrollTo:o=>log.push("rola "+o.top)},setCronView:v=>{ c.STATE.cronView=v; log.push("view "+v); },scrollAteCardHoje:()=>log.push("hoje"),chamarBotaoHoje:()=>log.push("chama"),aplicarDashView(){},closeSidebarMobile(){},renderConteudo(){},renderHoje(){},atualizarConteudoLido(){}});
+  const i=ui.indexOf("let _cronVolta="); assert.ok(i>0,"falta o lugar de volta");
+  vm.runInContext(ui.slice(i,ui.indexOf("\n",i)+1)+["alvoNavegacao","navTo","irParaHojeCronograma","voltarDoConteudo"].map(fonte).join("")+"\nvar _conteudoVoltarPara=null;",c);
+  c.navTo("cronograma"); assert.equal(c.STATE.semanaOffset,0,"app recém-aberto começa na semana atual, e não na de outro dia");
+  assert.ok(!log.includes("hoje"),"nem no celular a tela pula"); assert.ok(log.includes("rola 0"),"tela nova começa do alto"); assert.ok(log.includes("chama"),"o botão chama a atenção ao abrir");
+  c.STATE.semanaOffset=-2; c.navTo("hoje"); log.length=0; c.navTo("cronograma"); assert.equal(c.STATE.semanaOffset,-2,"volta para a semana em que o aluno estava"); assert.ok(!log.includes("hoje"));
+  c.STATE.cronView="mes"; c.navTo("hoje"); c.navTo("cronograma"); assert.equal(c.STATE.cronView,"mes","e para a mesma visão");
+  log.length=0; c.irParaHojeCronograma(); assert.equal(c.STATE.semanaOffset,0); assert.equal(c.STATE.mesOffset,0); assert.equal(c.STATE.cronView,"semana"); assert.equal(log.filter(x=>x==="hoje").length,1,"o botão leva ao dia, uma vez só");
+  assert.ok(!log.includes("chama"),"quem acabou de usar o botão não precisa ser chamado de novo");
+  /* aula aberta na semana seguinte: voltar nao pode perder o lugar */
+  c.STATE.semanaOffset=1; vm.runInContext('_conteudoVoltarPara="cronograma"; _cronVolta=640;',c); c.STATE.pagina="conteudo"; log.length=0; c.voltarDoConteudo();
+  assert.equal(c.STATE.semanaOffset,1); assert.ok(log.includes("rola 640")); assert.ok(!log.includes("hoje"));
+});
+test("o botão Hoje se destaca parado, e o pulso tem fim e respeita quem pede menos movimento",()=>{
+  assert.match(index,/id="btn-hoje-cron"[^>]*>\s*<svg/); assert.match(css,/^\.cr-hoje\{[^}]*border:2px solid #FF5E3A/m);
+  const m=css.match(/animation:crChama[^;}]*/g)||[]; assert.equal(m.length,1); assert.doesNotMatch(m[0],/infinite/);
+  assert.ok(css.lastIndexOf("@media (prefers-reduced-motion:no-preference){",css.indexOf(m[0]))>css.lastIndexOf("}\n}",css.indexOf(m[0])),"a animação fica dentro da guarda de movimento");
 });

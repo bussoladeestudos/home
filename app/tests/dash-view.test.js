@@ -21,7 +21,7 @@ test("o botão existe no dashboard e aponta para o handler",()=>{
 });
 
 test("sair do dashboard devolve o viewport: navTo chama aplicarDashView",()=>{
-  const corpo=ui.match(/function navTo\(pg\)\{([\s\S]*?)\n\}/);
+  const corpo=ui.match(/function navTo\(pg,volta\)\{([\s\S]*?)\n\}/);
   assert.ok(corpo,"navTo não encontrada");
   assert.ok(/aplicarDashView\(\)/.test(corpo[1]),
     "sem isso o viewport de 1100px vaza para as outras páginas");
@@ -50,7 +50,7 @@ test("o painel é momentâneo: o dashboard é primariamente em coluna",()=>{
 });
 
 test("o viewport volta antes de o menu ser fechado",()=>{
-  const m=ui.match(/function navTo\(pg\)\{([\s\S]*?)\n\}/);
+  const m=ui.match(/function navTo\(pg,volta\)\{([\s\S]*?)\n\}/);
   assert.ok(m,"navTo não encontrada");
   const i=m[1].indexOf("aplicarDashView()"), j=m[1].indexOf("closeSidebarMobile()");
   assert.ok(i>=0&&j>=0&&i<j,
