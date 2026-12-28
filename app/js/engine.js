@@ -1257,7 +1257,7 @@ function apagarHistoricoExercicios(periodo,hojeRef){
    O anel de desempenho e os contadores respeitam o periodo. A media diaria e a
    variacao sao SEMPRE de 7 dias contra os 7 anteriores, porque comparar uma
    janela movel com ela mesma nao diz nada; o rotulo na tela diz "(7 dias)".
-   A serie de barras acompanha o periodo: 8 dias nos recortes curtos, 30 nos
+   A serie de barras acompanha o periodo: 7 dias nos recortes curtos, 30 nos
    longos, para a barra nao virar risco de cabelo.
 
    Devolve sempre um objeto, mesmo sem nenhuma resposta: a tela decide se mostra
@@ -1290,7 +1290,7 @@ function calcExercicios(periodo,hojeRef){
   const erros=tot.n-tot.ok;
   const pct=tot.n?Math.round((tot.ok/tot.n)*100):0;
 
-  const nBarras=(p==="30"||p==="sempre")?30:8;
+  const nBarras=(p==="30"||p==="sempre")?30:7;   // 7, como o percentual: com 8 sobrava uma barra fora da conta
   const serie=janela(nBarras).map(function(k){
     const r=dias[k]||{n:0,ok:0};
     const d=parseDate(k);
